@@ -5,6 +5,8 @@
  * Server has ZERO ACCESS to plaintext data, passphrases, or master keys.
  */
 
+import { now as clockNow } from "../auth/clock";
+
 export interface VaultItemRecord {
   id: string;
   title: string;
@@ -95,8 +97,39 @@ export class MockZeroKnowledgeDatabase {
     vacationStartedAt: null,
     trustedFriendsEnabled: true,
   };
-  public simulatedElapsedDays: number = 0;
-  public lastCheckInDate: string = new Date().toISOString();
+  /** When the Owner last checked in. The one source of truth for the ladder's clock. */
+  public lastCheckInDate: string = clockNow().toISOString();
+  /**
+   * Changes only when the Owner checks in. Reminder and release emails are
+   * keyed on it, so each cycle's ladder is sent once, and a new cycle's is
+   * sent again. Moving `lastCheckInDate` for a vacation credit keeps it.
+   */
+  public cycleId: string = globalThis.crypto.randomUUID();
+
+  /** Whole days since the last check-in, on the server clock (lib/auth/clock). */
+  public elapsedDays(at: Date = clockNow()): number {
+    return Math.max(0, Math.floor((at.getTime() - new Date(this.lastCheckInDate).getTime()) / 86_400_000));
+  }
+
+  /**
+   * The same number, as a property: what the test time-machine
+   * (/api/scheduler) and the Cucumber steps move. Setting it moves
+   * `lastCheckInDate`, so tests and production share one clock and nothing
+   * can drift from real time.
+   */
+  public get simulatedElapsedDays(): number {
+    return this.elapsedDays();
+  }
+
+  public set simulatedElapsedDays(days: number) {
+    this.lastCheckInDate = new Date(clockNow().getTime() - days * 86_400_000).toISOString();
+  }
+
+  /** "I am safe and well": day 0 of a new cycle. */
+  public checkIn(): void {
+    this.lastCheckInDate = clockNow().toISOString();
+    this.cycleId = globalThis.crypto.randomUUID();
+  }
 
   constructor() {
     this.seedInitialData();
@@ -231,13 +264,13 @@ export class MockZeroKnowledgeDatabase {
   }
 
   /** True while a vacation hold is active, which freezes the escalation clock. */
-  public isOnVacation(now: Date = new Date()): boolean {
+  public isOnVacation(now: Date = clockNow()): boolean {
     if (!this.settings.vacationUntil) return false;
     return new Date(this.settings.vacationUntil).getTime() > now.getTime();
   }
 
   /** Begins a hold. The caller is responsible for enforcing the cap. */
-  public startVacation(until: Date, now: Date = new Date()): AccountSettings {
+  public startVacation(until: Date, now: Date = clockNow()): AccountSettings {
     this.settings = {
       ...this.settings,
       vacationUntil: until.toISOString(),
@@ -259,7 +292,7 @@ export class MockZeroKnowledgeDatabase {
    * was meant to protect. Called both when the user returns early and lazily
    * when an expired hold is next observed, since there is no scheduler here.
    */
-  public settleVacation(now: Date = new Date()): AccountSettings {
+  public settleVacation(now: Date = clockNow()): AccountSettings {
     const { vacationStartedAt, vacationUntil } = this.settings;
     if (!vacationStartedAt && !vacationUntil) return this.getSettings();
 
@@ -274,7 +307,8 @@ export class MockZeroKnowledgeDatabase {
     }
 
     if (pausedDays > 0) {
-      this.simulatedElapsedDays = Math.max(0, this.simulatedElapsedDays - pausedDays);
+      // elapsedDays() never goes below 0, so a credit longer than the time
+      // since the check-in simply starts the Owner at day 0.
       this.lastCheckInDate = new Date(
         new Date(this.lastCheckInDate).getTime() + pausedDays * 86_400_000
       ).toISOString();
@@ -290,7 +324,7 @@ export class MockZeroKnowledgeDatabase {
   }
 
   /** Lazily closes out a hold whose end date has already passed. */
-  public settleVacationIfExpired(now: Date = new Date()): void {
+  public settleVacationIfExpired(now: Date = clockNow()): void {
     if (this.settings.vacationUntil && !this.isOnVacation(now)) {
       this.settleVacation(now);
     }
@@ -357,8 +391,7 @@ export class MockZeroKnowledgeDatabase {
       vacationStartedAt: null,
       trustedFriendsEnabled: true,
     };
-    this.simulatedElapsedDays = 0;
-    this.lastCheckInDate = new Date().toISOString();
+    this.checkIn();
     this.seedInitialData();
   }
 
@@ -378,6 +411,7 @@ export class MockZeroKnowledgeDatabase {
       settings: { ...this.settings },
       simulatedElapsedDays: this.simulatedElapsedDays,
       lastCheckInDate: this.lastCheckInDate,
+      cycleId: this.cycleId,
     };
   }
 
@@ -390,8 +424,11 @@ export class MockZeroKnowledgeDatabase {
     db.trustedFriends = new Map(snap.trustedFriends.map((x) => [x.id, x]));
     db.auditLogs = [...snap.auditLogs];
     db.settings = { ...snap.settings };
-    db.simulatedElapsedDays = snap.simulatedElapsedDays;
+    // simulatedElapsedDays in a snapshot is only a record of the day it was
+    // taken; the clock is lastCheckInDate.
     db.lastCheckInDate = snap.lastCheckInDate;
+    // Data saved before cycles had an id: the check-in date identifies the cycle.
+    db.cycleId = snap.cycleId ?? `legacy:${snap.lastCheckInDate}`;
     return db;
   }
 }
@@ -405,6 +442,7 @@ export interface VaultSnapshot {
   settings: AccountSettings;
   simulatedElapsedDays: number;
   lastCheckInDate: string;
+  cycleId?: string;
 }
 
 // On globalThis, not module scope: Next may bundle a module more than once

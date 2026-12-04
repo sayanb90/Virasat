@@ -24,15 +24,37 @@ export interface OutboxEntry {
   to: string;
   subject: string;
   driver: string;
-  status: "sent" | "failed";
+  /**
+   * "skipped": a ladder step that fell due while an earlier run was not
+   * looking (an outage of the daily job, an Owner first seen late). Only the
+   * latest due step is sent; the ones it supersedes are recorded as skipped
+   * and never sent later.
+   */
+  status: "sent" | "failed" | "skipped";
   providerId?: string;
   error?: string;
   at: string;
 }
 
 // On globalThis: see lib/state/mockDatabase.ts.
-const g = globalThis as { __virasatOutbox?: { entries: OutboxEntry[]; seen: Set<string> } };
+const g = globalThis as {
+  __virasatOutbox?: { entries: OutboxEntry[]; seen: Set<string> };
+  __virasatOutboxInFlight?: Set<string>;
+};
 const { entries, seen } = (g.__virasatOutbox ??= { entries: [], seen: new Set<string>() });
+/** Keys being sent right now. Not saved: a restart mid-send retries it. */
+const inFlight = (g.__virasatOutboxInFlight ??= new Set<string>());
+
+/**
+ * Claims a key for sending. False if it was already sent or another send of
+ * it is in progress: the daily job and an Owner opening the app can both
+ * reach the same step at once, and only one of them may send it.
+ */
+export function claim(idempotencyKey: string): boolean {
+  if (seen.has(idempotencyKey) || inFlight.has(idempotencyKey)) return false;
+  inFlight.add(idempotencyKey);
+  return true;
+}
 
 /** True when this exact message has already been handed to a driver. */
 export function alreadySent(idempotencyKey: string): boolean {
@@ -42,7 +64,8 @@ export function alreadySent(idempotencyKey: string): boolean {
 export function record(entry: OutboxEntry): void {
   // Only a success closes the key. A failed send stays retryable, otherwise a
   // provider outage would permanently swallow a release notice.
-  if (entry.status === "sent") seen.add(entry.idempotencyKey);
+  if (entry.status === "sent" || entry.status === "skipped") seen.add(entry.idempotencyKey);
+  inFlight.delete(entry.idempotencyKey);
   entries.unshift(entry);
 }
 
@@ -54,6 +77,7 @@ export function listOutbox(): OutboxEntry[] {
 export function resetOutbox(): void {
   entries.length = 0;
   seen.clear();
+  inFlight.clear();
 }
 
 export interface OutboxSnapshot {

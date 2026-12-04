@@ -36,7 +36,6 @@ Then("no offered pause option should exceed the cap", function () {
 Given("the safety timer is at day {int}", function (day: number) {
   now = new Date("2026-06-01T09:00:00.000Z");
   db.updateSettings({ vacationUntil: null, vacationStartedAt: null });
-  db.simulatedElapsedDays = day;
   db.lastCheckInDate = new Date(now.getTime() - day * DAY).toISOString();
 });
 
@@ -55,11 +54,9 @@ When("{int} days go by and the user returns", function (days: number) {
 });
 
 Then("the safety timer should be back at day {int}", function (day: number) {
-  assert.strictEqual(
-    db.simulatedElapsedDays,
-    day,
-    `expected day ${day} after the credit, got ${db.simulatedElapsedDays}`
-  );
+  // Read on the scenario's own calendar, which has moved on by the days away.
+  const elapsed = db.elapsedDays(now);
+  assert.strictEqual(elapsed, day, `expected day ${day} after the credit, got ${elapsed}`);
 });
 
 Then("the account should no longer be on vacation", function () {

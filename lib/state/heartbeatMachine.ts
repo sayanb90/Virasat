@@ -128,7 +128,7 @@ export function getPhaseFromElapsedDays(
     };
   } else if (elapsedDays < bounds.urgentEnd) {
     // 11 -> 11.5 months (approx 330 to 345 days on a one-year cycle)
-    const phaseDays = elapsedDays - 330;
+    const phaseDays = elapsedDays - bounds.gentleEnd;
     const remindersSent = Math.min(5, Math.floor(phaseDays / 3) + 1);
     return {
       phase: 2,

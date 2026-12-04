@@ -40,7 +40,7 @@ Legend:
 | Encrypted notes, attachments, categories (India + international) | ✅ | `lib/vault`, `lib/crypto`, `lib/taxonomy` | |
 | Backup export and restore | ✅ | `lib/vault/backup.ts` | |
 | Trusted Friends (invite, accept, disable) | ✅ | `app/trusted-friends` | The rename to Witness (`release-and-entitlement.md` §3) |
-| Check-in ladder and escalation emails | 🟡 | `lib/state/heartbeatMachine.ts`, `lib/email/dispatch.ts` | **Runs on a simulated clock.** No scheduled job yet (§2, blocker 2) |
+| Check-in ladder and escalation emails | 🟡 | `lib/state/heartbeatMachine.ts`, `lib/email/dispatch.ts`, `lib/jobs/daily.ts` | On the real clock, with the hourly check-in job (§2, blocker 2). Not yet run against a real inbox (SCRUM-230) |
 | Release to Beneficiaries (handover by email) | ❌ | | Phase 3b. Nothing delivers notes to anyone yet |
 | Entitlement (what a lapsed subscription does) | ❌ | `release-and-entitlement.md` | Billing events are not yet applied to accounts |
 | Billing (Razorpay) | 🟡 | `lib/billing` | Test-mode and live keys; a webhook registered with Razorpay |
@@ -95,18 +95,22 @@ all are done, run Virasat only with test data.
      start; so does one with a database and no `AUTH_SERVER_SECRET`.
    - Rate-limit counters are not saved; a restart resets them.
    - Still to do on the host (SCRUM-229): backups and a tested restore.
-2. **A real clock for the check-in ladder.**
-   - `heartbeatMachine` and `dispatchDueEmails` work from
-     `simulatedElapsedDays`, which only tests move.
-   - Production needs elapsed time computed from `lastCheckInDate`.
-   - It also needs a scheduled job (at least daily) that runs the dispatcher
-     for every Owner. `/api/scheduler` is the test time-machine. It must stay
-     404 in production; it is not that job.
-   - The dispatcher sends every step that is past due at once. An Owner who
-     is first seen late in the ladder (the mock "released" Owner, or anyone
-     after an outage of the job) gets every reminder in one burst. The job
-     should send only the latest step due and mark the earlier ones as
-     skipped.
+2. **A real clock for the check-in ladder.** Done in SCRUM-227.
+   - Elapsed days are counted from `lastCheckInDate` on the server clock.
+     `simulatedElapsedDays` survives only as another name for the same
+     number: setting it (the test time-machine, `/api/scheduler`, still
+     404 in production) moves `lastCheckInDate`.
+   - The check-in job (`lib/jobs/daily.ts`) runs inside the API process,
+     30 seconds after start and then hourly, over every Owner: it settles
+     expired vacation holds and sends what is due. It is safe to repeat; the
+     outbox sends each email once. `CHECK_IN_JOB=off` turns it off.
+   - Only the latest step due is sent. Earlier unsent steps are recorded as
+     `skipped` in the outbox and never sent, so an Owner first seen late
+     (or anyone after the job was down) gets one reminder, not a burst.
+   - Fixed with it: reminder emails were keyed on the step alone
+     (`ladder:notif-p1-1`), so one Owner's reminder marked the same step
+     as sent for every other Owner, and for every later cycle. They are now
+     keyed on the Owner's check-in cycle.
 3. **Release delivery** (phase 3b). Today nothing reaches a Beneficiary.
 4. **Entitlement.** What a lapsed subscription does must be applied, with
    "uncertainty resolves to hold" (`release-and-entitlement.md` §4).
@@ -159,6 +163,7 @@ release. Everything else is read by the API host at runtime.
 | Setting | Production value | Notes |
 | :--- | :--- | :--- |
 | `NODE_ENV` | `production` | Set by `next start`. Turns the stub sign-in driver off. |
+| `CHECK_IN_JOB` | unset | `off` stops the hourly check-in job (§2, blocker 2). Leave it unset in production. |
 | `DATABASE_URL` | `postgres://…` | Required. One API process per database. Without it a production server refuses to start (`ALLOW_MEMORY_ONLY=1` overrides, for a throwaway demo only). |
 | `APP_URL` | `https://<api host>` | Links in emails. The API host is the only web server. |
 | `AUTH_SERVER_SECRET` | a long random value, fixed forever | Keys the fake salts for unknown emails. Changing it later reveals which emails had accounts. Set with persistence. |
@@ -241,7 +246,7 @@ the phone.
 4. **Register the Razorpay webhook** at `https://<api host>/api/billing/webhook`
    with `RAZORPAY_WEBHOOK_SECRET`.
 5. **Run the smoke tests in §6.4.**
-6. **Once blocker 2 lands,** schedule the check-in job (at least daily).
+6. **The check-in job needs nothing scheduled:** it runs inside the API process (§2, blocker 2). Keep exactly one API process running.
 
 **To roll back:** redeploy the previous build. The apps keep working against
 an older API as long as no route they call was removed. Migrations only add,
@@ -433,6 +438,7 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
+| 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |
 | 2026-10-25 | `4dbd6a1` | Data file persistence and mock data. New settings: `DATA_FILE`, `EMAIL_REDIRECT_TO` (development and staging only); new: `npm run db:mock`. |

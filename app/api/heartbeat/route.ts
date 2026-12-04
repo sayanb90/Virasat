@@ -8,9 +8,8 @@ export async function GET(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const db = caller.vault;
-  // No scheduler here, so an expired hold is closed out the next time anyone
-  // looks. Doing it before reading settings means the credit is already
-  // applied to what we report.
+  // An expired hold is closed out here as well as by the daily job, so the
+  // credit is already applied to what we report.
   db.settleVacationIfExpired();
 
   const { checkInCycleDays, vacationUntil } = db.getSettings();
@@ -24,9 +23,10 @@ export async function GET(req: Request) {
     ? []
     : generateNotificationsForElapsedDays(elapsedDays, checkInCycleDays);
 
-  // There is no scheduler in this build, so a read is also the trigger. The
-  // dispatcher is idempotent and never throws, so this cannot send twice and
-  // cannot stop a user from telling us they are alive.
+  // The daily job (lib/jobs/daily.ts) sends what falls due; a read sends it
+  // too, so an Owner who opens the app sees the state they were emailed
+  // about. The dispatcher is idempotent and never throws, so this cannot
+  // send twice and cannot stop a user from telling us they are alive.
   const emails = await dispatchDueEmails(db, { name: caller.user.name, email: caller.user.email });
 
   return NextResponse.json({
@@ -50,8 +50,7 @@ export async function POST(req: Request) {
   const previousDays = db.simulatedElapsedDays;
   const { checkInCycleDays } = db.getSettings();
 
-  db.simulatedElapsedDays = 0;
-  db.lastCheckInDate = new Date().toISOString();
+  db.checkIn();
 
   db.logAudit(
     "Heartbeat Check-In Recorded",

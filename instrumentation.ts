@@ -9,9 +9,21 @@
  * - Neither: memory only. Allowed for development and the test harness, and
  *   refused for a production server, which would lose every account at its
  *   next restart.
+ *
+ * Then it starts the check-in job, which sends the reminder ladder.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  await startStores();
+  // The check-in ladder's job (lib/jobs/daily.ts). Off in the test harness,
+  // where the tests move time themselves, and with CHECK_IN_JOB=off.
+  if (process.env.VIRASAT_E2E !== "1" && process.env.CHECK_IN_JOB !== "off") {
+    const { startCheckInJob } = await import("./lib/jobs/daily");
+    startCheckInJob();
+  }
+}
+
+async function startStores() {
   if (process.env.DATABASE_URL) {
     // Accounts now outlive the process, so the key behind the fake salts for
     // unknown emails must too: a new one at each restart would show an

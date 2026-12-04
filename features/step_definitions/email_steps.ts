@@ -50,6 +50,7 @@ function build(template: string): EmailMessage {
         tone: template,
         daysUntilRelease: 20,
         notificationId: `notif-${template}-1`,
+        cycleKey: "cycle-1",
       });
     case "release":
       return beneficiaryRelease(CTX, {
