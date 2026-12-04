@@ -11,10 +11,13 @@ RUN BUILD_TARGET=api STANDALONE=1 npx next build
 
 FROM node:22-bookworm-slim
 WORKDIR /app
+# NEXT_MANUAL_SIG_HANDLE: only Virasat handles SIGTERM, so the last database
+# write finishes before the process exits (lib/persistence/postgres.ts).
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
-    HOSTNAME=0.0.0.0
+    HOSTNAME=0.0.0.0 \
+    NEXT_MANUAL_SIG_HANDLE=true
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public

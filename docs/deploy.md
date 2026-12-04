@@ -120,7 +120,7 @@ upgrade (§7).
 ## 6. Watching it
 
 ```bash
-docker compose logs -f api             # [data], [check-in job], email failures
+docker compose logs -f api             # [data], [check-in job] (a line an hour), email failures
 docker compose logs backup             # one line per nightly backup
 ls -lh backups/                        # the last 14 days
 ```
@@ -157,9 +157,27 @@ curl -s https://api.yourdomain.com/api/health
 in-memory state back over the restore. It restores, then starts the API,
 which loads the restored records.
 
-**Test a restore** once before launch and after any change to this kit:
-restore last night's dump on a scratch server, or locally with the same
-compose file, and sign in.
+**Test a restore** once before launch and after any change to this kit, on
+a scratch server or locally with the same compose file, never on the
+production stack. `scripts/stack-check.ts` plays a real Owner over HTTPS and
+reads the emailed codes from the logs, so the scratch stack runs with
+`EMAIL_DRIVER=console`. From the repository root, with Node and `npm ci`:
+
+```bash
+cd deploy && docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/caddy.crt && cd ..
+export NODE_EXTRA_CA_CERTS=/tmp/caddy.crt     # trust Caddy's local certificate
+run() { node --require ./tests/unit/setup.cjs scripts/stack-check.ts "$@"; }
+
+run restart          # sign up, add a note, restart the API, sign in, read it
+run create           # an Owner and a note to look for after the restore
+(cd deploy && docker compose exec backup sh -c 'pg_dump -Fc > /backups/drill.dump')
+(cd deploy && docker compose down -v && docker compose up -d)   # an empty server
+(cd deploy && ./restore.sh backups/drill.dump)
+(cd deploy && docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/caddy.crt)
+run verify           # signs in as that Owner and reads the note back
+```
+
+Last run: 4 December 2026, all three steps passed.
 
 ## 8. Moving to a new server
 

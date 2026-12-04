@@ -166,6 +166,7 @@ release. Everything else is read by the API host at runtime.
 | `NODE_ENV` | `production` | Set by `next start`. Turns the stub sign-in driver off. |
 | `CHECK_IN_JOB` | unset | `off` stops the hourly check-in job (§2, blocker 2). Leave it unset in production. |
 | `DATABASE_URL` | `postgres://…` | Required. One API process per database. Without it a production server refuses to start (`ALLOW_MEMORY_ONLY=1` overrides, for a throwaway demo only). |
+| `NEXT_MANUAL_SIG_HANDLE` | `true` | Set by `deploy/Dockerfile`. Without it, Next exits on SIGTERM before the last database write, losing the last second of changes. The server logs a warning when it is missing. |
 | `APP_URL` | `https://<api host>` | Links in emails. The API host is the only web server. |
 | `AUTH_SERVER_SECRET` | a long random value, fixed forever | Keys the fake salts for unknown emails. Changing it later reveals which emails had accounts. Set with persistence. |
 | `EMAIL_DRIVER` | `resend` or `sendgrid` | `console` (default) prints and sends nothing. |
@@ -444,7 +445,7 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
-| 2026-12-04 | SCRUM-229 | Deploy kit for a VPS: `deploy/` (Docker Compose: API, Postgres, Caddy, backups) and `docs/deploy.md`. The API build is standalone when `STANDALONE=1`. |
+| 2026-12-04 | SCRUM-229 | Deploy kit for a VPS: `deploy/` (Docker Compose: API, Postgres, Caddy, backups) and `docs/deploy.md`. The API build is standalone when `STANDALONE=1`. New setting `NEXT_MANUAL_SIG_HANDLE=true` (set in the image) so a stop never loses the last write. `scripts/stack-check.ts` checks a stack end to end; restart and restore drills passed locally. |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |

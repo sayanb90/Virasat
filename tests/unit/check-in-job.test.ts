@@ -190,6 +190,20 @@ describe("the check-in job", () => {
       assert.equal(a, b, "a second call while one runs joins it");
       assert.equal(a.sent, 1);
       assert.ok(lines.some((l) => /1 sent/.test(l)));
+      assert.match(lines[0], /every 1 min, first pass in 60 s/);
+      assert.equal(lines.length, 2, "one line at start, one per pass");
+    } finally {
+      job.stop();
+    }
+  });
+
+  test("a pass with nothing due still logs a line, so the job is seen alive", async () => {
+    owner("u1", "a@example.com");
+    const lines: string[] = [];
+    const job = startCheckInJob({ intervalMs: 60_000, firstRunMs: 60_000, log: (l) => lines.push(l) });
+    try {
+      await job.runNow();
+      assert.equal(lines.at(-1), "[check-in job] 1 owner(s): nothing due");
     } finally {
       job.stop();
     }

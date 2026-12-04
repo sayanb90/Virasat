@@ -8,6 +8,8 @@
 import { after, afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
+import { spawn } from "node:child_process";
+import path from "node:path";
 import { Pool } from "pg";
 import * as flows from "@/lib/auth/flows";
 import { authStore } from "@/lib/auth/store";
@@ -74,6 +76,29 @@ describe("postgres persistence", { skip: !URL && "TEST_DATABASE_URL is not set" 
     } finally {
       client.release();
     }
+  });
+
+  test("SIGTERM writes the last change before the process exits", async () => {
+    // The server's stop path: no backstop write is due, so only the signal
+    // handler can save the note. (Next's own handler, which used to exit
+    // first, is off in the image via NEXT_MANUAL_SIG_HANDLE; the compose
+    // stack check in docs/deploy.md §7 covers that end to end.)
+    const child = spawn(
+      process.execPath,
+      ["--require", "./tests/unit/setup.cjs", path.join("tests", "unit", "fixtures", "sigterm-child.ts")],
+      { env: { ...process.env, TEST_DATABASE_URL: URL, NEXT_MANUAL_SIG_HANDLE: "true" }, stdio: ["ignore", "pipe", "inherit"] }
+    );
+    await new Promise<void>((resolve, reject) => {
+      child.stdout.on("data", (d: Buffer) => d.toString().includes("ready") && resolve());
+      child.on("exit", (code) => reject(new Error(`child exited early with ${code}`)));
+    });
+    const exited = new Promise<number | null>((resolve) => child.once("exit", resolve));
+    child.kill("SIGTERM");
+    assert.equal(await exited, 0);
+    const { rows } = await admin.query(
+      "SELECT value->'vaultItems'->0->>'id' AS id FROM records WHERE store = 'vault' AND key = 'user-sigterm'"
+    );
+    assert.equal(rows[0]?.id, "note-sigterm");
   });
 
   test("an account and its notes survive a restart, and the Owner can sign in again", async () => {
