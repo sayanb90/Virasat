@@ -135,6 +135,18 @@ describe("the check-in job", () => {
     assert.equal(ladderSentTo("a@example.com").length, 1, "the first step, now due on resumed time");
   });
 
+  test("a hold gives back all its time, even when its start is recorded after its end was set", () => {
+    // The API sets `until` to now + 30 days, then starts the hold a moment
+    // later. That hold is a few milliseconds short of 30 days and must still
+    // hand back 30, not 29.
+    const vault = owner("u1", "a@example.com");
+    vault.simulatedElapsedDays = 100;
+    const t0 = now().getTime();
+    vault.startVacation(new Date(t0 + 30 * DAY), new Date(t0 + 5));
+    vault.settleVacation(new Date(t0 + 35 * DAY));
+    assert.equal(vault.elapsedDays(new Date(t0 + 35 * DAY)), 105);
+  });
+
   test("each Owner gets their own ladder: one Owner's reminder does not silence another's", async () => {
     owner("u1", "a@example.com").simulatedElapsedDays = STEP_DAYS[0];
     owner("u2", "b@example.com").simulatedElapsedDays = STEP_DAYS[0];
