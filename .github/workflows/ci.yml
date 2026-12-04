@@ -11,7 +11,9 @@ on:
 jobs:
   test-and-build:
     name: Run Cucumber BDD Tests & Next.js Build
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, where the pinned Playwright
+    # (1.56) refuses to install Chromium. Move this with a Playwright upgrade.
+    runs-on: ubuntu-24.04
 
     # The database the API runs on in production. The unit tests use it
     # through TEST_DATABASE_URL, and the end-to-end suite runs the API
