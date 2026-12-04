@@ -67,14 +67,14 @@ the code, plain language in front of the user.
 |                                                 E_ben(K_chest)                    |
 +-----------------------------------------------------------------------------------+
                                          |
-                            ciphertext, IV, envelope, title
+                      title and body ciphertext, IVs, envelope
                                          v
 +-----------------------------------------------------------------------------------+
 |                        ZERO-KNOWLEDGE SERVER & DATABASE                           |
 |                                                                                   |
 |  • Stores Base64/Hex ciphertext, IVs, salt and sealed envelopes.                  |
 |  • No password, no K_vault, no plaintext body ever reaches it.                    |
-|  • Note TITLES are currently stored in the clear — see Known gaps.                |
+|  • Note titles are encrypted too: the server never sees one.                     |
 +-----------------------------------------------------------------------------------+
 ```
 
@@ -83,11 +83,11 @@ The payload is sealed with `K_vault`, and `K_chest` is minted, sealed to the
 beneficiary and stored beside it. A beneficiary therefore receives a key that
 opens nothing.
 
-Two other things the diagram does not promise: note **titles** are stored in the
-clear, and the server currently keeps each beneficiary's RSA **private** key as
-well as their public one. All three are in [Known gaps](#-known-gaps), they
-interact, and they are the work standing between this and a product that is
-honestly zero-knowledge.
+One other thing the diagram does not promise: the server currently keeps each
+beneficiary's RSA **private** key as well as their public one. Both are in
+[Known gaps](#-known-gaps), they interact, and they are the work standing
+between this and a product that is honestly zero-knowledge. (Note titles,
+once a third gap, are encrypted on the device since SCRUM-39.)
 
 ### Keys (`K_root`, `K_auth`, `K_wrap`, `K_vault`)
 - **Argon2id, 64 MiB, 2 passes** (WebAssembly, `hash-wasm`) over the password
@@ -606,8 +606,9 @@ the reset endpoint will 404.
 
 ## 🚧 Known gaps
 
-Three defects stand between this and a product you could honestly sell as
-zero-knowledge. They interact, so read all three before fixing any.
+Two defects stand between this and a product you could honestly sell as
+zero-knowledge. They interact, so read both before fixing either. (A third,
+plaintext note titles, is fixed: see the end of this section.)
 
 **1 · A beneficiary cannot read the notes left to them.** `saveNote()` encrypts
 the payload with the *owner's* master key, then mints a chest key that encrypts
@@ -617,11 +618,13 @@ nothing. This predates the UI overhaul — the same shape is in the original
 `K_chest` twice: once to the owner's `K_master`, once to the beneficiary's
 public key. Pinned by `handover.spec.ts` (`test.fixme`).
 
-**2 · A wrong passphrase still reveals note titles.** `VaultItemRecord.title` is
-stored as plaintext. For this product a title — "Bank locker", "Will — Mr
-Sharma" — is often as revealing as the body. The fix is to move the title inside
-the encrypted payload and decrypt the list client-side. Pinned by
-`security.spec.ts` (`test.fixme`).
+**2 · Fixed in SCRUM-39: note titles were stored in plaintext.** For this
+product a title ("Bank locker", "Will — Mr Sharma") is often as revealing as
+the body. Titles are now encrypted on the device with the vault key
+(`titleCiphertextHex`), the server refuses a plaintext one, and notes saved
+before the change are re-encrypted on the Owner's next unlock
+(`lib/vault/notes.ts`). Backups are format version 2; restoring a version 1
+file seals its titles on the phone first. `security.spec.ts` checks it.
 
 **3 · The server holds every beneficiary's RSA private key.** `/beneficiaries`
 generates the key pair in the browser and posts **both halves** to

@@ -438,6 +438,7 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
+| 2026-12-04 | SCRUM-39 | Note titles are encrypted on the device; `POST /api/vault` refuses a plaintext title. Existing titles are re-encrypted on each Owner's next unlock. Backup files are version 2 (version 1 files still restore). |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |

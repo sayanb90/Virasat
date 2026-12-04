@@ -21,6 +21,7 @@ import * as flows from "../auth/flows";
 import { buildNewAccount, buildRecoveryKit } from "../crypto/account";
 import { importVaultKey } from "../crypto/keys";
 import { packAndEncryptSecretPayload } from "../crypto/payloadCodec";
+import { encryptPayload } from "../crypto/aes-gcm";
 import { generateBeneficiaryKeyPair } from "../crypto/asymmetric";
 import { vaultFor } from "../state/mockDatabase";
 import { cycleBoundaries, getPhaseFromElapsedDays } from "../state/heartbeatMachine";
@@ -284,10 +285,12 @@ export async function generateMockDb(options: {
 
       for (const [i, n] of seed.notes.entries()) {
         const sealed = await packAndEncryptSecretPayload(n.body, null, "text/plain", "", vaultKey);
+        const sealedTitle = await encryptPayload(n.title, vaultKey);
         const at = new Date(now.getTime() - (seed.notes.length - i) * DAY).toISOString();
         vault.addVaultItem({
           id: `note-${now.getTime() - i}-${userId.slice(-4)}${i}`,
-          title: n.title,
+          titleCiphertextHex: sealedTitle.ciphertextHex,
+          titleIvHex: sealedTitle.ivHex,
           subcategoryId: n.subcategoryId,
           mimeType: "text/plain",
           ciphertextHex: sealed.ciphertextHex,

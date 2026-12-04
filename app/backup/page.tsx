@@ -6,7 +6,7 @@ import { Eyebrow, PageTitle } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
-import { fetchNotes } from "@/lib/vault/notes";
+import { fetchStoredNotes, restoreNote } from "@/lib/vault/notes";
 import {
   BackupFormatError,
   backupFileName,
@@ -19,7 +19,6 @@ import {
   recordBackup,
   subscribeHistory,
 } from "@/lib/vault/backup";
-import { apiFetch } from "@/lib/auth/client";
 
 export default function BackupPage() {
   const { vaultKey } = useVaultSession();
@@ -37,11 +36,12 @@ export default function BackupPage() {
   // wherever the user chose to put them.
 
   const makeBackup = async () => {
+    if (!vaultKey) return;
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      const notes = await fetchNotes();
+      const notes = await fetchStoredNotes(vaultKey);
       const backup = buildBackup(notes);
       const fileName = backupFileName(new Date(backup.createdAt));
       downloadBackup(backup, fileName);
@@ -66,7 +66,7 @@ export default function BackupPage() {
   const restore = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || !vaultKey) return;
 
     setBusy(true);
     setError("");
@@ -76,12 +76,7 @@ export default function BackupPage() {
 
       let restored = 0;
       for (const note of backup.notes) {
-        const res = await apiFetch("/api/vault", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(note),
-        });
-        if (res.ok) restored += 1;
+        if (await restoreNote(note, vaultKey)) restored += 1;
       }
 
       setMessage(
