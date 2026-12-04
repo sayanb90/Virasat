@@ -19,7 +19,8 @@ import type { NextConfig } from "next";
  *
  *   api      The same app, deployed as the API host. proxy.ts limits it to
  *            /api and the few pages a browser opens from an email link, and
- *            answers CORS for the native app's origins.
+ *            answers CORS for the native app's origins. With STANDALONE=1
+ *            (the Docker image) it is built as a standalone server.
  */
 const target = process.env.BUILD_TARGET;
 
@@ -33,7 +34,12 @@ const nextConfig: NextConfig =
   target === "app"
     ? { output: "export", pageExtensions: ["tsx"] }
     : target === "api"
-      ? { env: { VIRASAT_API_ONLY: "1" } }
+      ? {
+          env: { VIRASAT_API_ONLY: "1" },
+          // The Docker image (deploy/Dockerfile) sets STANDALONE=1: a
+          // self-contained server.js with only the files it needs.
+          ...(process.env.STANDALONE === "1" ? { output: "standalone" as const } : {}),
+        }
       : {};
 
 export default nextConfig;

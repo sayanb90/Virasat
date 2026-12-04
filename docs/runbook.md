@@ -94,7 +94,8 @@ all are done, run Virasat only with test data.
    - A production server without `DATABASE_URL` (or `DATA_FILE`) refuses to
      start; so does one with a database and no `AUTH_SERVER_SECRET`.
    - Rate-limit counters are not saved; a restart resets them.
-   - Still to do on the host (SCRUM-229): backups and a tested restore.
+   - Backups: nightly `pg_dump`, kept 14 days, and `deploy/restore.sh`
+     (`docs/deploy.md` §7). Copy them off the server.
 2. **A real clock for the check-in ladder.** Done in SCRUM-227.
    - Elapsed days are counted from `lastCheckInDate` on the server clock.
      `simulatedElapsedDays` survives only as another name for the same
@@ -230,6 +231,11 @@ plus the two pages a browser opens from an email:
 
 Every other app screen is a 404 there by design. The app itself ships inside
 the phone.
+
+**On a VPS, use the deploy kit:** `deploy/` runs the API, Postgres, HTTPS
+(Caddy) and nightly backups with Docker Compose. `docs/deploy.md` takes a
+clean Ubuntu server to serving, and covers upgrades, rollback and restore.
+The steps below are what the kit does, for any other host.
 
 1. **Prepare the host:** Node 22, Postgres 16, HTTPS, the settings in §4.1
    in its secret store. `GET /api/health` answers 200 when the API and the
@@ -438,6 +444,7 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
+| 2026-12-04 | SCRUM-229 | Deploy kit for a VPS: `deploy/` (Docker Compose: API, Postgres, Caddy, backups) and `docs/deploy.md`. The API build is standalone when `STANDALONE=1`. |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |

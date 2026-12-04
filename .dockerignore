@@ -1,0 +1,17 @@
+# Only the source the API build needs goes into the image.
+.git
+node_modules
+.next
+out
+android
+ios
+data
+coverage
+test-results
+playwright-report
+cucumber-report.html
+deploy/.env
+deploy/backups
+.env
+.env.*
+!.env.example

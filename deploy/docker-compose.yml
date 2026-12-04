@@ -1,0 +1,81 @@
+# The Virasat API host on one machine: the API, Postgres, HTTPS, backups.
+# Everything is set in deploy/.env (copy deploy/.env.example). docs/deploy.md
+# walks through it.
+#
+#   cd deploy && docker compose up -d --build
+
+name: virasat
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: virasat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: virasat
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U virasat -d virasat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Not published: only the API and the backup job reach it.
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: virasat-api:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://virasat:${POSTGRES_PASSWORD}@db:5432/virasat
+      # Caddy is the one proxy in front of the API.
+      TRUSTED_PROXY_HOPS: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    # One API process per database: start-up refuses a second (docs/runbook.md §2).
+    # Time for the last database write on shutdown.
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: virasat
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: virasat
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR_UTC:-21}
+    volumes:
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:
+  caddy_data:
+  caddy_config:
