@@ -448,7 +448,7 @@ export interface VaultSnapshot {
 }
 
 // On globalThis, not module scope: Next may bundle a module more than once
-// (the routes, and instrumentation.ts that loads a snapshot at start-up),
+// (the routes, and instrumentation-node.ts that loads a snapshot at start-up),
 // and every copy must see the same vaults.
 const g = globalThis as { __virasatVaults?: Map<string, MockZeroKnowledgeDatabase> };
 const vaults = (g.__virasatVaults ??= new Map<string, MockZeroKnowledgeDatabase>());

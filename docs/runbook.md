@@ -68,7 +68,7 @@ Legend:
 | Static app build + separate API host | ✅ | `next.config.ts`, `proxy.ts` | |
 | CORS for the apps' origins only | ✅ | `proxy.ts` | |
 | Email (Resend / SendGrid) | 🟡 | `lib/email` | A provider account, a verified sending domain |
-| **Persistence** | 🟡 | `lib/persistence/postgres.ts`, `lib/persistence/rows.ts`, `instrumentation.ts` | Postgres with `DATABASE_URL`: one row per record, written after every API answer. Tested against a real database in CI; not yet run on the production host (SCRUM-229) |
+| **Persistence** | 🟡 | `lib/persistence/postgres.ts`, `lib/persistence/rows.ts`, `instrumentation-node.ts` | Postgres with `DATABASE_URL`: one row per record, written after every API answer. Tested against a real database in CI, and in the Docker Compose stack (restart and restore drills, SCRUM-229); not yet run on the production host |
 | Mock data | ✅ | `lib/dev/mockDb.ts`, `scripts/mock-db.ts` | `npm run db:mock` (§8.1) |
 | Tests and CI | ✅ | `tests/unit`, `features`, `e2e`, `.github/workflows` | |
 
