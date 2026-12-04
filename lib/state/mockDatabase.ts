@@ -9,7 +9,15 @@ import { now as clockNow } from "../auth/clock";
 
 export interface VaultItemRecord {
   id: string;
-  title: string;
+  /** The title, AES-256-GCM encrypted on the device with the vault key. */
+  titleCiphertextHex?: string;
+  titleIvHex?: string;
+  /**
+   * A plaintext title, only on notes saved before titles were encrypted.
+   * The app re-encrypts it on the Owner's next unlock, and that save drops
+   * it (lib/vault/notes.ts, migrateLegacyTitles). Never written now.
+   */
+  title?: string;
   /**
    * Stable taxonomy subcategory id (e.g. "insurance.life"). Locale packs
    * change the label shown for this id, never the id itself, so a note
@@ -167,7 +175,7 @@ export class MockZeroKnowledgeDatabase {
     this.logAudit(
       "Ciphertext Blob Uploaded",
       "ZeroKnowledgeSync",
-      `Stored note '${item.title}' (${item.subcategoryId}) as AES-256-GCM ciphertext.`
+      `Stored a note (${item.subcategoryId}) as AES-256-GCM ciphertext.`
     );
     return item;
   }
@@ -183,6 +191,8 @@ export class MockZeroKnowledgeDatabase {
       ...existing,
       ...patch,
       id: existing.id,
+      // A save with an encrypted title retires the old plaintext one.
+      ...(patch.titleCiphertextHex ? { title: undefined } : {}),
       createdAt: existing.createdAt,
       updatedAt: new Date().toISOString(),
     };
@@ -190,7 +200,7 @@ export class MockZeroKnowledgeDatabase {
     this.logAudit(
       "Ciphertext Blob Replaced",
       "ZeroKnowledgeSync",
-      `Re-encrypted note '${updated.title}' and replaced the stored ciphertext.`
+      `Re-encrypted a note (${updated.subcategoryId}) and replaced the stored ciphertext.`
     );
     return updated;
   }
@@ -203,7 +213,7 @@ export class MockZeroKnowledgeDatabase {
     const item = this.vaultItems.get(id);
     if (item) {
       this.vaultItems.delete(id);
-      this.logAudit("Vault Item Deleted", "ZeroKnowledgeSync", `Purged ciphertext record '${item.title}'`);
+      this.logAudit("Vault Item Deleted", "ZeroKnowledgeSync", `Purged a note's ciphertext (${item.subcategoryId}).`);
       return true;
     }
     return false;
@@ -424,7 +434,7 @@ export class MockZeroKnowledgeDatabase {
     db.beneficiaries = new Map(snap.beneficiaries.map((x) => [x.id, x]));
     db.envelopes = new Map(snap.envelopes.map((x) => [x.id, x]));
     db.trustedFriends = new Map(snap.trustedFriends.map((x) => [x.id, x]));
-    db.auditLogs = [...snap.auditLogs];
+    db.auditLogs = snap.auditLogs.map(withoutNoteTitle);
     db.settings = { ...snap.settings };
     // simulatedElapsedDays in a snapshot is only a record of the day it was
     // taken; the clock is lastCheckInDate.
@@ -433,6 +443,17 @@ export class MockZeroKnowledgeDatabase {
     db.cycleId = snap.cycleId ?? `legacy:${snap.lastCheckInDate}`;
     return db;
   }
+}
+
+/**
+ * Audit entries written before titles were encrypted quoted the note's
+ * title ("Stored note 'HDFC locker' ..."). Loading strips it, so the next
+ * write leaves no plaintext title in the stored log.
+ */
+const TITLED_ENTRY = /^(Stored note|Re-encrypted note|Purged ciphertext record) '[\s\S]*'/;
+function withoutNoteTitle<T extends { details: string }>(entry: T): T {
+  if (!TITLED_ENTRY.test(entry.details)) return entry;
+  return { ...entry, details: entry.details.replace(/ '[\s\S]*'/, " (title removed)") };
 }
 
 export interface VaultSnapshot {
