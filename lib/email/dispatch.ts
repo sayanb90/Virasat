@@ -14,6 +14,7 @@ import {
   generateNotificationsForElapsedDays,
 } from "@/lib/state/heartbeatMachine";
 import { sendEmail, templateContext } from "./index";
+import { alreadySent, record } from "./outbox";
 import { safetyCheckIn, beneficiaryRelease, type LadderTone } from "./templates";
 
 /** Who the ladder is addressed to: the signed-in account's own details. */
@@ -54,7 +55,7 @@ export async function dispatchDueEmails(
   if (db.isOnVacation()) return { ...EMPTY };
 
   const { checkInCycleDays } = db.getSettings();
-  const elapsed = db.simulatedElapsedDays;
+  const elapsed = db.elapsedDays();
   const ctx = templateContext();
   const summary: DispatchSummary = { attempted: 0, sent: 0, skipped: 0, failed: 0, errors: [] };
 
@@ -73,23 +74,44 @@ export async function dispatchDueEmails(
 
   /* --- The ladder, to the owner ------------------------------------- */
   if (OWNER.email) {
-    // One email per ladder step. SMS and WhatsApp rows are skipped: this
-    // module only does email, and a channel we cannot send is not an error.
-    for (const n of due.filter((n) => n.channel === "Email" && n.phase >= 1 && n.phase <= 3)) {
-      const tone = toneFor(n.phase);
-      if (!tone) continue;
-      tally(
-        await sendEmail(
+    // SMS and WhatsApp rows are left out: this module only does email, and
+    // a channel we cannot send is not an error.
+    const ladder = due
+      .filter((n) => n.channel === "Email" && n.phase >= 1 && n.phase <= 3)
+      .sort((a, b) => a.sentAtSimulatedDay - b.sentAtSimulatedDay)
+      .flatMap((n) => {
+        const tone = toneFor(n.phase);
+        if (!tone) return [];
+        return [
           safetyCheckIn(ctx, {
             ownerName: OWNER.name,
             ownerEmail: OWNER.email,
             tone,
             daysUntilRelease: Math.max(0, checkInCycleDays - n.sentAtSimulatedDay),
             notificationId: n.id,
-          })
-        )
-      );
+            cycleKey: db.cycleId,
+          }),
+        ];
+      });
+
+    // Only the latest step due is sent. Steps it supersedes that never went
+    // out (the daily job was down, or the Owner is first seen late) are
+    // recorded as skipped: an Owner gets one reminder, not a burst of them.
+    const latest = ladder.at(-1);
+    for (const message of ladder.slice(0, -1)) {
+      if (alreadySent(message.idempotencyKey)) continue;
+      record({
+        idempotencyKey: message.idempotencyKey,
+        to: message.to.email,
+        subject: message.subject,
+        driver: "none",
+        status: "skipped",
+        error: "Superseded by a later step that was due at the same time.",
+        at: new Date().toISOString(),
+      });
+      summary.skipped += 1;
     }
+    if (latest) tally(await sendEmail(latest));
   }
 
   /* --- Release, to each beneficiary --------------------------------- */
@@ -112,9 +134,9 @@ export async function dispatchDueEmails(
             beneficiaryEmail: b.email,
             ownerName: OWNER.name,
             noteCount: theirs.length,
-            // Keyed on the beneficiary and the cycle, so one release produces
-            // exactly one notice per person however often this is called.
-            releaseId: `${b.id}:${checkInCycleDays}`,
+            // Keyed on the beneficiary and the check-in cycle, so one release
+            // produces exactly one notice per person however often this runs.
+            releaseId: `${b.id}:${db.cycleId}`,
           })
         )
       );

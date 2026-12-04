@@ -2,7 +2,7 @@
 const g = globalThis as { window?: unknown };
 if (!g.window) g.window = globalThis;
 
-import { beforeEach, describe, test } from "node:test";
+import { afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { authStore } from "@/lib/auth/store";
 import * as flows from "@/lib/auth/flows";
@@ -16,9 +16,13 @@ import { demoPassword, elapsedDaysFor, generateMockDb, plusAddress, type LadderS
 import { sendMockEmails } from "@/lib/dev/mockEmails";
 import { redirected, sendEmail } from "@/lib/email";
 import { quietConsole } from "./harness";
+import { advanceClockForTesting, resetClockForTesting } from "@/lib/auth/clock";
 
 const INBOX = "tester@example.com";
 const PASSWORD = "Mango-River-Lamp-42";
+// The data is seeded as of this moment, and the server clock is set to it, so
+// each account's elapsed days are what its stage says whatever today is.
+const SEEDED_AT = new Date("2026-10-24T12:00:00Z");
 
 beforeEach(() => {
   authStore.resetForTesting();
@@ -26,12 +30,15 @@ beforeEach(() => {
   resetOutbox();
   process.env.EMAIL_DRIVER = "console";
   delete process.env.EMAIL_REDIRECT_TO;
+  resetClockForTesting();
+  advanceClockForTesting(SEEDED_AT.getTime() - Date.now());
 });
+afterEach(() => resetClockForTesting());
 
 async function seed() {
   const restore = quietConsole();
   try {
-    return await generateMockDb({ inbox: INBOX, password: PASSWORD, now: new Date("2026-10-24T12:00:00Z") });
+    return await generateMockDb({ inbox: INBOX, password: PASSWORD, now: SEEDED_AT });
   } finally {
     restore();
   }
@@ -162,7 +169,14 @@ describe("sending what the seeded state calls for", () => {
       assert.ok(by(accounts[1].email).length >= 1 && by(accounts[1].email).every((r) => r.to === accounts[1].email));
       assert.ok(by(accounts[4].email).some((r) => r.to === "tester+mary@example.com" && /Joseph left something for you/.test(r.subject)));
       assert.deepEqual(by(accounts[5].email), [], "on vacation: nothing");
-      assert.ok(rows.every((r) => r.status === "sent"));
+      // Owners past several ladder steps get one reminder, the latest; the
+      // steps it supersedes are recorded as skipped and never sent.
+      const sent = rows.filter((r) => r.status === "sent");
+      assert.ok(rows.every((r) => r.status === "sent" || r.status === "skipped"));
+      for (const owner of accounts.slice(1, 4)) {
+        const reminders = sent.filter((r) => r.owner === owner.email && r.to === owner.email);
+        assert.equal(reminders.length, 1, `${owner.email}: exactly one reminder`);
+      }
       assert.deepEqual(await sendMockEmails(accounts), [], "a second run sends nothing again");
     } finally {
       restore();

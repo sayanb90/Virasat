@@ -22,7 +22,7 @@
 import { createConsoleDriver } from "./drivers/console";
 import { createResendDriver } from "./drivers/resend";
 import { createSendGridDriver } from "./drivers/sendgrid";
-import { alreadySent, record } from "./outbox";
+import { claim, record } from "./outbox";
 import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "./types";
 import type { TemplateContext } from "./templates";
 
@@ -106,12 +106,13 @@ export function redirected(message: EmailMessage, to: string | undefined = proce
  * alive. The result says what happened and the outbox records it.
  */
 export async function sendEmail(message: EmailMessage): Promise<SendResult & { skipped?: boolean }> {
-  if (alreadySent(message.idempotencyKey)) {
-    return { ok: true, skipped: true };
-  }
-
   const driver = resolveDriver();
   const from = parseFrom(process.env.EMAIL_FROM);
+
+  // After anything above that can throw: a claim is released only by record().
+  if (!claim(message.idempotencyKey)) {
+    return { ok: true, skipped: true };
+  }
 
   if (!driver.ready) {
     const error = driver.notReadyReason ?? `Email driver "${driver.name}" is not configured.`;

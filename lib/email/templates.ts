@@ -108,6 +108,8 @@ export function safetyCheckIn(
     tone: LadderTone;
     daysUntilRelease: number;
     notificationId: string;
+    /** The Owner's account and check-in cycle: each Owner's ladder, once per cycle. */
+    cycleKey: string;
   }
 ): EmailMessage {
   const url = link(ctx, "/heartbeat");
@@ -153,7 +155,7 @@ export function safetyCheckIn(
       SIGN_OFF,
     ].join("\n"),
     html: toHtml(subject, paragraphs, { label: "I am safe and well", url }),
-    idempotencyKey: `ladder:${args.notificationId}`,
+    idempotencyKey: `ladder:${args.cycleKey}:${args.notificationId}`,
   };
 }
 
