@@ -296,22 +296,24 @@ export class MockZeroKnowledgeDatabase {
     const { vacationStartedAt, vacationUntil } = this.settings;
     if (!vacationStartedAt && !vacationUntil) return this.getSettings();
 
-    let pausedDays = 0;
+    let pausedMs = 0;
     if (vacationStartedAt) {
       const started = new Date(vacationStartedAt).getTime();
       // Credit only up to the hold's own end date, so an expired hold noticed
       // months later does not hand back time that was never protected.
       const plannedEnd = vacationUntil ? new Date(vacationUntil).getTime() : now.getTime();
       const endedAt = Math.min(now.getTime(), plannedEnd);
-      pausedDays = Math.max(0, Math.floor((endedAt - started) / 86_400_000));
+      // The exact time paused, not whole days: a 30-day hold measures a few
+      // milliseconds short of 30 days (its end is set just before its start
+      // is recorded), and rounding down would cost the Owner a day.
+      pausedMs = Math.max(0, endedAt - started);
     }
+    const pausedDays = Math.round(pausedMs / 86_400_000);
 
-    if (pausedDays > 0) {
+    if (pausedMs > 0) {
       // elapsedDays() never goes below 0, so a credit longer than the time
       // since the check-in simply starts the Owner at day 0.
-      this.lastCheckInDate = new Date(
-        new Date(this.lastCheckInDate).getTime() + pausedDays * 86_400_000
-      ).toISOString();
+      this.lastCheckInDate = new Date(new Date(this.lastCheckInDate).getTime() + pausedMs).toISOString();
     }
 
     this.settings = { ...this.settings, vacationUntil: null, vacationStartedAt: null };
