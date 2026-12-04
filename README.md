@@ -544,7 +544,7 @@ static export on one origin, the API on another, exactly as the native app
 talks to it — so every PR is checked against the two artifacts that ship.
 `native.yml` also compiles the iOS and Android apps when native code changes.
 
-**Unit tests (`tests/unit`, 267 tests)** use Node's own test runner, with no
+**Unit tests (`tests/unit`, 280 tests; the Postgres ones need `TEST_DATABASE_URL`)** use Node's own test runner, with no
 framework. `client.test.ts` runs the app's sign-in code on a "phone": the
 native bridge over a fake plugin that answers in the real plugins' formats,
 against the real API route handlers served in-process
