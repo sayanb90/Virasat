@@ -68,16 +68,17 @@ describe("the API-only host", () => {
     for (const path of ["/notes", "/", "/settings", "/welcome", "/notes/view?sub=a&id=b", "/witnesses"]) {
       assert.equal(proxy(request(path)).status, 404, path);
     }
-    for (const path of ["/witnesses/accept?token=t", "/welcome/recover/cancel?token=t", "/witnesses/accept/x"]) {
+    for (const path of ["/handover", "/handover/stop", "/welcome/recover/cancel?token=t", "/handover/x"]) {
       assert.ok(passesThrough(proxy(request(path))), path);
     }
     assert.ok(passesThrough(proxy(request("/api/auth/session"))));
     // A prefix that only looks like an email page is still an app screen.
-    assert.equal(proxy(request("/witnesses/acceptance")).status, 404);
+    assert.equal(proxy(request("/handovers")).status, 404);
+    assert.equal(proxy(request("/witnesses/accept")).status, 404, "the old invitation page is gone");
   });
 
   test("the combined build serves everything", () => {
-    for (const path of ["/notes", "/settings", "/witnesses/accept"]) {
+    for (const path of ["/notes", "/settings", "/handover"]) {
       assert.ok(passesThrough(proxy(request(path))), path);
     }
   });

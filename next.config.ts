@@ -29,11 +29,18 @@ if (process.env.NEXT_PUBLIC_NATIVE === "1" && !process.env.NEXT_PUBLIC_API_BASE)
   throw new Error("The native build needs NEXT_PUBLIC_API_BASE: the app has no /api of its own.");
 }
 
+/**
+ * The proxy buffers each request body, and cuts it off at 10 MB by default.
+ * A note with a scan attached, and a Beneficiary's family PDF
+ * (lib/handover/familyCopy.ts), are larger than that.
+ */
+const server: NextConfig = { experimental: { proxyClientMaxBodySize: "64mb" } };
+
 const nextConfig: NextConfig =
   target === "app"
     ? { output: "export", pageExtensions: ["tsx"] }
     : target === "api"
-      ? { env: { VIRASAT_API_ONLY: "1" } }
-      : {};
+      ? { ...server, env: { VIRASAT_API_ONLY: "1" } }
+      : server;
 
 export default nextConfig;

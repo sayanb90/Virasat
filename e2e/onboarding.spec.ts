@@ -1,6 +1,5 @@
-import { inviteAcceptPath } from "../lib/routes";
 import { test, expect } from "./support/fixtures";
-import { OWNER, gotoUnlocked, resetServer, signUp } from "./support/app";
+import { OWNER, gotoUnlocked, resetServer, sendHolderEmail, signUp } from "./support/app";
 
 test.describe("Onboarding", () => {
   test.beforeEach(async ({ request }) => {
@@ -53,21 +52,24 @@ test.describe("Onboarding", () => {
     await expect(page.getByText("Insurance & Cover")).toBeVisible();
   });
 
-  test("an invited Witness is NOT trapped by the gate", async ({ page, api, browser }) => {
-    // The single most important moment in the product: the person opening an
-    // invite is not a Virasat user and must never be asked to sign in.
+  test("a Witness opening the Owner's email is NOT trapped by the gate", async ({ page, browser }) => {
+    // The single most important moment in the product: the person opening the
+    // link is not a Virasat user and must never be asked to sign in.
     await signUp(page);
-    const created = await api.post("/api/witnesses", {
-      data: { name: "Meera", email: "meera@example.com" },
-    });
-    const { witness } = await created.json();
+    await gotoUnlocked(page, "/witnesses");
+    await page.getByRole("button", { name: /Name a Witness/i }).click();
+    await page.getByLabel("Their name").fill("Meera");
+    await page.getByLabel("Their email address").fill("meera@example.com");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const link = await sendHolderEmail(page, "Meera");
 
     const theirs = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const theirPage = await theirs.newPage();
-    await theirPage.goto(inviteAcceptPath(witness.inviteToken));
+    await theirPage.goto(link);
 
-    await expect(theirPage).toHaveURL(/\/witnesses\/accept\?token=/);
-    await expect(theirPage.getByRole("heading", { name: /asked to help/i })).toBeVisible();
+    await expect(theirPage).toHaveURL(/\/handover#/);
+    await expect(theirPage.getByRole("heading", { name: "Hello Meera" })).toBeVisible();
+    await expect(theirPage.getByRole("button", { name: /sign in/i })).toBeHidden();
     await theirs.close();
   });
 

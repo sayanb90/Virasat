@@ -22,11 +22,22 @@ import { buildNewAccount, buildRecoveryKit } from "../crypto/account";
 import { importVaultKey } from "../crypto/keys";
 import { packAndEncryptSecretPayload } from "../crypto/payloadCodec";
 import { encryptPayload } from "../crypto/aes-gcm";
-import { generateBeneficiaryKeyPair } from "../crypto/asymmetric";
-import { vaultFor } from "../state/mockDatabase";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { makeHandover } from "../handover/setup";
+import { buildFamilyPdfs, type PdfFonts } from "../handover/pdf";
+import { handoverPath } from "../routes";
+import { describeSubcategory } from "../taxonomy";
+import { newLinkId, vaultFor } from "../state/mockDatabase";
 import { cycleBoundaries, getPhaseFromElapsedDays } from "../state/heartbeatMachine";
 
 const DAY = 86_400_000;
+
+/** The fonts the app ships (public/fonts), read from disk here. */
+function bundledFonts(): PdfFonts {
+  const font = (name: string) => readFileSync(path.join(process.cwd(), "public/fonts", name));
+  return { regular: font("NotoSans-Regular.ttf"), bold: font("NotoSans-Bold.ttf"), devanagari: font("NotoSansDevanagari-Regular.ttf") };
+}
 
 export type LadderStage = "healthy" | "gentle" | "urgent" | "critical" | "released" | "on-vacation";
 
@@ -46,7 +57,8 @@ interface OwnerSeed {
   cycleDays: number;
   notes: NoteSeed[];
   beneficiaries: Array<{ name: string; tag: string; relationship: string }>;
-  witnesses: Array<{ name: string; tag: string; accepted: boolean }>;
+  /** `sent`: the Owner has sent them their email (from their own mail app). */
+  witnesses: Array<{ name: string; tag: string; sent: boolean }>;
 }
 
 /**
@@ -63,8 +75,8 @@ const OWNERS: OwnerSeed[] = [
       { name: "Arjun", tag: "arjun", relationship: "Son" },
     ],
     witnesses: [
-      { name: "Priya", tag: "priya", accepted: true },
-      { name: "Rahul", tag: "rahul", accepted: false },
+      { name: "Priya", tag: "priya", sent: true },
+      { name: "Rahul", tag: "rahul", sent: false },
     ],
     notes: [
       {
@@ -108,7 +120,7 @@ const OWNERS: OwnerSeed[] = [
     stage: "gentle",
     cycleDays: 365,
     beneficiaries: [{ name: "Ravi", tag: "ravi", relationship: "Son" }],
-    witnesses: [{ name: "Lakshmi", tag: "lakshmi", accepted: true }],
+    witnesses: [{ name: "Lakshmi", tag: "lakshmi", sent: true }],
     notes: [{ title: "Pension", subcategoryId: "banks.retirement", body: "Pension account (demo). Life certificate due every November." }],
   },
   {
@@ -117,7 +129,7 @@ const OWNERS: OwnerSeed[] = [
     stage: "urgent",
     cycleDays: 365,
     beneficiaries: [{ name: "Anita", tag: "anita", relationship: "Daughter" }],
-    witnesses: [{ name: "Suresh", tag: "suresh", accepted: true }],
+    witnesses: [{ name: "Suresh", tag: "suresh", sent: true }],
     notes: [{ title: "House papers", subcategoryId: "assets.realestate", body: "Sale deed and tax receipts in the cupboard (demo)." }],
   },
   {
@@ -126,7 +138,7 @@ const OWNERS: OwnerSeed[] = [
     stage: "critical",
     cycleDays: 180,
     beneficiaries: [{ name: "Zoya", tag: "zoya", relationship: "Niece" }],
-    witnesses: [{ name: "Imran", tag: "imran", accepted: true }],
+    witnesses: [{ name: "Imran", tag: "imran", sent: true }],
     notes: [{ title: "Fixed deposits", subcategoryId: "assets.savings", body: "Three FDs (demo). Receipts in the brown envelope." }],
   },
   {
@@ -195,7 +207,12 @@ export interface SeededAccount {
   elapsedDays: number;
   notes: number;
   beneficiaries: string[];
-  witnesses: Array<{ email: string; accepted: boolean; inviteToken: string }>;
+  witnesses: Array<{ email: string; sent: boolean }>;
+  /**
+   * The link in each Witness's and Beneficiary's email, as a path on the
+   * web host. In real use only the Owner's phone and the person ever see it.
+   */
+  links: Array<{ role: "witness" | "beneficiary"; email: string; path: string }>;
   /** Only for the main account: the printed Recovery Kit code. */
   recoveryCode?: string;
 }
@@ -253,52 +270,86 @@ export async function generateMockDb(options: {
       const vault = vaultFor(userId);
       const vaultKey = await importVaultKey(vaultKeyBytes);
 
-      const beneficiaries = [];
-      for (const [i, b] of seed.beneficiaries.entries()) {
-        const keys = await generateBeneficiaryKeyPair();
-        beneficiaries.push(
-          vault.addBeneficiary({
-            id: `ben-${userId}-${i}`,
-            name: b.name,
-            relationship: b.relationship,
-            email: plusAddress(options.inbox, b.tag),
-            publicKeyPem: keys.publicKeyPem,
-            status: "Active",
-            createdAt: now.toISOString(),
-          })
-        );
-      }
+      // The handover code, made as the phone makes it.
+      const { upload, secrets } = await makeHandover(vaultKey);
+      const handover = vault.setHandover(upload, now);
+      const links: SeededAccount["links"] = [];
 
-      const witnesses = seed.witnesses.map((f, i) => {
-        const inviteToken = `invite-${userId}-${i}-${Math.random().toString(36).slice(2, 10)}`;
-        vault.addWitness({
-          id: `witness-${userId}-${i}`,
-          name: f.name,
-          email: plusAddress(options.inbox, f.tag),
-          status: "Invited",
-          inviteToken,
+      const beneficiaries = seed.beneficiaries.map((b, i) => {
+        const person = vault.addBeneficiary({
+          id: `ben-${userId}-${i}`,
+          name: b.name,
+          relationship: b.relationship,
+          email: plusAddress(options.inbox, b.tag),
+          linkId: newLinkId(),
           createdAt: now.toISOString(),
         });
-        if (f.accepted) vault.acceptWitness(inviteToken);
-        return { email: plusAddress(options.inbox, f.tag), accepted: f.accepted, inviteToken };
+        vault.markHolder(person.id, "sentAt", now);
+        links.push({ role: "beneficiary", email: person.email, path: handoverPath(person.linkId, secrets.beneficiaryPiece) });
+        return person;
       });
 
+      const witnesses = seed.witnesses.map((f, i) => {
+        const person = vault.addWitness({
+          id: `wit-${userId}-${i}`,
+          name: f.name,
+          email: plusAddress(options.inbox, f.tag),
+          linkId: newLinkId(),
+          createdAt: now.toISOString(),
+        });
+        if (f.sent) vault.markHolder(person.id, "sentAt", now);
+        links.push({ role: "witness", email: person.email, path: handoverPath(person.linkId, secrets.witnessPiece) });
+        return { email: person.email, sent: f.sent };
+      });
+
+      const noteIds: string[] = [];
       for (const [i, n] of seed.notes.entries()) {
         const sealed = await packAndEncryptSecretPayload(n.body, null, "text/plain", "", vaultKey);
         const sealedTitle = await encryptPayload(n.title, vaultKey);
         const at = new Date(now.getTime() - (seed.notes.length - i) * DAY).toISOString();
+        noteIds.push(`note-${now.getTime() - i}-${userId.slice(-4)}${i}`);
         vault.addVaultItem({
-          id: `note-${now.getTime() - i}-${userId.slice(-4)}${i}`,
+          id: noteIds[i],
           titleCiphertextHex: sealedTitle.ciphertextHex,
           titleIvHex: sealedTitle.ivHex,
           subcategoryId: n.subcategoryId,
           mimeType: "text/plain",
           ciphertextHex: sealed.ciphertextHex,
           ivHex: sealed.ivHex,
-          encryptedChestKeyHex: "E_ben_demo_seeded",
           createdAt: at,
           updatedAt: at,
           assignedBeneficiaryIds: n.for === undefined ? [] : [beneficiaries[n.for].id],
+        });
+      }
+
+      // Each Beneficiary's family copy, built as the phone builds it.
+      const copies = beneficiaries
+        .map((b) => ({
+          b,
+          theirs: seed.notes
+            .map((n, i) => ({ n, item: vault.getVaultItems().find((v) => v.id === noteIds[i])! }))
+            .filter(({ n }) => n.for === undefined || beneficiaries[n.for].id === b.id),
+        }))
+        .filter(({ theirs }) => theirs.length > 0);
+      for (const { b, theirs } of copies) {
+        const parts = await buildFamilyPdfs({
+          ownerName: seed.name,
+          beneficiaryName: b.name,
+          notes: theirs.map(({ n, item }) => {
+            const { groupLabel, subcategoryLabel } = describeSubcategory("IN", n.subcategoryId);
+            return { title: n.title, category: `${groupLabel} · ${subcategoryLabel}`, body: n.body, updatedAt: item.updatedAt };
+          }),
+          code: secrets.code,
+          fonts: bundledFonts(),
+          preparedAt: now,
+        });
+        vault.setFamilyCopy({
+          beneficiaryId: b.id,
+          handoverVersion: handover.version,
+          parts: parts.map((p) => Buffer.from(p).toString("base64")),
+          noteIds: theirs.map(({ item }) => item.id),
+          notesUpdatedAt: theirs.map(({ item }) => item.updatedAt).sort().at(-1)!,
+          uploadedAt: now.toISOString(),
         });
       }
 
@@ -318,7 +369,8 @@ export async function generateMockDb(options: {
         elapsedDays,
         notes: seed.notes.length,
         beneficiaries: beneficiaries.map((b) => b.email),
-        witnesses: witnesses,
+        witnesses,
+        links,
         ...(seed.tag ? {} : { recoveryCode }),
       });
     }

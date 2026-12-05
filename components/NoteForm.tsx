@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Breadcrumb } from "@/components/ui/Page";
 import { saveNote, type NoteDraft } from "@/lib/vault/notes";
+import { refreshFamilyCopiesInBackground } from "@/lib/handover/familyCopy";
+import { useAuth } from "@/lib/auth/client";
 import type { BeneficiaryRecord } from "@/lib/state/mockDatabase";
 
 export interface NoteFormProps {
@@ -41,6 +43,7 @@ export function NoteForm({
   onSaved,
 }: NoteFormProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState(initialBody);
   const [attachment, setAttachment] = useState<{ buffer: ArrayBuffer; name: string; mimeType: string } | null>(null);
@@ -88,7 +91,9 @@ export function NoteForm({
         beneficiaryId: beneficiaryId || beneficiaries[0]?.id,
         file: attachment,
       };
-      const saved = await saveNote(draft, vaultKey, beneficiaries);
+      const saved = await saveNote(draft, vaultKey);
+      // The family copies are rebuilt in the background; saving never waits on it.
+      refreshFamilyCopiesInBackground(vaultKey, user?.name ?? "");
       onSaved(saved.id);
       router.refresh();
     } catch (err) {

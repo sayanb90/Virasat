@@ -55,6 +55,7 @@ let onNewPhone = false;
 let grant: flows.SessionGrant | null = null;
 let refreshToken: string | undefined;
 let replayable: string | undefined;
+let lost: string | undefined;
 let last: flows.Outcome<unknown> | null = null;
 let lastWrapped: WrappedKey | null = null;
 let serverShare: string | undefined;
@@ -179,7 +180,7 @@ Given("a fresh sign-in service", function () {
   phoneA = phoneB = null;
   onNewPhone = false;
   grant = null;
-  refreshToken = replayable = undefined;
+  refreshToken = replayable = lost = undefined;
   last = null;
   attempts = [];
   social = null;
@@ -387,6 +388,31 @@ When("someone else replays the same refresh token", function () {
   last = flows.refresh({ refreshToken: replayable, deviceId: phoneA!.deviceId });
 });
 
+When("the answer never reaches the phone, which tries the same token again", function () {
+  lost = refreshToken;
+  const result = take(flows.refresh({ refreshToken: replayable, deviceId: phoneA!.deviceId }));
+  assert.ok(result, `Retry failed: ${JSON.stringify(last)}`);
+});
+
+When("the app refreshes again with its newer token", function () {
+  // The first token stays the one a thief would replay.
+  const result = take(flows.refresh({ refreshToken, deviceId: phoneA!.deviceId }));
+  assert.ok(result, `Refresh failed: ${JSON.stringify(last)}`);
+});
+
+When("someone else replays the same refresh token from another phone", function () {
+  last = flows.refresh({ refreshToken: replayable, deviceId: "dev_someone_else" });
+});
+
+Then("the token in the lost answer no longer works", function () {
+  assert.notEqual(lost, refreshToken);
+  assert.strictEqual(flows.refresh({ refreshToken: lost, deviceId: phoneA!.deviceId }).ok, false);
+});
+
+Then("the app's newer refresh token still works", function () {
+  assert.ok(flows.refresh({ refreshToken, deviceId: phoneA!.deviceId }).ok);
+});
+
 Then("the app's newer refresh token no longer works", function () {
   const again = flows.refresh({ refreshToken, deviceId: phoneA!.deviceId });
   assert.strictEqual(again.ok, false);
@@ -545,6 +571,10 @@ When("the Owner taps the link in that email", function () {
 
 When("{int} hours pass", function (hours: number) {
   advanceClockForTesting(hours * HOUR);
+});
+
+When("{int} minutes pass", function (minutes: number) {
+  advanceClockForTesting(minutes * 60_000);
 });
 
 When("the recovery is completed with the new password {string}", async function (password: string) {
