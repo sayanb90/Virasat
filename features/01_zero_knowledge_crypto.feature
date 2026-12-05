@@ -16,12 +16,16 @@ Feature: Zero-Knowledge Client Cryptography Specification
     Then the result should contain a ciphertext hex string and IV hex string
     And decrypting the ciphertext hex with K_master and IV hex should restore "Master seed phrase: apple banana cherry"
 
-  Scenario: Asymmetric RSA envelope encryption for designated beneficiaries
-    Given a beneficiary with an RSA-OAEP 2048-bit public key
-    And a generated 256-bit Chest Key K_chest
-    When K_chest is envelope encrypted with the beneficiary's public key
-    Then the resulting envelope string E_ben(K_chest) should be produced
-    And only the beneficiary's RSA private key should be able to decrypt K_chest
+  # Beneficiaries hold no key pair, and the server holds no private key for
+  # anyone (README defects 1 and 3). Their notes arrive as a locked PDF whose
+  # code is made from three pieces: Virasat's, a Witness's and a Beneficiary's.
+  Scenario: The handover code needs all three pieces, and nobody holds it whole
+    Given a server piece, a Witness piece and a Beneficiary piece
+    When the handover code is derived from all three
+    Then it should be 16 capital letters and digits that a person can type
+    And deriving it again from the same pieces should give the same code
+    And changing any one piece should give a different code
+    And leaving out any one piece should give no code at all
 
   # The crypto modules used to log the full salt and a 16-hex-char prefix of
   # K_master to the console on every unlock. In a shipped build that writes

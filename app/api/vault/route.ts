@@ -16,10 +16,16 @@ export async function GET(req: Request) {
 }
 
 /**
- * POST /api/vault - Store or replace an encrypted ciphertext blob.
+ * POST /api/vault - Store or replace an encrypted note.
+ *
+ * Everything about a note that says what it is about arrives encrypted on
+ * the device: the body (`ciphertextHex`/`ivHex`) and the title
+ * (`titleCiphertextHex`/`titleIvHex`). A plaintext `title` is refused, so a
+ * client bug cannot quietly put one back on the server.
  *
  * An `id` that already exists is treated as an edit: the record is patched in
- * place so createdAt and the original id survive. An unknown or absent id
+ * place so createdAt and the original id survive, and a plaintext title left
+ * from before titles were encrypted is dropped. An unknown or absent id
  * creates a new note.
  */
 export async function POST(req: Request) {
@@ -30,16 +36,23 @@ export async function POST(req: Request) {
     const body = await req.json();
     const {
       id,
-      title,
       subcategoryId,
       mimeType,
       ciphertextHex,
       ivHex,
-      encryptedChestKeyHex,
+      titleCiphertextHex,
+      titleIvHex,
       assignedBeneficiaryIds,
     } = body;
 
-    if (!title || !ciphertextHex || !ivHex) {
+    if ("title" in body) {
+      return NextResponse.json(
+        { success: false, error: "Titles are encrypted on the device. Send titleCiphertextHex and titleIvHex." },
+        { status: 400 }
+      );
+    }
+
+    if (!ciphertextHex || !ivHex || !titleCiphertextHex || !titleIvHex) {
       return NextResponse.json(
         { success: false, error: "Missing required ciphertext payload parameters." },
         { status: 400 }
@@ -55,12 +68,12 @@ export async function POST(req: Request) {
 
     if (id && db.getVaultItem(id)) {
       const updated = db.updateVaultItem(id, {
-        title,
         subcategoryId,
         mimeType: mimeType || "text/plain",
         ciphertextHex,
         ivHex,
-        ...(encryptedChestKeyHex ? { encryptedChestKeyHex } : {}),
+        titleCiphertextHex,
+        titleIvHex,
         ...(assignedBeneficiaryIds ? { assignedBeneficiaryIds } : {}),
       });
 
@@ -74,12 +87,12 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
     const itemRecord: VaultItemRecord = {
       id: id || `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      title,
       subcategoryId,
       mimeType: mimeType || "text/plain",
       ciphertextHex,
       ivHex,
-      encryptedChestKeyHex: encryptedChestKeyHex || "",
+      titleCiphertextHex,
+      titleIvHex,
       createdAt: now,
       updatedAt: now,
       assignedBeneficiaryIds: assignedBeneficiaryIds || [],

@@ -2,16 +2,18 @@
  * Virasat - Sends the emails the mock accounts' state calls for.
  *
  * For each seeded Owner: whatever the check-in ladder says is due (gentle,
- * urgent or final reminders; release notices to Beneficiaries once
- * released), and the invitation to any Trusted Friend who has not accepted.
- * The same code paths the server uses (lib/email/dispatch.ts, the
- * invitation in app/api/trusted-friends), through the configured driver,
- * at most once each (the outbox remembers).
+ * urgent or final reminders; at the ladder's end, a request to every
+ * Witness and Beneficiary to check on the Owner). The same code path the
+ * server uses (lib/email/dispatch.ts), through the configured driver, at
+ * most once each (the outbox remembers).
+ *
+ * The emails Witnesses and Beneficiaries get from the Owner are not sent
+ * here: they go from the Owner's own mail app, never from Virasat. The seed
+ * script prints their links instead.
  */
 
-import { sendEmail, templateContext, listOutbox } from "../email";
+import { listOutbox } from "../email";
 import { dispatchDueEmails } from "../email/dispatch";
-import { trustedFriendInvite } from "../email/templates";
 import { vaultFor } from "../state/mockDatabase";
 import type { SeededAccount } from "./mockDb";
 
@@ -29,17 +31,6 @@ export async function sendMockEmails(accounts: SeededAccount[]): Promise<SentRow
     const before = listOutbox().length;
     const vault = vaultFor(a.userId);
     await dispatchDueEmails(vault, { name: a.name, email: a.email });
-
-    for (const f of vault.getTrustedFriends().filter((x) => x.status !== "Accepted")) {
-      await sendEmail(
-        trustedFriendInvite(templateContext(), {
-          friendName: f.name,
-          friendEmail: f.email,
-          ownerName: a.name,
-          inviteToken: f.inviteToken,
-        })
-      );
-    }
 
     // The outbox is newest first; report this owner's in the order sent.
     for (const e of listOutbox().slice(0, listOutbox().length - before).reverse()) {

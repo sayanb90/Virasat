@@ -57,13 +57,14 @@ Feature: The app ships inside the phone, and the API lives on its own host
 
     Examples:
       | path                                 |
-      | /trusted-friends/accept?token=tok_1  |
+      | /handover                            |
+      | /handover/stop                       |
       | /welcome/recover/cancel?token=tok_2  |
 
-  Scenario: An invitation link shared from the app opens on the web host, not the phone
+  Scenario: A handover link the Owner emails opens on the web host, with the piece after the #
     Given the app's API host is "https://api.virasat.example"
-    When the app builds the link for invitation "tok_abc"
-    Then the link is "https://api.virasat.example/trusted-friends/accept?token=tok_abc"
+    When the app builds the handover link "link_abc" with piece "0a1b"
+    Then the link is "https://api.virasat.example/handover#l=link_abc&k=0a1b"
 
   # ── Screens that survive the native shell ─────────────────────────────
 

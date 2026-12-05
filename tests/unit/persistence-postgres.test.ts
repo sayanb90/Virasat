@@ -118,7 +118,6 @@ describe("postgres persistence", { skip: !URL && "TEST_DATABASE_URL is not set" 
       mimeType: "text/plain",
       ciphertextHex: hex(ct),
       ivHex: hex(iv),
-      encryptedChestKeyHex: "ef",
       createdAt: "t",
       updatedAt: "t",
       assignedBeneficiaryIds: [],

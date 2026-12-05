@@ -1,9 +1,9 @@
 /**
  * Backup export and restore.
  *
- * Notes are already stored as AES-256-GCM ciphertext with their IV and the
- * sealed beneficiary envelope, so a backup is simply those records written to
- * a file. Nothing is decrypted to produce it, which means the file is as safe
+ * Notes are already stored as AES-256-GCM ciphertext (title and body) with
+ * their IVs and the sealed beneficiary envelope, so a backup is simply those
+ * records written to a file. Nothing is decrypted to produce it, which means the file is as safe
  * on Google Drive or iCloud as it is here — and equally unreadable without
  * the passphrase.
  */
@@ -11,7 +11,12 @@
 import type { VaultItemRecord } from "@/lib/state/mockDatabase";
 
 export const BACKUP_FORMAT = "virasat-backup";
-export const BACKUP_VERSION = 1;
+/**
+ * 2: titles are encrypted (titleCiphertextHex). Version 1 files carry
+ * plaintext titles; restoring one seals them on the device first
+ * (lib/vault/notes.ts, restoreNote).
+ */
+export const BACKUP_VERSION = 2;
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;

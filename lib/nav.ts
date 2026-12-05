@@ -13,7 +13,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/notes", label: "My notes" },
   { href: "/heartbeat", label: "Safety check-in" },
-  { href: "/trusted-friends", label: "Trusted Friends" },
+  { href: "/witnesses", label: "Witnesses" },
   { href: "/beneficiaries", label: "Beneficiary" },
   { href: "/backup", label: "Backup" },
   { href: "/inherited", label: "Inherited notes" },

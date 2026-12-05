@@ -12,10 +12,11 @@ import { boot, sendPushToken, useAuth, watchBackground } from "@/lib/auth/client
 import { phoneAlerts } from "@/lib/push/alerts";
 
 /** Routes that render without the app chrome, or outside the sign-in gate. */
-const BARE_PREFIX = "/welcome";
-// An invited Trusted Friend is not a Virasat user, so the welcome flow must
+// Pages for people without the app (Witnesses, Beneficiaries) carry no menu.
+const BARE_PREFIXES = ["/welcome", "/handover"];
+// An invited Witness is not a Virasat user, so the welcome flow must
 // not stand between them and the invitation they were sent.
-const PUBLIC_PREFIXES = ["/welcome", "/trusted-friends/accept", "/claim"];
+const PUBLIC_PREFIXES = ["/welcome", "/handover", "/claim"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -34,7 +35,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
 
   const isPublic = PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
-  const isBare = pathname.startsWith(BARE_PREFIX);
+  const isBare = BARE_PREFIXES.some((p) => pathname.startsWith(p));
 
   // Reads the device once, and locks after five minutes in the background.
   useEffect(() => {

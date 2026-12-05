@@ -1,9 +1,10 @@
 /**
  * Virasat - The check-in job.
  *
- * Walks every Owner, closes out vacation holds that have ended, and sends
- * whatever the check-in ladder says is due (lib/email/dispatch.ts): the
- * latest reminder step, and release notices. It runs inside the API process,
+ * Walks every Owner, closes out vacation holds that have ended, sends
+ * whatever the check-in ladder says is due (lib/email/dispatch.ts), and moves
+ * any release along (lib/handover/release.ts): the Owner's warnings during
+ * the 21 days, then delivery. It runs inside the API process,
  * because that is where the stores live (one process per database,
  * lib/persistence/postgres.ts).
  *
@@ -16,6 +17,7 @@ import { authStore } from "../auth/store";
 import { now } from "../auth/clock";
 import { allVaults } from "../state/mockDatabase";
 import { dispatchDueEmails } from "../email/dispatch";
+import { runRelease } from "../handover/release";
 import { requestPersist } from "../persistence/signal";
 
 export interface DailyRunSummary {
@@ -40,6 +42,11 @@ export async function runCheckInJob(at: Date = now()): Promise<DailyRunSummary> 
       out.skipped += r.skipped;
       out.failed += r.failed;
       out.errors.push(...r.errors);
+      // A release in progress: the Owner's warnings, then delivery.
+      const rel = await runRelease(userId, vault, at);
+      out.sent += rel.delivered + rel.warned;
+      out.failed += rel.failed;
+      out.errors.push(...rel.errors);
     } catch (err) {
       out.failed += 1;
       out.errors.push(`${userId}: ${err instanceof Error ? err.message : String(err)}`);

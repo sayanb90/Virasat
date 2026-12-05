@@ -7,8 +7,7 @@ import { useLocale } from "@/lib/locale/LocaleProvider";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
-import type { VaultItemRecord } from "@/lib/state/mockDatabase";
-import { apiFetch } from "@/lib/auth/client";
+import { fetchNotes, type Note } from "@/lib/vault/notes";
 import { categoryHref, newNoteHref } from "@/lib/routes";
 import { useKitPending } from "@/lib/auth/kitReminder";
 
@@ -17,15 +16,16 @@ export default function CategoriesPage() {
   const { vaultKey } = useVaultSession();
   const kitPending = useKitPending();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-  const [notes, setNotes] = useState<VaultItemRecord[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
 
   useEffect(() => {
     if (!vaultKey) return;
     let cancelled = false;
-    apiFetch("/api/vault")
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled && data.success) setNotes(data.items);
+    // Also the first load after unlock, so this is where notes saved before
+    // titles were encrypted get theirs sealed (fetchNotes).
+    fetchNotes(vaultKey)
+      .then((items) => {
+        if (!cancelled) setNotes(items);
       })
       .catch((err) => console.error("Could not load notes:", err));
     return () => {

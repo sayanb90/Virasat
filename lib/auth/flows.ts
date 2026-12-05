@@ -65,6 +65,7 @@ export const POLICY = {
   accessTtlMs: 15 * MINUTE,
   resetTtlMs: 10 * MINUTE,
   refreshTtlMs: 30 * DAY,
+  refreshRetryMs: MINUTE,
   codeTtlMs: 10 * MINUTE,
   codeAttempts: 5,
   ticketTtlMs: 30 * MINUTE,
@@ -298,6 +299,19 @@ function checkCode(purpose: CodePurpose, email: string, code: unknown): Outcome<
   }
   store.emailCodes.delete(key);
   return ok(true);
+}
+
+/**
+ * For a Witness or Beneficiary confirming a death on the handover page
+ * (lib/handover/release.ts). They have no account: the code proves they
+ * read the inbox the Owner named.
+ */
+export async function sendHolderCode(email: string): Promise<void> {
+  await sendCode("confirm", email);
+}
+
+export function checkHolderCode(email: string, code: unknown): Outcome<true> {
+  return checkCode("confirm", email, code);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -756,7 +770,8 @@ export function proveDevice(
  * (§4, "When tier two is asked again").
  *
  * Refresh tokens are single use. Presenting one twice means it was copied, so
- * the whole sign-in is ended on every device that shares it.
+ * the whole sign-in is ended on every device that shares it, except for the
+ * same phone retrying within a minute an exchange whose answer it never got.
  */
 export function refresh(args: { refreshToken: unknown; deviceId: unknown }): Outcome<SessionGrant & { refreshToken: string }> {
   if (typeof args.refreshToken !== "string") return fail(401, "Please sign in again.");
@@ -764,8 +779,21 @@ export function refresh(args: { refreshToken: unknown; deviceId: unknown }): Out
   const record = store.refreshTokens.get(hash);
   if (!record) return fail(401, "Please sign in again.");
   if (record.usedAt !== null) {
-    store.revokeFamily(record.family);
-    return fail(401, "Please sign in again.");
+    // The answer to a refresh can be lost: the app closed, the network
+    // dropped, the screen changed mid-request. The same phone may then try
+    // once more, for a minute, as long as the token it was given has not
+    // been used. That token is cancelled so only one line of tokens lives.
+    // Anything else is a copy, and ends the sign-in everywhere.
+    const successor = record.replacedBy ? store.refreshTokens.get(record.replacedBy) : undefined;
+    const retry =
+      successor?.usedAt === null &&
+      record.deviceId === args.deviceId &&
+      nowMs() - record.usedAt <= POLICY.refreshRetryMs;
+    if (!retry) {
+      store.revokeFamily(record.family);
+      return fail(401, "Please sign in again.");
+    }
+    store.refreshTokens.delete(record.replacedBy!);
   }
   if (record.expiresAt <= nowMs() || record.deviceId !== args.deviceId) {
     store.refreshTokens.delete(hash);
@@ -777,7 +805,8 @@ export function refresh(args: { refreshToken: unknown; deviceId: unknown }): Out
     return fail(401, "Please sign in again.");
   }
 
-  record.usedAt = nowMs();
+  // A retry keeps the first use's time, so retrying cannot stretch the minute.
+  record.usedAt ??= nowMs();
   // Older sessions of this sign-in end here; the app is starting over.
   for (const [h, s] of store.sessions) if (s.family === record.family) store.sessions.delete(h);
 
@@ -789,9 +818,12 @@ export function refresh(args: { refreshToken: unknown; deviceId: unknown }): Out
     family: record.family,
   });
   const next = randomToken();
+  record.replacedBy = sha256(next);
   store.refreshTokens.set(sha256(next), {
-    ...record,
     hash: sha256(next),
+    family: record.family,
+    userId: record.userId,
+    deviceId: record.deviceId,
     expiresAt: nowMs() + POLICY.refreshTtlMs,
     usedAt: null,
   });

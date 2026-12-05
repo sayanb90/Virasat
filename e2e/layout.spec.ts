@@ -15,7 +15,7 @@ import { gotoUnlocked, resetServer, signUp } from "./support/app";
 const ROUTES = [
   "/notes",
   "/heartbeat",
-  "/trusted-friends",
+  "/witnesses",
   "/beneficiaries",
   "/backup",
   "/inherited",
