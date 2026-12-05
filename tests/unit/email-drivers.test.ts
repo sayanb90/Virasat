@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { createBrevoDriver, htmlFromText } from "@/lib/email/drivers/brevo";
 import { createResendDriver } from "@/lib/email/drivers/resend";
 import { createSendGridDriver } from "@/lib/email/drivers/sendgrid";
-import { listOutbox, productionMailProblem, resetOutbox, sendEmail } from "@/lib/email";
+import { driverFor, listOutbox, mailerStatus, productionMailProblem, resetOutbox, resolveDriver, sendEmail } from "@/lib/email";
 import { realTransport, type Transport } from "@/lib/email/retry";
 import type { EmailMessage } from "@/lib/email/types";
 
@@ -188,6 +190,138 @@ describe("the SendGrid adapter", () => {
   });
 });
 
+describe("the Brevo adapter", () => {
+  const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+  test("sends one authenticated POST: sender, recipient, both bodies, the hashed key and the attachment", async () => {
+    const fake = fakeTransport([{ status: 201, body: { messageId: "<202612051200.1@smtp-relay.mailin.fr>" } }]);
+    const result = await createBrevoDriver("xkeysib-test", fake.transport).send(MESSAGE, FROM);
+
+    assert.deepEqual(result, { ok: true, providerId: "<202612051200.1@smtp-relay.mailin.fr>" });
+    assert.equal(fake.calls.length, 1);
+    const { url, init } = fake.calls[0];
+    assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+    const headers = init.headers as Record<string, string>;
+    assert.equal(headers["api-key"], "xkeysib-test");
+    assert.equal(headers.Authorization, undefined);
+    assert.deepEqual(JSON.parse(init.body as string), {
+      sender: { email: FROM.email, name: "Virasat" },
+      to: [{ email: "anita@example.com", name: "Anita" }],
+      subject: MESSAGE.subject,
+      textContent: "Hello",
+      htmlContent: "<p>Hello</p>",
+      // Our key holds internal ids, so only its hash goes into the message.
+      headers: { IdempotencyKey: sha(MESSAGE.idempotencyKey) },
+      attachment: [{ name: "File 1.pdf", content: "JVBERi0=" }],
+    });
+    assert.ok(!(init.body as string).includes("ben_1"));
+  });
+
+  test("a message with no HTML gets one made from its text, and no attachment key when there is none", async () => {
+    const fake = fakeTransport([{ status: 201 }]);
+    const bare: EmailMessage = {
+      to: { email: "anita@example.com" },
+      subject: "Code",
+      text: "Your code is 123456.\nIt works for 10 minutes.\n\nIf this was not you, ignore it & <relax>.",
+      idempotencyKey: "code:1",
+    };
+    assert.deepEqual(await createBrevoDriver("k", fake.transport).send(bare, { email: "no-reply@legacrypt.tensortlabs.com" }), { ok: true, providerId: undefined });
+    const sent = JSON.parse(fake.calls[0].init.body as string);
+    assert.deepEqual(sent.sender, { email: "no-reply@legacrypt.tensortlabs.com" });
+    assert.deepEqual(sent.to, [{ email: "anita@example.com" }]);
+    assert.equal(sent.attachment, undefined);
+    assert.equal(
+      sent.htmlContent,
+      "<html><body><p>Your code is 123456.<br>It works for 10 minutes.</p><p>If this was not you, ignore it &amp; &lt;relax&gt;.</p></body></html>"
+    );
+    assert.equal(htmlFromText("  one line  "), "<html><body><p>one line</p></body></html>");
+  });
+
+  test("is tried again after a provider error, a rate limit or a dropped connection", async () => {
+    const fake = fakeTransport([{ status: 429, headers: { "Retry-After": "2" } }, { status: 502 }, new TypeError("fetch failed"), { status: 201, body: { messageId: "m1" } }]);
+    // Three failures use up the two retries, so the fourth answer is never asked for.
+    const gaveUp = await createBrevoDriver("k", fake.transport).send(MESSAGE, FROM);
+    assert.equal(gaveUp.ok, false);
+    assert.deepEqual(fake.slept, [2_000, 4_000]);
+    assert.equal(fake.calls.length, 3);
+
+    const recovers = fakeTransport([{ status: 503 }, { status: 201, body: { messageId: "m2" } }]);
+    assert.deepEqual(await createBrevoDriver("k", recovers.transport).send(MESSAGE, FROM), { ok: true, providerId: "m2" });
+    assert.deepEqual(recovers.slept, [1_000]);
+  });
+
+  test("a repeat that Brevo recognises counts as sent: the first try was accepted", async () => {
+    const fake = fakeTransport([{ status: 503 }, { status: 400, body: { code: "duplicate_request", message: "Request already processed" } }]);
+    assert.deepEqual(await createBrevoDriver("k", fake.transport).send(MESSAGE, FROM), { ok: true });
+  });
+
+  test("a refusal is reported in Brevo's own words and not retried", async () => {
+    const fake = fakeTransport([{ status: 400, body: { code: "permission_denied", message: "Sending is not enabled for this account." } }]);
+    assert.deepEqual(await createBrevoDriver("k", fake.transport).send(MESSAGE, FROM), { ok: false, error: "Sending is not enabled for this account." });
+    assert.equal(fake.calls.length, 1);
+
+    const unreadable = fakeTransport([{ status: 401 }]);
+    assert.deepEqual(await createBrevoDriver("k", unreadable.transport).send(MESSAGE, FROM), { ok: false, error: "Brevo returned 401." });
+  });
+
+  test("a failure with no message, or a thrown value that is not an Error, still reads as a failure", async () => {
+    const offline = fakeTransport([new TypeError("a"), new TypeError("b"), new TypeError("getaddrinfo ENOTFOUND api.brevo.com")]);
+    assert.deepEqual(await createBrevoDriver("k", offline.transport).send(MESSAGE, FROM), { ok: false, error: "getaddrinfo ENOTFOUND api.brevo.com" });
+    const odd: Transport = { fetch: () => Promise.reject("boom"), sleep: async () => undefined };
+    assert.deepEqual(await createBrevoDriver("k", odd).send(MESSAGE, FROM), { ok: false, error: "Request to Brevo failed." });
+  });
+
+  test("without a key it is not ready, and never calls out", async () => {
+    const fake = fakeTransport([]);
+    const driver = createBrevoDriver(undefined, fake.transport);
+    assert.equal(driver.ready, false);
+    assert.equal(driver.notReadyReason, "BREVO_API_KEY is not set.");
+    assert.deepEqual(await driver.send(MESSAGE, FROM), { ok: false, error: "BREVO_API_KEY is not set." });
+    assert.equal(fake.calls.length, 0);
+  });
+});
+
+describe("choosing the driver for a message", () => {
+  const env = (extra: Record<string, string>) => ({ NODE_ENV: "production", EMAIL_DRIVER: "brevo", BREVO_API_KEY: "k", RESEND_API_KEY: "r", ...extra }) as NodeJS.ProcessEnv;
+  const plain: EmailMessage = { ...MESSAGE, attachments: undefined };
+
+  test("names Brevo, and still names an unknown driver as a mistake", () => {
+    assert.equal(resolveDriver(env({})).name, "brevo");
+    assert.equal(resolveDriver(env({ EMAIL_DRIVER: "mailgun" })).ready, false);
+    assert.match(resolveDriver(env({ EMAIL_DRIVER: "mailgun" })).notReadyReason!, /Use console, brevo, resend or sendgrid/);
+  });
+
+  test("everything goes through EMAIL_DRIVER unless a driver for files is set", () => {
+    assert.equal(driverFor(MESSAGE, env({})).name, "brevo");
+    assert.equal(driverFor(plain, env({})).name, "brevo");
+  });
+
+  test("with a driver for files, only a message with files uses it", () => {
+    const both = env({ EMAIL_ATTACHMENT_DRIVER: " resend " });
+    assert.equal(driverFor(MESSAGE, both).name, "resend");
+    assert.equal(driverFor(plain, both).name, "brevo");
+    assert.equal(driverFor({ ...MESSAGE, attachments: [] }, both).name, "brevo");
+    assert.equal(driverFor(MESSAGE, env({ EMAIL_ATTACHMENT_DRIVER: "  " })).name, "brevo");
+  });
+
+  test("the status page names both drivers when there are two", () => {
+    const saved = { ...process.env };
+    Object.assign(process.env, { EMAIL_DRIVER: "brevo", BREVO_API_KEY: "k" });
+    delete process.env.EMAIL_ATTACHMENT_DRIVER;
+    try {
+      assert.equal(mailerStatus().attachmentDriver, undefined);
+      process.env.EMAIL_ATTACHMENT_DRIVER = "resend";
+      assert.equal(mailerStatus().driver, "brevo");
+      assert.equal(mailerStatus().attachmentDriver, "resend");
+    } finally {
+      for (const k of ["EMAIL_DRIVER", "BREVO_API_KEY", "EMAIL_ATTACHMENT_DRIVER"]) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+});
+
 describe("a production server and its email (SCRUM-230)", () => {
   const ready = {
     NODE_ENV: "production",
@@ -199,6 +333,19 @@ describe("a production server and its email (SCRUM-230)", () => {
 
   test("starts when Resend, the sender and the link address are all set", () => {
     assert.equal(productionMailProblem(ready), null);
+  });
+
+  test("starts with Brevo, and with a second driver for files when both are ready", () => {
+    const brevo = { ...ready, EMAIL_DRIVER: "brevo", BREVO_API_KEY: "xkeysib-x", RESEND_API_KEY: undefined } as NodeJS.ProcessEnv;
+    assert.equal(productionMailProblem(brevo), null);
+    assert.equal(productionMailProblem({ ...brevo, EMAIL_ATTACHMENT_DRIVER: "resend", RESEND_API_KEY: "re_x" }), null);
+  });
+
+  test("a driver for files must be ready too, and cannot be console", () => {
+    const brevo = { ...ready, EMAIL_DRIVER: "brevo", BREVO_API_KEY: "xkeysib-x", RESEND_API_KEY: undefined } as NodeJS.ProcessEnv;
+    assert.match(productionMailProblem({ ...brevo, EMAIL_ATTACHMENT_DRIVER: "resend" })!, /RESEND_API_KEY is not set/);
+    assert.match(productionMailProblem({ ...brevo, EMAIL_ATTACHMENT_DRIVER: "console" })!, /EMAIL_DRIVER is console/);
+    assert.match(productionMailProblem({ ...brevo, BREVO_API_KEY: "" })!, /BREVO_API_KEY is not set/);
   });
 
   test("refuses to start without a way to send, a sender, or an https link address", () => {

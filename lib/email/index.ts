@@ -6,11 +6,16 @@
  * release notice, and never posts a real address to an unconfigured provider.
  *
  * Configuration:
- *   EMAIL_DRIVER     console (default) | resend | sendgrid
- *   EMAIL_FROM       e.g. "Virasat <hello@virasat.app>"   (required for real sends)
- *   APP_URL          e.g. "https://virasat.app"           (links in emails)
- *   RESEND_API_KEY   when EMAIL_DRIVER=resend
- *   SENDGRID_API_KEY when EMAIL_DRIVER=sendgrid
+ *   EMAIL_DRIVER     console (default) | brevo | resend | sendgrid
+ *   EMAIL_ATTACHMENT_DRIVER
+ *                    optional, same choices: carries the messages that have
+ *                    files (a Beneficiary's PDF at release) instead of
+ *                    EMAIL_DRIVER, for when its provider limits file size
+ *   EMAIL_FROM       e.g. "Virasat <no-reply@legacrypt.tensortlabs.com>"   (required for real sends)
+ *   APP_URL          e.g. "https://legacrypt.tensortlabs.com"              (links in emails)
+ *   BREVO_API_KEY    when a driver is brevo
+ *   RESEND_API_KEY   when a driver is resend
+ *   SENDGRID_API_KEY when a driver is sendgrid
  *   EMAIL_REDIRECT_TO  development and demos only: deliver every message to
  *                      this one address instead, with the intended recipient
  *                      in the subject. Lets a whole flow (owners, witnesses,
@@ -19,6 +24,7 @@
  *                      sends only to the account's own address).
  */
 
+import { createBrevoDriver } from "./drivers/brevo";
 import { createConsoleDriver } from "./drivers/console";
 import { createResendDriver } from "./drivers/resend";
 import { createSendGridDriver } from "./drivers/sendgrid";
@@ -37,8 +43,10 @@ export function parseFrom(raw: string | undefined): EmailAddress {
   return { email: raw.trim() };
 }
 
-export function resolveDriver(env: NodeJS.ProcessEnv = process.env): EmailDriver {
-  switch ((env.EMAIL_DRIVER ?? "console").toLowerCase()) {
+export function resolveDriver(env: NodeJS.ProcessEnv = process.env, name: string | undefined = env.EMAIL_DRIVER): EmailDriver {
+  switch ((name ?? "console").toLowerCase()) {
+    case "brevo":
+      return createBrevoDriver(env.BREVO_API_KEY);
     case "resend":
       return createResendDriver(env.RESEND_API_KEY);
     case "sendgrid":
@@ -49,14 +57,23 @@ export function resolveDriver(env: NodeJS.ProcessEnv = process.env): EmailDriver
       // An unrecognised driver name is a configuration mistake, and silently
       // falling back to console would hide it. Report it instead.
       return {
-        name: `unknown:${env.EMAIL_DRIVER}`,
+        name: `unknown:${name}`,
         ready: false,
-        notReadyReason: `EMAIL_DRIVER="${env.EMAIL_DRIVER}" is not a driver. Use console, resend or sendgrid.`,
+        notReadyReason: `EMAIL_DRIVER="${name}" is not a driver. Use console, brevo, resend or sendgrid.`,
         async send() {
-          return { ok: false, error: `EMAIL_DRIVER="${env.EMAIL_DRIVER}" is not a driver.` };
+          return { ok: false, error: `EMAIL_DRIVER="${name}" is not a driver.` };
         },
       };
   }
+}
+
+/**
+ * The driver for one message: EMAIL_ATTACHMENT_DRIVER when the message has
+ * files and one is set, otherwise EMAIL_DRIVER.
+ */
+export function driverFor(message: EmailMessage, env: NodeJS.ProcessEnv = process.env): EmailDriver {
+  const forFiles = env.EMAIL_ATTACHMENT_DRIVER?.trim();
+  return message.attachments?.length && forFiles ? resolveDriver(env, forFiles) : resolveDriver(env);
 }
 
 export function templateContext(): TemplateContext {
@@ -67,6 +84,8 @@ export interface MailerStatus {
   driver: string;
   ready: boolean;
   reason?: string;
+  /** The driver for messages with files, when it is not the one above. */
+  attachmentDriver?: string;
   from: string;
   appUrl: string;
 }
@@ -78,6 +97,7 @@ export function mailerStatus(): MailerStatus {
     driver: driver.name,
     ready: driver.ready,
     reason: driver.notReadyReason,
+    ...(process.env.EMAIL_ATTACHMENT_DRIVER?.trim() ? { attachmentDriver: resolveDriver(process.env, process.env.EMAIL_ATTACHMENT_DRIVER.trim()).name } : {}),
     from: from.name ? `${from.name} <${from.email}>` : from.email,
     appUrl: templateContext().appUrl,
   };
@@ -95,12 +115,16 @@ export function mailerStatus(): MailerStatus {
  */
 export function productionMailProblem(env: NodeJS.ProcessEnv = process.env): string | null {
   if (env.NODE_ENV !== "production" || env.VIRASAT_E2E === "1" || env.ALLOW_CONSOLE_EMAIL === "1") return null;
-  const driver = (env.EMAIL_DRIVER ?? "console").toLowerCase();
-  if (driver === "console") {
-    return "EMAIL_DRIVER is console, which sends nothing. Set EMAIL_DRIVER=resend and RESEND_API_KEY (docs/runbook.md §5), or ALLOW_CONSOLE_EMAIL=1 for a throwaway server.";
+  const names = [env.EMAIL_DRIVER ?? "console"];
+  const forFiles = env.EMAIL_ATTACHMENT_DRIVER?.trim();
+  if (forFiles) names.push(forFiles);
+  for (const name of names) {
+    if (name.toLowerCase() === "console") {
+      return "EMAIL_DRIVER is console, which sends nothing. Set EMAIL_DRIVER=brevo and BREVO_API_KEY (docs/runbook.md §5.1), or ALLOW_CONSOLE_EMAIL=1 for a throwaway server.";
+    }
+    const driver = resolveDriver(env, name);
+    if (!driver.ready) return driver.notReadyReason ?? `Email driver "${driver.name}" is not configured.`;
   }
-  const ready = resolveDriver(env);
-  if (!ready.ready) return ready.notReadyReason ?? `Email driver "${ready.name}" is not configured.`;
   if (!env.EMAIL_FROM) return "EMAIL_FROM is not set. It must be an address on the domain verified with the provider.";
   if (!env.APP_URL || !/^https:\/\//.test(env.APP_URL)) {
     return "APP_URL must be the server's https:// address: every link in an email opens there.";
@@ -143,7 +167,7 @@ export function sentForTesting(): EmailMessage[] {
 }
 
 export async function sendEmail(message: EmailMessage): Promise<SendResult & { skipped?: boolean }> {
-  const driver = resolveDriver();
+  const driver = driverFor(message);
   const from = parseFrom(process.env.EMAIL_FROM);
 
   // After anything above that can throw: a claim is released only by record().
