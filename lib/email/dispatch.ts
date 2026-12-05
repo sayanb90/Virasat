@@ -15,7 +15,7 @@ import {
 } from "@/lib/state/heartbeatMachine";
 import { sendEmail, templateContext } from "./index";
 import { alreadySent, record } from "./outbox";
-import { safetyCheckIn, beneficiaryRelease, type LadderTone } from "./templates";
+import { safetyCheckIn, checkOnOwner, type LadderTone } from "./templates";
 
 /** Who the ladder is addressed to: the signed-in account's own details. */
 export interface Owner {
@@ -114,32 +114,27 @@ export async function dispatchDueEmails(
     if (latest) tally(await sendEmail(latest));
   }
 
-  /* --- Release, to each beneficiary --------------------------------- */
+  /* --- The ladder ended unanswered: ask the people named to check --- */
+  // The ladder never releases anything by itself. It asks the Witnesses
+  // and Beneficiaries to check on the Owner; a release needs one of each to
+  // confirm, and then the Owner's 21 days (lib/handover/release.ts).
   if (phaseInfo.isTriggered) {
-    const notes = db.getVaultItems();
-    for (const b of db.getBeneficiaries()) {
-      if (!b.email) continue;
-      // Only notes actually addressed to this person, falling back to all of
-      // them when the owner never assigned any — which matches what /claim
-      // currently shows.
-      const theirs = notes.filter(
-        (n) => n.assignedBeneficiaryIds.length === 0 || n.assignedBeneficiaryIds.includes(b.id)
-      );
-      if (theirs.length === 0) continue;
-
-      tally(
-        await sendEmail(
-          beneficiaryRelease(ctx, {
-            beneficiaryName: b.name,
-            beneficiaryEmail: b.email,
-            ownerName: OWNER.name,
-            noteCount: theirs.length,
-            // Keyed on the beneficiary and the check-in cycle, so one release
-            // produces exactly one notice per person however often this runs.
-            releaseId: `${b.id}:${db.cycleId}`,
-          })
-        )
-      );
+    for (const role of ["witness", "beneficiary"] as const) {
+      for (const person of db.holdersOf(role)) {
+        if (!person.email) continue;
+        tally(
+          await sendEmail(
+            checkOnOwner(ctx, {
+              to: person.email,
+              name: person.name,
+              ownerName: OWNER.name,
+              role,
+              cycleKey: db.cycleId,
+              holderId: person.id,
+            })
+          )
+        );
+      }
     }
   }
 

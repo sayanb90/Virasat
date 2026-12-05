@@ -7,11 +7,13 @@ import { Calendar, Paperclip, Trash2, UserRound } from "lucide-react";
 import { useLocale } from "@/lib/locale/LocaleProvider";
 import { describeSubcategory, locateSubcategory } from "@/lib/taxonomy";
 import { useVaultSession } from "@/lib/vault/VaultSession";
+import { useAuth } from "@/lib/auth/client";
 import { UnlockScreen } from "@/components/UnlockScreen";
 import { NoteForm } from "@/components/NoteForm";
 import { Breadcrumb, EmptyState } from "@/components/ui/Page";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { BottomBar } from "@/components/ui/BottomBar";
+import { refreshFamilyCopiesInBackground } from "@/lib/handover/familyCopy";
 import { decryptNoteBody, deleteNote, fetchBeneficiaries, fetchNotes, type Note } from "@/lib/vault/notes";
 import type { BeneficiaryRecord } from "@/lib/state/mockDatabase";
 
@@ -26,6 +28,7 @@ export default function NoteView() {
   const router = useRouter();
   const { country, taxonomy, ready } = useLocale();
   const { vaultKey } = useVaultSession();
+  const { user } = useAuth();
 
   const [note, setNote] = useState<Note | null>(null);
   const [body, setBody] = useState("");
@@ -95,6 +98,7 @@ export default function NoteView() {
 
     try {
       await deleteNote(note.id);
+      if (vaultKey) refreshFamilyCopiesInBackground(vaultKey, user?.name ?? "");
       router.replace(categoryHref(subcategoryId));
     } catch (err) {
       console.error("Delete failed:", err);

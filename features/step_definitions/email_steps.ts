@@ -2,9 +2,13 @@ import { Given, When, Then } from "@cucumber/cucumber";
 import assert from "assert";
 
 import {
-  witnessInvite,
   safetyCheckIn,
-  beneficiaryRelease,
+  checkOnOwner,
+  confirmOtherSide,
+  releaseWarning,
+  releaseStopped,
+  familyPdf,
+  handoverCode,
   verificationCode,
   alreadyRegistered,
   newDeviceSignedIn,
@@ -28,19 +32,14 @@ const RECOVERY_KEY_PEM =
   "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ\n-----END PRIVATE KEY-----";
 const PASSPHRASE = "VirasatMaster2026!#";
 const NOTE_BODY = "Bank locker 447, Canara Bank Jayanagar. Key is in the almirah.";
+/** The handover code: in exactly one email, the one that carries nothing else. */
+const HANDOVER_CODE = "7KQ2M9XRT4VBH8NC";
 
 let message: EmailMessage;
 let lastDriverName = "";
 
 function build(template: string): EmailMessage {
   switch (template) {
-    case "witness":
-      return witnessInvite(CTX, {
-        witnessName: "Meera",
-        witnessEmail: "meera@example.com",
-        ownerName: "Mr Sharma",
-        inviteToken: "tok_abc123",
-      });
     case "gentle":
     case "urgent":
     case "critical":
@@ -52,14 +51,35 @@ function build(template: string): EmailMessage {
         notificationId: `notif-${template}-1`,
         cycleKey: "cycle-1",
       });
-    case "release":
-      return beneficiaryRelease(CTX, {
-        beneficiaryName: "Anita",
-        beneficiaryEmail: "anita@example.com",
+    case "check-on-owner":
+      return checkOnOwner(CTX, { to: "meera@example.com", name: "Meera", ownerName: "Mr Sharma", role: "witness", cycleKey: "cycle-1", holderId: "wit-1" });
+    case "confirm-other-side":
+      return confirmOtherSide(CTX, { to: "anita@example.com", name: "Anita", ownerName: "Mr Sharma", confirmerName: "Meera", releaseId: "rel-1", holderId: "ben-1" });
+    case "release-warning":
+      return releaseWarning(CTX, {
+        to: "sharma@example.com",
         ownerName: "Mr Sharma",
-        noteCount: 3,
-        releaseId: "ben-1:365",
+        confirmers: ["Meera", "Anita"],
+        deliverOn: new Date("2026-12-26T10:00:00Z"),
+        stopToken: "stop_abc123",
+        releaseId: "rel-1",
+        step: "cool-0",
       });
+    case "release-stopped":
+      return releaseStopped(CTX, { to: "meera@example.com", name: "Meera", ownerName: "Mr Sharma", releaseId: "rel-1", holderId: "wit-1" });
+    case "family-pdf":
+      return familyPdf(CTX, {
+        to: "anita@example.com",
+        name: "Anita",
+        ownerName: "Mr Sharma",
+        releaseId: "rel-1",
+        beneficiaryId: "ben-1",
+        part: 1,
+        parts: 1,
+        pdfBase64: Buffer.from(`%PDF-1.7 /Encrypt ${NOTE_BODY} ${HANDOVER_CODE}`).toString("base64"),
+      });
+    case "handover-code":
+      return handoverCode(CTX, { to: "anita@example.com", name: "Anita", ownerName: "Mr Sharma", code: HANDOVER_CODE, releaseId: "rel-1", beneficiaryId: "ben-1" });
     case "code":
       return verificationCode(CTX, {
         email: "sharma@example.com",
@@ -166,12 +186,26 @@ Then("the message should have a plain text part", function () {
   );
 });
 
-Then("the message should tell the reader the key is not in the email", function () {
-  const text = message.text.toLowerCase();
-  assert.ok(
-    text.includes("not in this email") && text.includes("do not have a copy"),
-    "The release notice must say plainly that the key is neither enclosed nor held by us."
-  );
+Then("the message should carry no attachment", function () {
+  assert.deepStrictEqual(message.attachments ?? [], [], `"${message.subject}" carries an attachment.`);
+});
+
+Then("the message should not contain the handover code", function () {
+  const haystack = allText(message).replace(/\s+/g, "");
+  assert.ok(!haystack.includes(HANDOVER_CODE), `The handover code appeared in "${message.subject}".`);
+});
+
+Then("the message should contain the handover code and nothing of the notes", function () {
+  assert.ok(allText(message).replace(/\s+/g, "").includes(HANDOVER_CODE), "The code email has no code in it.");
+  assertAbsent(NOTE_BODY, "A note body");
+});
+
+Then("the message should carry one PDF, and say the code comes separately", function () {
+  const files = message.attachments ?? [];
+  assert.equal(files.length, 1, "The notes email should carry exactly one PDF.");
+  assert.equal(files[0].contentType, "application/pdf");
+  assert.match(files[0].filename, /\.pdf$/);
+  assert.match(message.text.toLowerCase(), /not in this email[\s\S]*separately/, "The reader is not told where the code is.");
 });
 
 Then("the message should avoid the words {string}", function (list: string) {
@@ -185,10 +219,10 @@ Then("the message should avoid the words {string}", function (list: string) {
   );
 });
 
-Then("the message should contain a link to the invite acceptance page", function () {
+Then("the message should contain a link to stop it", function () {
   assert.ok(
-    message.text.includes("https://virasat.test/witnesses/accept?token=tok_abc123"),
-    `The invite had no acceptance link. Text was:\n${message.text}`
+    message.text.includes("https://virasat.test/handover/stop#stop_abc123"),
+    `The warning had no stop link. Text was:\n${message.text}`
   );
 });
 

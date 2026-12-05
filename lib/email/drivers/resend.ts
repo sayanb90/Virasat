@@ -35,6 +35,15 @@ export function createResendDriver(apiKey: string | undefined): EmailDriver {
             subject: message.subject,
             text: message.text,
             ...(message.html ? { html: message.html } : {}),
+            ...(message.attachments?.length
+              ? {
+                  attachments: message.attachments.map((a) => ({
+                    filename: a.filename,
+                    content: a.contentBase64,
+                    content_type: a.contentType,
+                  })),
+                }
+              : {}),
           }),
         });
 

@@ -58,7 +58,6 @@ Given("a note whose body was encrypted to {string}", function (plaintext: string
     mimeType: "text/plain",
     ciphertextHex: Buffer.from(plaintext, "utf8").toString("hex"),
     ivHex: "0123456789abcdef01234567",
-    encryptedChestKeyHex: "deadbeef",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     assignedBeneficiaryIds: ["ben-1"],

@@ -54,7 +54,6 @@ function populate() {
     mimeType: "text/plain",
     ciphertextHex: "ab",
     ivHex: "cd",
-    encryptedChestKeyHex: "ef",
     createdAt: "t",
     updatedAt: "t",
     assignedBeneficiaryIds: [],
@@ -200,35 +199,83 @@ describe("the data file", () => {
 });
 
 describe("data saved before the rename to Witness", () => {
-  test("loads its Trusted Friends as Witnesses, and keeps the on/off setting", () => {
+  test("loads its Trusted Friends as Witnesses, and drops the old on/off setting", () => {
     const vault = vaultFor("user-1");
-    vault.addWitness({
-      id: "tf-1",
-      name: "Anil",
-      email: "anil@example.com",
-      status: "Accepted",
-      inviteToken: "t",
-      createdAt: "2026-10-24T00:00:00.000Z",
-    });
-    vault.updateSettings({ witnessesEnabled: false });
+    vault.addWitness({ id: "tf-1", name: "Anil", email: "anil@example.com", linkId: "link-anil", createdAt: "2026-10-24T00:00:00.000Z" });
     // Rewrite the snapshot the way the old code wrote it.
     const { witnesses, settings, ...rest } = vault.toSnapshot();
-    const { witnessesEnabled, ...oldSettings } = settings;
-    const old = { ...rest, trustedFriends: witnesses, settings: { ...oldSettings, trustedFriendsEnabled: witnessesEnabled } };
+    const old = { ...rest, trustedFriends: witnesses, settings: { ...settings, trustedFriendsEnabled: false } };
 
     const loaded = MockZeroKnowledgeDatabase.fromSnapshot(old as unknown as VaultSnapshot);
     assert.deepEqual(loaded.getWitnesses().map((w) => w.email), ["anil@example.com"]);
-    assert.equal(loaded.getSettings().witnessesEnabled, false);
     assert.equal("trustedFriendsEnabled" in loaded.getSettings(), false);
   });
 
-  test("a vault with neither list loads with no Witnesses, switched on", () => {
+  test("a vault with neither list loads with no Witnesses", () => {
     const snap: Partial<VaultSnapshot> = vaultFor("user-2").toSnapshot();
     delete snap.witnesses;
-    const settings: Partial<VaultSnapshot["settings"]> = { ...snap.settings };
-    delete settings.witnessesEnabled;
-    const loaded = MockZeroKnowledgeDatabase.fromSnapshot({ ...snap, settings } as VaultSnapshot);
+    const loaded = MockZeroKnowledgeDatabase.fromSnapshot(snap as VaultSnapshot);
     assert.deepEqual(loaded.getWitnesses(), []);
-    assert.equal(loaded.getSettings().witnessesEnabled, true);
+  });
+});
+
+describe("data saved before the handover code", () => {
+  /** A vault as the RSA-envelope design saved it. */
+  function legacySnapshot(): VaultSnapshot {
+    const snap = vaultFor("user-legacy").toSnapshot();
+    return {
+      ...snap,
+      vaultItems: [
+        {
+          id: "note-1",
+          titleCiphertextHex: "aa",
+          titleIvHex: "bb",
+          subcategoryId: "banks.nominees",
+          mimeType: "text/plain",
+          ciphertextHex: "cc",
+          ivHex: "dd",
+          createdAt: "t",
+          updatedAt: "t",
+          assignedBeneficiaryIds: ["ben-1"],
+          encryptedChestKeyHex: "ee",
+        } as VaultSnapshot["vaultItems"][number],
+      ],
+      beneficiaries: [
+        {
+          id: "ben-1",
+          name: "Ravi",
+          relationship: "Son",
+          email: "ravi@example.com",
+          publicKeyPem: "-----BEGIN PUBLIC KEY-----",
+          privateKeyPem: "-----BEGIN PRIVATE KEY-----",
+          status: "Active",
+          createdAt: "t",
+        } as unknown as VaultSnapshot["beneficiaries"][number],
+      ],
+      witnesses: [
+        { id: "wit-1", name: "Priya", email: "priya@example.com", status: "Accepted", inviteToken: "invite-1", acceptedAt: "t", createdAt: "t" } as unknown as VaultSnapshot["witnesses"][number],
+      ],
+      settings: { ...snap.settings, witnessesEnabled: true } as VaultSnapshot["settings"],
+    };
+  }
+
+  test("drops every RSA key, invite token and chest key, and gives each person a link id", () => {
+    const loaded = MockZeroKnowledgeDatabase.fromSnapshot(legacySnapshot());
+    const saved = JSON.stringify(loaded.toSnapshot());
+    for (const gone of ["PRIVATE KEY", "PUBLIC KEY", "invite-1", "encryptedChestKeyHex", "witnessesEnabled", "acceptedAt"]) {
+      assert.ok(!saved.includes(gone), `${gone} survived the load`);
+    }
+    for (const person of [...loaded.getBeneficiaries(), ...loaded.getWitnesses()]) {
+      assert.match(person.linkId, /^[A-Za-z0-9_-]{32}$/);
+      assert.equal(person.sentAt, undefined, "the Owner still has to send the new email");
+    }
+    assert.equal(loaded.getHandover(), null, "the phone makes the code on its next visit");
+    assert.deepEqual(loaded.getVaultItems()[0].assignedBeneficiaryIds, ["ben-1"]);
+  });
+
+  test("a link id already saved is kept", () => {
+    const snap = legacySnapshot();
+    (snap.witnesses[0] as { linkId?: string }).linkId = "kept-link";
+    assert.equal(MockZeroKnowledgeDatabase.fromSnapshot(snap).getWitnesses()[0].linkId, "kept-link");
   });
 });

@@ -14,9 +14,9 @@ if (!globals.window) {
   globals.window = globalThis;
 }
 
-import { deriveMasterKey, bufferToHex, hexToBuffer, generateSalt } from "../../lib/crypto/argon2";
+import { deriveMasterKey } from "../../lib/crypto/argon2";
 import { encryptPayload, decryptPayloadToString, generateChestKey, exportKeyToHex, importKeyFromHex } from "../../lib/crypto/aes-gcm";
-import { generateBeneficiaryKeyPair, encryptChestKeyForBeneficiary, decryptChestKeyWithBeneficiaryPrivateKey } from "../../lib/crypto/asymmetric";
+import { deriveHandoverCode, newPiece } from "../../lib/handover/code";
 
 let passphrase = "";
 let saltHex = "";
@@ -25,10 +25,6 @@ let ciphertextHex = "";
 let ivHex = "";
 let decryptedText = "";
 
-let benKeyPair: Awaited<ReturnType<typeof generateBeneficiaryKeyPair>>;
-let chestKeyHex = "";
-let encryptedEnvelopeHex = "";
-let decryptedChestKeyHex = "";
 
 Given("a user passphrase {string} and a salt hex {string}", function (inputPassphrase: string, inputSalt: string) {
   passphrase = inputPassphrase;
@@ -74,28 +70,39 @@ Then("decrypting the ciphertext hex with K_master and IV hex should restore {str
   assert.strictEqual(restoredText, expectedText);
 });
 
-Given("a beneficiary with an RSA-OAEP 2048-bit public key", async function () {
-  benKeyPair = await generateBeneficiaryKeyPair();
-  assert.ok(benKeyPair.publicKey, "RSA Public Key should be generated");
+let pieces: [string, string, string] = ["", "", ""];
+let handoverCode = "";
+
+Given("a server piece, a Witness piece and a Beneficiary piece", function () {
+  pieces = [newPiece(), newPiece(), newPiece()];
 });
 
-Given("a generated 256-bit Chest Key K_chest", async function () {
-  const chestKey = await generateChestKey();
-  chestKeyHex = await exportKeyToHex(chestKey);
-  assert.ok(chestKeyHex && chestKeyHex.length === 64, "K_chest hex must be 64 characters (256 bits)");
+When("the handover code is derived from all three", async function () {
+  handoverCode = await deriveHandoverCode(...pieces);
 });
 
-When("K_chest is envelope encrypted with the beneficiary's public key", async function () {
-  encryptedEnvelopeHex = await encryptChestKeyForBeneficiary(chestKeyHex, benKeyPair.publicKey);
+Then("it should be 16 capital letters and digits that a person can type", function () {
+  assert.match(handoverCode, /^[0-9A-HJKMNP-TV-Z]{16}$/);
 });
 
-Then("the resulting envelope string E_ben\\(K_chest) should be produced", function () {
-  assert.ok(encryptedEnvelopeHex && encryptedEnvelopeHex.length > 0, "Envelope hex must be produced");
+Then("deriving it again from the same pieces should give the same code", async function () {
+  assert.strictEqual(await deriveHandoverCode(...pieces), handoverCode);
 });
 
-Then("only the beneficiary's RSA private key should be able to decrypt K_chest", async function () {
-  decryptedChestKeyHex = await decryptChestKeyWithBeneficiaryPrivateKey(encryptedEnvelopeHex, benKeyPair.privateKey);
-  assert.strictEqual(decryptedChestKeyHex, chestKeyHex);
+Then("changing any one piece should give a different code", async function () {
+  for (let i = 0; i < 3; i++) {
+    const changed = [...pieces] as [string, string, string];
+    changed[i] = newPiece();
+    assert.notStrictEqual(await deriveHandoverCode(...changed), handoverCode, `piece ${i} changed`);
+  }
+});
+
+Then("leaving out any one piece should give no code at all", async function () {
+  for (let i = 0; i < 3; i++) {
+    const missing = [...pieces] as [string, string, string];
+    missing[i] = "";
+    await assert.rejects(deriveHandoverCode(...missing), /missing or malformed/);
+  }
 });
 
 /* --- Key material must never reach the console ------------------------- */

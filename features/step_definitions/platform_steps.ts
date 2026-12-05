@@ -3,7 +3,7 @@ import assert from "assert";
 import path from "path";
 import { NextRequest } from "next/server";
 import { proxy } from "../../proxy";
-import { categoryHref, inviteAcceptPath, newNoteHref, noteHref } from "../../lib/routes";
+import { categoryHref, handoverPath, newNoteHref, noteHref } from "../../lib/routes";
 import { NATIVE_RELOAD_TO_ROOT } from "../../lib/native/reloadToRoot";
 import { CATEGORY_TREE } from "../../lib/taxonomy/tree";
 import { LOCALE_PACKS, resolveTaxonomy } from "../../lib/taxonomy";
@@ -105,12 +105,12 @@ Given("the app's API host is {string}", function (base: string) {
   apiBase = base;
 });
 
-When("the app builds the link for invitation {string}", function (token: string) {
+When("the app builds the handover link {string} with piece {string}", function (linkId: string, piece: string) {
   const config = loadWith<typeof import("../../lib/config")>("lib/config.ts", { NEXT_PUBLIC_API_BASE: apiBase });
   // Inside the app, the page's own origin is meaningless to anyone else.
   (globalThis as { window?: unknown }).window = { location: { origin: "capacitor://localhost" } };
   try {
-    link = config.publicWebUrl(inviteAcceptPath(token));
+    link = config.publicWebUrl(handoverPath(linkId, piece));
   } finally {
     delete (globalThis as { window?: unknown }).window;
   }
@@ -124,7 +124,7 @@ Then("the address of every kind of screen has no dot in its path", function () {
   const ids = allSubcategoryIds();
   assert.ok(ids.some((id) => id.includes(".")), "the premise: subcategory ids have dots");
   for (const id of ids) {
-    for (const href of [categoryHref(id), newNoteHref(id), noteHref(id, "note-1.2"), inviteAcceptPath("t.k")]) {
+    for (const href of [categoryHref(id), newNoteHref(id), noteHref(id, "note-1.2"), handoverPath("t.k", "00")]) {
       const last = new URL(href, "capacitor://localhost").pathname.split("/").pop()!;
       assert.ok(!last.includes("."), `${href} would be read as a file`);
     }

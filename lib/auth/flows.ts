@@ -300,6 +300,19 @@ function checkCode(purpose: CodePurpose, email: string, code: unknown): Outcome<
   return ok(true);
 }
 
+/**
+ * For a Witness or Beneficiary confirming a death on the handover page
+ * (lib/handover/release.ts). They have no account: the code proves they
+ * read the inbox the Owner named.
+ */
+export async function sendHolderCode(email: string): Promise<void> {
+  await sendCode("confirm", email);
+}
+
+export function checkHolderCode(email: string, code: unknown): Outcome<true> {
+  return checkCode("confirm", email, code);
+}
+
 /* ---------------------------------------------------------------------- */
 /* Before sign-in                                                         */
 /* ---------------------------------------------------------------------- */

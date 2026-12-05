@@ -42,7 +42,6 @@ export async function POST(req: Request) {
       ivHex,
       titleCiphertextHex,
       titleIvHex,
-      encryptedChestKeyHex,
       assignedBeneficiaryIds,
     } = body;
 
@@ -75,7 +74,6 @@ export async function POST(req: Request) {
         ivHex,
         titleCiphertextHex,
         titleIvHex,
-        ...(encryptedChestKeyHex ? { encryptedChestKeyHex } : {}),
         ...(assignedBeneficiaryIds ? { assignedBeneficiaryIds } : {}),
       });
 
@@ -95,7 +93,6 @@ export async function POST(req: Request) {
       ivHex,
       titleCiphertextHex,
       titleIvHex,
-      encryptedChestKeyHex: encryptedChestKeyHex || "",
       createdAt: now,
       updatedAt: now,
       assignedBeneficiaryIds: assignedBeneficiaryIds || [],
