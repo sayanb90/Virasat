@@ -32,6 +32,7 @@ import {
   allVaults,
   COOLING_OFF_DAYS,
   type BeneficiaryRecord,
+  type HandoverRecord,
   type MockZeroKnowledgeDatabase,
   type ReleaseRecord,
   type WitnessRecord,
@@ -92,6 +93,21 @@ export function stateOf(release: ReleaseRecord | null): ReleaseState {
   if (!release) return "none";
   if (release.deliveredAt) return "delivered";
   return release.coolingOffEndsAt ? "cooling_off" : "waiting";
+}
+
+/**
+ * Whether a release could happen at all. It needs a code, and at least one
+ * Witness and one Beneficiary who have been sent their email. If the list
+ * falls below that (someone removed, a new code nobody has been sent), the
+ * Owner is told on the check-in screen: their notes have no way out.
+ */
+export function readiness(vault: MockZeroKnowledgeDatabase): { ready: boolean; missing: Array<"code" | "witness" | "beneficiary"> } {
+  const handover = vault.getHandover();
+  const missing: Array<"code" | "witness" | "beneficiary"> = [];
+  if (!handover || handover.rotateNeeded) missing.push("code");
+  if (!vault.getWitnesses().some((w) => w.sentAt)) missing.push("witness");
+  if (!vault.getBeneficiaries().some((b) => b.sentAt)) missing.push("beneficiary");
+  return { ready: missing.length === 0, missing };
 }
 
 /** What the handover page shows before anyone does anything. Nothing secret. */
@@ -277,6 +293,20 @@ export async function stopForOwner(userId: string, vault: MockZeroKnowledgeDatab
   const owner = ownerOf(userId);
   if (!owner) return Boolean(vault.stopRelease(reason));
   return stop({ vault, owner }, reason);
+}
+
+/**
+ * A new handover code from the Owner's phone. Any release under way was
+ * built on the old pieces, so it ends here, and the people who confirmed
+ * are told, as with any other stop.
+ */
+export async function replaceHandover(
+  userId: string,
+  vault: MockZeroKnowledgeDatabase,
+  upload: Parameters<MockZeroKnowledgeDatabase["setHandover"]>[0]
+): Promise<HandoverRecord> {
+  await stopForOwner(userId, vault, "You made a new handover code.");
+  return vault.setHandover(upload);
 }
 
 export interface ReleaseRunSummary {

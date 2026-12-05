@@ -38,6 +38,7 @@ export interface HandoverStatus {
   handover: { version: number; sealed: { ciphertextHex: string; ivHex: string }; rotateNeeded: boolean } | null;
   familyCopies: FamilyCopySummary[];
   release: ReleaseSummary | null;
+  readiness: { ready: boolean; missing: Array<"code" | "witness" | "beneficiary"> };
 }
 
 export async function fetchHandoverStatus(): Promise<HandoverStatus> {

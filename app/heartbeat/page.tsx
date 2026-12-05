@@ -7,7 +7,7 @@ import { Eyebrow, PageTitle } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
 import type { PhaseInfo } from "@/lib/state/heartbeatMachine";
 import { apiFetch } from "@/lib/auth/client";
-import type { ReleaseSummary } from "@/lib/handover/familyCopy";
+import type { HandoverStatus, ReleaseSummary } from "@/lib/handover/familyCopy";
 
 interface SafetyState {
   simulatedElapsedDays: number;
@@ -68,6 +68,7 @@ export default function SafetyCheckInPage() {
   const [justCheckedIn, setJustCheckedIn] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const [release, setRelease] = useState<ReleaseSummary | null>(null);
+  const [readiness, setReadiness] = useState<HandoverStatus["readiness"] | null>(null);
   const [stopping, setStopping] = useState(false);
 
   useEffect(() => {
@@ -78,7 +79,10 @@ export default function SafetyCheckInPage() {
         const data = await res.json();
         if (!cancelled && data.success) setState(data);
         const handover = await (await apiFetch("/api/handover")).json();
-        if (!cancelled && handover.success) setRelease(handover.release);
+        if (!cancelled && handover.success) {
+          setRelease(handover.release);
+          setReadiness(handover.readiness);
+        }
       } catch (err) {
         console.error("Could not load safety state:", err);
       }
@@ -142,6 +146,25 @@ export default function SafetyCheckInPage() {
     <div className="pb-12">
       <Eyebrow>Safety check-in</Eyebrow>
       <PageTitle>Are you well?</PageTitle>
+
+      {readiness && !readiness.ready && !release && (
+        <div role="alert" className="mb-6 rounded-[18px] bg-[var(--marigold-soft)] p-5">
+          <h2 className="text-[20px] font-bold leading-snug text-[var(--text)]">Your notes cannot reach your family yet</h2>
+          <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">
+            {readiness.missing.includes("witness") && readiness.missing.includes("beneficiary")
+              ? "Name a Witness and a Beneficiary, and send each of them their email from your own mail."
+              : readiness.missing.includes("witness")
+                ? "Name a Witness and send them their email from your own mail. A Witness and a Beneficiary must both confirm before anything is sent."
+                : readiness.missing.includes("beneficiary")
+                  ? "Name a Beneficiary and send them their email from your own mail."
+                  : "Someone was removed, so everyone needs a new email from you."}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="/witnesses" className="text-[17px] font-semibold text-[var(--action)] hover:underline">Witnesses</Link>
+            <Link href="/beneficiaries" className="text-[17px] font-semibold text-[var(--action)] hover:underline">Beneficiaries</Link>
+          </div>
+        </div>
+      )}
 
       {release && release.state !== "delivered" && (
         <div role="alert" className="mb-6 rounded-[18px] border-2 border-[var(--danger)] bg-white p-5">

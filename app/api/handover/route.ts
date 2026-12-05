@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isResponse, readJson, requireSession } from "@/lib/auth/http";
 import { isPiece } from "@/lib/handover/code";
-import { stateOf } from "@/lib/handover/release";
+import { readiness, replaceHandover, stateOf } from "@/lib/handover/release";
 import { requestPersist } from "@/lib/persistence/signal";
 
 /**
@@ -31,6 +31,7 @@ export async function GET(req: Request) {
       uploadedAt: c.uploadedAt,
       parts: c.parts.length,
     })),
+    readiness: readiness(db),
     release: release && {
       state: stateOf(release),
       startedAt: release.startedAt,
@@ -67,7 +68,7 @@ export async function PUT(req: Request) {
   if (body.witnessPieceHash === body.beneficiaryPieceHash) {
     return NextResponse.json({ success: false, error: "The two pieces must differ." }, { status: 400 });
   }
-  const record = caller.vault.setHandover({
+  const record = await replaceHandover(caller.user.id, caller.vault, {
     serverPiece: body.serverPiece,
     witnessPieceHash: body.witnessPieceHash,
     beneficiaryPieceHash: body.beneficiaryPieceHash,
