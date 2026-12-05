@@ -1,6 +1,6 @@
 # Runbook: what is built, and how to take it live
 
-**Last updated:** 5 December 2026, on `fix/SCRUM-38-handover-delivery` (release to Beneficiaries).
+**Last updated:** 5 December 2026, on `feat/SCRUM-230-resend` (email from `legacrypt.tensortlabs.com`).
 
 This file answers two questions:
 
@@ -67,7 +67,7 @@ Legend:
 | :--- | :--- | :--- | :--- |
 | Static app build + separate API host | ✅ | `next.config.ts`, `proxy.ts` | |
 | CORS for the apps' origins only | ✅ | `proxy.ts` | |
-| Email (Resend / SendGrid) | 🟡 | `lib/email` | A provider account, a verified sending domain |
+| Email (Resend) | 🟡 | `lib/email` | Code done (SCRUM-230): retries, refuses to start unconfigured. Waiting on `legacrypt.tensortlabs.com` verified in Resend (§5.1) and every template checked in a real inbox |
 | **Persistence** | 🟡 | `lib/persistence/postgres.ts`, `lib/persistence/rows.ts`, `instrumentation.ts` | Postgres with `DATABASE_URL`: one row per record, written after every API answer. Tested against a real database in CI; not yet run on the production host (SCRUM-229) |
 | Mock data | ✅ | `lib/dev/mockDb.ts`, `scripts/mock-db.ts` | `npm run db:mock` (§8.1) |
 | Tests and CI | ✅ | `tests/unit`, `features`, `e2e`, `.github/workflows` | |
@@ -135,12 +135,12 @@ Get these early: several involve review queues.
 
 | Service | What to set up | Gives you | Goes into |
 | :--- | :--- | :--- | :--- |
-| A domain + HTTPS hosting | API host on Node 22, e.g. `api.yourdomain.com` | The API, and the pages email links open | `NEXT_PUBLIC_API_BASE`, `APP_URL` |
+| A domain + HTTPS hosting | **`legacrypt.tensortlabs.com`** (decided 5 Dec 2026), on the Hostinger VPS | The API, and the pages email links open | `NEXT_PUBLIC_API_BASE`, `APP_URL` |
 | **Apple Developer Program** | Team; App ID `com.virasat.app` with the **Sign in with Apple** and **Push Notifications** capabilities; an APNs auth key (`.p8`) | Signing, TestFlight, App Store, Sign in with Apple, push | `APPLE_CLIENT_IDS`, `APNS_*` |
 | **Google Cloud** | OAuth consent screen; OAuth client ids: **iOS** (bundle id), **Android** (package + the signing key's SHA-1), **Web** (the "server" id Android's sheet is given) | Google sign-in | `GOOGLE_CLIENT_IDS`, `NEXT_PUBLIC_GOOGLE_*`, `GOOGLE_IOS_URL_SCHEME` |
 | **Meta for Developers** | An app with Facebook Login; **app review for the `email` permission**; the client token | Facebook sign-in | `FACEBOOK_*`, `NEXT_PUBLIC_FACEBOOK_*` |
 | **Firebase** | A project with the Android app registered; `google-services.json`; a service account with the FCM role | Android push | `android/app/google-services.json` (not committed), `FCM_SERVICE_ACCOUNT_JSON` |
-| **Email provider** (Resend or SendGrid) | An API key; the sending domain verified (SPF, DKIM, and ideally DMARC) | Codes, recovery notices, the check-in ladder | `EMAIL_DRIVER`, `EMAIL_FROM`, `RESEND_API_KEY` / `SENDGRID_API_KEY` |
+| **Email provider**: Resend | An API key; `legacrypt.tensortlabs.com` verified with the records in §5.1 | Codes, recovery notices, the check-in ladder, the release | `EMAIL_DRIVER`, `EMAIL_FROM`, `RESEND_API_KEY` |
 | **Razorpay** | Account (KYC); API keys in test and live mode; a webhook to `https://<api host>/api/billing/webhook` | Payments | `BILLING_DRIVER`, `RAZORPAY_*` |
 | **Google Play Console** | Developer account; app listing; the **data-safety form** | Android release | |
 | **App Store Connect** | App record; the **privacy labels** (we collect name and email only) | iOS release | |
@@ -164,11 +164,11 @@ release. Everything else is read by the API host at runtime.
 | `NODE_ENV` | `production` | Set by `next start`. Turns the stub sign-in driver off. |
 | `CHECK_IN_JOB` | unset | `off` stops the hourly check-in job (§2, blocker 2). Leave it unset in production. |
 | `DATABASE_URL` | `postgres://…` | Required. One API process per database. Without it a production server refuses to start (`ALLOW_MEMORY_ONLY=1` overrides, for a throwaway demo only). |
-| `APP_URL` | `https://<api host>` | Links in emails. The API host is the only web server. |
+| `APP_URL` | `https://legacrypt.tensortlabs.com` | Links in emails. The API host is the only web server. A production server refuses to start unless it is an `https://` address. |
 | `AUTH_SERVER_SECRET` | a long random value, fixed forever | Keys the fake salts for unknown emails. Changing it later reveals which emails had accounts. Set with persistence. |
-| `EMAIL_DRIVER` | `resend` or `sendgrid` | `console` (default) prints and sends nothing. |
-| `EMAIL_FROM` | `Virasat <hello@yourdomain.com>` | Must be on the verified domain. |
-| `RESEND_API_KEY` / `SENDGRID_API_KEY` | secret | The one matching the driver. |
+| `EMAIL_DRIVER` | `resend` | `console` (default) prints and sends nothing, so a production server refuses to start with it, or without the matching key (`ALLOW_CONSOLE_EMAIL=1` overrides, for a throwaway server such as the restore drill only). |
+| `EMAIL_FROM` | `Virasat <no-reply@legacrypt.tensortlabs.com>` | Must be on the verified domain. Required in production. |
+| `RESEND_API_KEY` / `SENDGRID_API_KEY` | secret | The one matching the driver. Kept only in the server's `deploy/.env`. |
 | `AUTH_PROVIDERS_DRIVER` | `native` | Checks real Apple / Google / Facebook tokens. |
 | `APPLE_CLIENT_IDS` | `com.virasat.app` | Comma-separated if a Services ID is added later. |
 | `GOOGLE_CLIENT_IDS` | `<ios id>,<web id>` | Android's tokens carry the web id. |
@@ -247,6 +247,38 @@ the phone.
    with `RAZORPAY_WEBHOOK_SECRET`.
 5. **Run the smoke tests in §6.4.**
 6. **The check-in job needs nothing scheduled:** it runs inside the API process (§2, blocker 2). Keep exactly one API process running.
+
+### 5.1 The sending domain
+
+Email goes out through Resend from `no-reply@legacrypt.tensortlabs.com`.
+Add the domain in Resend (Domains, then Add domain,
+`legacrypt.tensortlabs.com`), then copy the records it shows into the DNS
+for `tensortlabs.com` (Hostinger, DNS zone). Hostinger wants the name
+relative to `tensortlabs.com`, as below. The values come from Resend's
+screen; the DMARC one is ours.
+
+| Type | Name | Value | What it does |
+| :--- | :--- | :--- | :--- |
+| TXT | `resend._domainkey.legacrypt` | from Resend (`p=…`) | DKIM: signs each message |
+| MX | `send.legacrypt` | from Resend, priority 10 | Bounces and complaints come back to Resend |
+| TXT | `send.legacrypt` | from Resend (`v=spf1 include:…`) | SPF: allows Resend to send for the domain |
+| TXT | `_dmarc.legacrypt` | `v=DMARC1; p=none;` | DMARC. Raise to `p=quarantine` after a week of clean sends |
+
+Then press Verify in Resend; it usually takes minutes. Anyone can check that
+the records are published:
+
+```bash
+for n in resend._domainkey.legacrypt send.legacrypt _dmarc.legacrypt; do
+  dig +short TXT $n.tensortlabs.com; done
+dig +short MX send.legacrypt.tensortlabs.com
+```
+
+A send that fails is tried again twice, a second and then four seconds
+apart (lib/email/retry.ts). Past that it stays open in the outbox: the
+hourly job sends a due reminder or a release again, and a person waiting
+for a code can ask for another. Every failure is logged as
+`[email] <kind> not sent via resend: <reason>`, with the kind of email and
+never the address.
 
 **To roll back:** redeploy the previous build. The apps keep working against
 an older API as long as no route they call was removed. Migrations only add,
@@ -442,6 +474,7 @@ deployed.
 | 2026-12-04 | SCRUM-39 | Note titles are encrypted on the device; `POST /api/vault` refuses a plaintext title. Existing titles are re-encrypted on each Owner's next unlock. Backup files are version 2 (version 1 files still restore). |
 | 2026-12-05 | SCRUM-81 | "Trusted Friend" is now "Witness" in the UI, routes (`/witnesses`, `/api/witnesses`), types, emails and tests. Data saved under the old names still loads. |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
+| 2026-12-05 | SCRUM-230 | Email from `no-reply@legacrypt.tensortlabs.com` through Resend. A production server refuses to start without a working email driver, `EMAIL_FROM` and an `https://` `APP_URL` (new: `ALLOW_CONSOLE_EMAIL`, throwaway servers only). Failed sends are retried with backoff and logged by kind. DNS records in §5.1. |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |
 | 2026-10-25 | `4dbd6a1` | Data file persistence and mock data. New settings: `DATA_FILE`, `EMAIL_REDIRECT_TO` (development and staging only); new: `npm run db:mock`. |

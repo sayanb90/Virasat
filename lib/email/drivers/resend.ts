@@ -1,4 +1,5 @@
 import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "../types";
+import { postWithRetry, rateLimitedOrDown, realTransport, type Transport } from "../retry";
 
 const ENDPOINT = "https://api.resend.com/emails";
 
@@ -10,9 +11,10 @@ function formatAddress(a: EmailAddress): string {
  * Resend. A single authenticated POST, so no SDK and no new dependency.
  *
  * Resend's own idempotency header means a retried send (a redeploy mid-ladder,
- * a duplicated webhook) does not produce a second copy on their side either.
+ * a duplicated webhook, or retry.ts trying again after a 5xx or a dropped
+ * connection) does not produce a second copy on their side either.
  */
-export function createResendDriver(apiKey: string | undefined): EmailDriver {
+export function createResendDriver(apiKey: string | undefined, transport: Transport = realTransport): EmailDriver {
   return {
     name: "resend",
     ready: Boolean(apiKey),
@@ -22,7 +24,7 @@ export function createResendDriver(apiKey: string | undefined): EmailDriver {
       if (!apiKey) return { ok: false, error: "RESEND_API_KEY is not set." };
 
       try {
-        const res = await fetch(ENDPOINT, {
+        const res = await postWithRetry(transport, ENDPOINT, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${apiKey}`,
@@ -45,7 +47,7 @@ export function createResendDriver(apiKey: string | undefined): EmailDriver {
                 }
               : {}),
           }),
-        });
+        }, { retryOn: rateLimitedOrDown, retryNetworkErrors: true });
 
         const body = (await res.json().catch(() => null)) as
           | { id?: string; message?: string; name?: string }

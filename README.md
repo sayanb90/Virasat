@@ -369,8 +369,8 @@ email prints to the server log instead of going out.
 
 | Variable | Meaning |
 | :--- | :--- |
-| `EMAIL_DRIVER` | `console` *(default)*, `resend` or `sendgrid` |
-| `EMAIL_FROM` | `"Virasat <hello@yourdomain.com>"` — the domain must be verified with your provider |
+| `EMAIL_DRIVER` | `console` *(default)*, `resend` or `sendgrid`. A production server refuses to start with `console` (`ALLOW_CONSOLE_EMAIL=1` for a throwaway server) |
+| `EMAIL_FROM` | `"Virasat <no-reply@legacrypt.tensortlabs.com>"` — the domain must be verified with your provider (runbook §5.1) |
 | `APP_URL` | Absolute base for links in emails. Defaults to localhost, which is wrong anywhere but development |
 | `RESEND_API_KEY` / `SENDGRID_API_KEY` | Set only the one matching `EMAIL_DRIVER` |
 

@@ -27,7 +27,10 @@
     "lib/push/drivers/fcm.ts",
     "lib/persistence/snapshot.ts",
     "lib/dev/mockDb.ts",
-    "lib/dev/mockEmails.ts"
+    "lib/dev/mockEmails.ts",
+    "lib/email/retry.ts",
+    "lib/email/drivers/resend.ts",
+    "lib/email/drivers/sendgrid.ts"
   ],
   "per-file": true,
   "lines": 100,
