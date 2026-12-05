@@ -38,11 +38,13 @@ export interface PostgresOptions {
   log?: (line: string) => void;
   /** Exit the process on SIGTERM/SIGINT after the last write (the server); tests pass false. */
   handleSignals?: boolean;
+  /** On a signal, how long requests already in progress get to finish before the last write. */
+  drainMs?: number;
 }
 
 export async function startPostgresPersistence(
   connectionString: string,
-  { intervalMs = 1_000, log = console.info, handleSignals = true }: PostgresOptions = {}
+  { intervalMs = 1_000, log = console.info, handleSignals = true, drainMs = 1_000 }: PostgresOptions = {}
 ): Promise<PostgresPersistence> {
   const pool = new Pool({ connectionString, max: 4 });
   // Errors on idle connections (a database restart) must not crash the server;
@@ -160,7 +162,9 @@ export async function startPostgresPersistence(
     process.removeListener("SIGTERM", onSignal);
     process.removeListener("SIGINT", onSignal);
     try {
-      await flush();
+      // Until a write finds nothing new: a request that finished during the
+      // previous write is in the next one.
+      while ((await flush()) > 0);
     } finally {
       await lockClient.query("SELECT pg_advisory_unlock($1)", [LOCK_ID]).catch(() => {});
       lockClient.release();
@@ -169,13 +173,25 @@ export async function startPostgresPersistence(
   };
 
   const onSignal = () => {
-    stop()
+    log("[data] stopping: writing pending changes to postgres");
+    new Promise((resolve) => setTimeout(resolve, drainMs))
+      .then(stop)
+      .then(() => log("[data] last write to postgres done"))
       .catch((err: Error) => log(`[data] last write to postgres failed: ${err.message}`))
       .finally(() => process.exit(0));
   };
   if (handleSignals) {
     process.once("SIGTERM", onSignal);
     process.once("SIGINT", onSignal);
+    // Next's own handler exits as soon as the HTTP server closes, which can be
+    // before the write above finishes and lose the last second of changes.
+    // NEXT_MANUAL_SIG_HANDLE turns it off (deploy/Dockerfile sets it).
+    if (!process.env.NEXT_MANUAL_SIG_HANDLE) {
+      log(
+        "[data] WARNING: NEXT_MANUAL_SIG_HANDLE is not set, so stopping the server " +
+          "can lose changes made in its last second. Set NEXT_MANUAL_SIG_HANDLE=true (docs/runbook.md §5)."
+      );
+    }
   }
 
   return { flush, stop };

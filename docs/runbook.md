@@ -1,6 +1,6 @@
 # Runbook: what is built, and how to take it live
 
-**Last updated:** 5 December 2026, on `feat/SCRUM-230-resend` (email through Brevo from `legacrypt.tensortlabs.com`).
+**Last updated:** 5 December 2026, on `feat/SCRUM-229-vps-deploy` (the API behind the VPS's own nginx).
 
 This file answers two questions:
 
@@ -68,7 +68,7 @@ Legend:
 | Static app build + separate API host | ✅ | `next.config.ts`, `proxy.ts` | |
 | CORS for the apps' origins only | ✅ | `proxy.ts` | |
 | Email (Brevo) | 🟡 | `lib/email` | Code done (SCRUM-230): retries, refuses to start unconfigured. Waiting on a Brevo account with `legacrypt.tensortlabs.com` authenticated (§5.1) and every template checked in a real inbox |
-| **Persistence** | 🟡 | `lib/persistence/postgres.ts`, `lib/persistence/rows.ts`, `instrumentation.ts` | Postgres with `DATABASE_URL`: one row per record, written after every API answer. Tested against a real database in CI; not yet run on the production host (SCRUM-229) |
+| **Persistence** | 🟡 | `lib/persistence/postgres.ts`, `lib/persistence/rows.ts`, `instrumentation-node.ts` | Postgres with `DATABASE_URL`: one row per record, written after every API answer. Tested against a real database in CI, and in the Docker Compose stack (restart and restore drills, SCRUM-229); not yet run on the production host |
 | Mock data | ✅ | `lib/dev/mockDb.ts`, `scripts/mock-db.ts` | `npm run db:mock` (§8.1) |
 | Tests and CI | ✅ | `tests/unit`, `features`, `e2e`, `.github/workflows` | |
 
@@ -94,7 +94,8 @@ all are done, run Virasat only with test data.
    - A production server without `DATABASE_URL` (or `DATA_FILE`) refuses to
      start; so does one with a database and no `AUTH_SERVER_SECRET`.
    - Rate-limit counters are not saved; a restart resets them.
-   - Still to do on the host (SCRUM-229): backups and a tested restore.
+   - Backups: nightly `pg_dump`, kept 14 days, and `deploy/restore.sh`
+     (`docs/deploy.md` §7). Copy them off the server.
 2. **A real clock for the check-in ladder.** Done in SCRUM-227.
    - Elapsed days are counted from `lastCheckInDate` on the server clock.
      `simulatedElapsedDays` survives only as another name for the same
@@ -114,9 +115,13 @@ all are done, run Virasat only with test data.
 3. ~~**Release delivery** (phase 3b).~~ Done in SCRUM-38: see §1.
 4. **Entitlement.** What a lapsed subscription does must be applied, with
    "uncertainty resolves to hold" (`release-and-entitlement.md` §4).
-5. **Upgrade Next.js.** The installed `next` (16.0–16.4 range) has critical
-   advisories, including remote code execution in the image optimiser and
-   `next/og`. Check with `npm audit --omit=dev`.
+5. **Upgrade Next.js.** Done in SCRUM-228: `next` 16.5.0 clears the critical
+   advisories (remote code execution in the image optimiser and `next/og`)
+   and the high ones in `sharp` and `source-map-js`. CI now fails on any high
+   or critical advisory in production dependencies
+   (`npm audit --omit=dev --audit-level=high`). Left: a high advisory in
+   `tar`, used only by `@capacitor/cli` on build machines; its fix needs
+   Capacitor 9.
 6. **The device checklist** (§6.5), on the iOS Simulator and an Android
    emulator, then one real phone of each.
 7. **Confirm the app id `com.virasat.app`.** It cannot change after the first
@@ -164,6 +169,7 @@ release. Everything else is read by the API host at runtime.
 | `NODE_ENV` | `production` | Set by `next start`. Turns the stub sign-in driver off. |
 | `CHECK_IN_JOB` | unset | `off` stops the hourly check-in job (§2, blocker 2). Leave it unset in production. |
 | `DATABASE_URL` | `postgres://…` | Required. One API process per database. Without it a production server refuses to start (`ALLOW_MEMORY_ONLY=1` overrides, for a throwaway demo only). |
+| `NEXT_MANUAL_SIG_HANDLE` | `true` | Set by `deploy/Dockerfile`. Without it, Next exits on SIGTERM before the last database write, losing the last second of changes. The server logs a warning when it is missing. |
 | `APP_URL` | `https://legacrypt.tensortlabs.com` | Links in emails. The API host is the only web server. A production server refuses to start unless it is an `https://` address. |
 | `AUTH_SERVER_SECRET` | a long random value, fixed forever | Keys the fake salts for unknown emails. Changing it later reveals which emails had accounts. Set with persistence. |
 | `EMAIL_DRIVER` | `brevo` | `console` (default) prints and sends nothing, so a production server refuses to start with it, or without the matching key (`ALLOW_CONSOLE_EMAIL=1` overrides, for a throwaway server such as the restore drill only). `resend` and `sendgrid` also work. |
@@ -230,6 +236,11 @@ plus the pages a browser opens from an email:
 
 Every other app screen is a 404 there by design. The app itself ships inside
 the phone.
+
+**On a VPS, use the deploy kit:** `deploy/` runs the API, Postgres, HTTPS
+(Caddy) and nightly backups with Docker Compose. `docs/deploy.md` takes a
+clean Ubuntu server to serving, and covers upgrades, rollback and restore.
+The steps below are what the kit does, for any other host.
 
 1. **Prepare the host:** Node 22, Postgres 16, HTTPS, the settings in §4.1
    in its secret store. `GET /api/health` answers 200 when the API and the
@@ -504,11 +515,14 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
+| 2026-12-05 | SCRUM-229 | The kit also runs behind a server's own nginx (`deploy/nginx/virasat.conf`, `docs/deploy.md` §3b), as on the Hostinger VPS, where nginx already serves `tensortlabs.com`. Caddy only with `COMPOSE_PROFILES=caddy`; the API is published on `127.0.0.1:${API_LOCAL_PORT:-3100}`. The API host is `legacrypt.tensortlabs.com`. |
+| 2026-12-04 | SCRUM-229 | Deploy kit for a VPS: `deploy/` (Docker Compose: API, Postgres, Caddy, backups) and `docs/deploy.md`. The API build is standalone when `STANDALONE=1`. New setting `NEXT_MANUAL_SIG_HANDLE=true` (set in the image) so a stop never loses the last write. `scripts/stack-check.ts` checks a stack end to end; restart and restore drills passed locally. |
 | 2026-12-05 | SCRUM-38, SCRUM-40, SCRUM-83 | Release to Beneficiaries: a handover code split between Virasat, the Witnesses and the Beneficiaries; each Beneficiary's notes as a PDF the phone locks with it; a Witness and a Beneficiary confirm, then 21 days with warnings to the Owner. Beneficiary RSA key pairs, chest keys and Witness invitations are gone (old vaults drop them on load). New routes under `/api/handover`; new pages `/handover`, `/handover/stop`. The API accepts request bodies up to 64 MB (family copies). `npm run db:mock` prints each holder's link. Also fixed: a refresh whose answer was lost (app closed or network dropped mid-request) used to look like a stolen token and sign the Owner out everywhere; the same phone may now retry it for one minute. |
 | 2026-12-04 | SCRUM-39 | Note titles are encrypted on the device; `POST /api/vault` refuses a plaintext title. Existing titles are re-encrypted on each Owner's next unlock. Backup files are version 2 (version 1 files still restore). |
 | 2026-12-05 | SCRUM-81 | "Trusted Friend" is now "Witness" in the UI, routes (`/witnesses`, `/api/witnesses`), types, emails and tests. Data saved under the old names still loads. |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
 | 2026-12-05 | SCRUM-230 | Email from `no-reply@legacrypt.tensortlabs.com` through Brevo (the free plan sends 300 a day); Resend and SendGrid still work. A production server refuses to start without a working email driver, `EMAIL_FROM` and an `https://` `APP_URL` (new: `ALLOW_CONSOLE_EMAIL`, throwaway servers only). New: `BREVO_API_KEY`, and `EMAIL_ATTACHMENT_DRIVER` to send messages with files through another provider. Failed sends are retried with backoff and logged by kind. DNS records and the checks that need a real account in §5.1. |
+| 2026-12-04 | SCRUM-228 | Next.js 16.5.0 (security advisories). CI fails on a high or critical advisory in production dependencies. |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |
 | 2026-10-25 | `4dbd6a1` | Data file persistence and mock data. New settings: `DATA_FILE`, `EMAIL_REDIRECT_TO` (development and staging only); new: `npm run db:mock`. |

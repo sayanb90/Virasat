@@ -1,0 +1,94 @@
+# The Virasat API host on one machine: the API, Postgres, HTTPS, backups.
+# Everything is set in deploy/.env (copy deploy/.env.example). docs/deploy.md
+# walks through it.
+#
+#   cd deploy && docker compose up -d --build
+#
+# HTTPS comes from one of two places:
+# - Caddy, here (COMPOSE_PROFILES=caddy in deploy/.env), on a server with
+#   nothing else on ports 80 and 443.
+# - The server's own nginx, on a server that already runs websites
+#   (COMPOSE_PROFILES unset). nginx proxies to the API on 127.0.0.1 with
+#   deploy/nginx/virasat.conf; docs/deploy.md §3b.
+
+name: virasat
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: virasat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: virasat
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U virasat -d virasat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Not published: only the API and the backup job reach it.
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: virasat-api:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://virasat:${POSTGRES_PASSWORD}@db:5432/virasat
+      # One proxy in front of the API: Caddy or the server's nginx.
+      TRUSTED_PROXY_HOPS: "1"
+    # On this machine only, never the internet: for the server's own nginx.
+    # Caddy reaches the API over the compose network instead.
+    ports:
+      - "127.0.0.1:${API_LOCAL_PORT:-3100}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # One API process per database: start-up refuses a second (docs/runbook.md §2).
+    # Time for the last database write on shutdown.
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2
+    # Only with COMPOSE_PROFILES=caddy: it needs ports 80 and 443 to itself.
+    profiles: ["caddy"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: virasat
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: virasat
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR_UTC:-21}
+    volumes:
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:
+  caddy_data:
+  caddy_config:

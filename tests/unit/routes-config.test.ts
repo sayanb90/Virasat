@@ -138,9 +138,17 @@ describe("the three builds (next.config.ts)", () => {
   });
 
   test("api marks the build as API-only for proxy.ts", () => {
-    assert.deepEqual(loadNextConfig({ BUILD_TARGET: "api" }), {
+    assert.deepEqual(loadNextConfig({ BUILD_TARGET: "api", STANDALONE: undefined }), {
       experimental: { proxyClientMaxBodySize: "64mb" },
       env: { VIRASAT_API_ONLY: "1" },
+    });
+  });
+
+  test("api with STANDALONE=1 is a standalone server, for the Docker image", () => {
+    assert.deepEqual(loadNextConfig({ BUILD_TARGET: "api", STANDALONE: "1" }), {
+      experimental: { proxyClientMaxBodySize: "64mb" },
+      env: { VIRASAT_API_ONLY: "1" },
+      output: "standalone",
     });
   });
 

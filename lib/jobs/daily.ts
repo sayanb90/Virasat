@@ -80,9 +80,12 @@ export function startCheckInJob({
       running = undefined;
     });
     const r = await running;
-    if (r.sent || r.failed || r.skipped) {
-      log(`[check-in job] ${r.owners} owner(s): ${r.sent} sent, ${r.skipped} skipped, ${r.failed} failed`);
-    }
+    // One line a pass, so the log shows the job is alive even when nothing is due.
+    log(
+      r.sent || r.failed || r.skipped
+        ? `[check-in job] ${r.owners} owner(s): ${r.sent} sent, ${r.skipped} skipped, ${r.failed} failed`
+        : `[check-in job] ${r.owners} owner(s): nothing due`
+    );
     for (const e of r.errors) log(`[check-in job] ${e}`);
     return r;
   };
@@ -90,6 +93,7 @@ export function startCheckInJob({
   const tick = () => {
     runNow().catch((err: Error) => log(`[check-in job] failed: ${err.message}`));
   };
+  log(`[check-in job] every ${Math.round(intervalMs / 60_000)} min, first pass in ${Math.round(firstRunMs / 1000)} s`);
   const first = setTimeout(tick, firstRunMs);
   const timer = setInterval(tick, intervalMs);
   first.unref();

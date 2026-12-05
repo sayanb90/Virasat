@@ -1,6 +1,6 @@
 # Virasat — a zero-knowledge vault for the things your family will need
 
-[![Next.js 16](https://img.shields.io/badge/Next.js-16.3-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16.5-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 19](https://img.shields.io/badge/React-19.2-blue?style=for-the-badge&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
@@ -718,7 +718,7 @@ Known blind spots, in rough order of what they would catch:
 
 ## 🛠️ Technology stack
 
-- **Framework:** Next.js 16.3 (App Router, Turbopack)
+- **Framework:** Next.js 16.5 (App Router, Turbopack)
 - **Library:** React 19.2, TypeScript 5 (strict)
 - **Styling:** Tailwind CSS v4 — `@import "tailwindcss"` with `@theme inline`,
   design tokens in `app/globals.css`
