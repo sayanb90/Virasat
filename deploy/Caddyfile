@@ -1,0 +1,19 @@
+# HTTPS for the API host. Caddy gets and renews the certificate for
+# API_DOMAIN from Let's Encrypt on its own; ports 80 and 443 must reach it.
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Caddy sets X-Forwarded-For to the caller's address: one proxy hop,
+	# which is what TRUSTED_PROXY_HOPS=1 tells the API's rate limits.
+	reverse_proxy api:3000 {
+		health_uri /api/health
+		health_interval 30s
+	}
+}

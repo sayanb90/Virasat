@@ -48,7 +48,7 @@ interface Window {
 }
 
 // On globalThis, like every store (see lib/state/mockDatabase.ts): Next can
-// load this module more than once (the routes, and instrumentation.ts via the
+// load this module more than once (the routes, and instrumentation-node.ts via the
 // auth store), and a reset must clear the copy the routes count in.
 const g = globalThis as { __virasatRateLimits?: Map<string, Window> };
 const windows = (g.__virasatRateLimits ??= new Map<string, Window>());

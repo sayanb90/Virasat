@@ -316,7 +316,11 @@ cookies in WKWebView are blocked by ITP and unreliable everywhere else. So:
   `Authorization: Bearer`.
 - **Refresh token:** opaque, 30 days, stored in the Keychain/Keystore,
   **rotated on every use**. If a refresh token is reused, the whole family is
-  revoked (that is how theft is detected).
+  revoked (that is how theft is detected). One exception: the same phone may
+  present it again within one minute while the token it was exchanged for is
+  still unused, because the answer to a refresh can be lost when the app
+  closes or the network drops. That unused token is then cancelled and a new
+  one issued, so only one line of tokens is ever alive.
 - **Both stored server-side as hashes**, so revoking a device or signing out
   everywhere is a delete, not a wait for expiry. No JWTs for our own sessions.
 - Every session is bound to a device id. A full session requires the device

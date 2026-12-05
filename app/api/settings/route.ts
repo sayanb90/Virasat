@@ -67,8 +67,8 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ success: true, settings, onVacation: db.isOnVacation() });
     }
 
-    if (body.trustedFriendsEnabled !== undefined) {
-      patch.trustedFriendsEnabled = Boolean(body.trustedFriendsEnabled);
+    if (body.witnessesEnabled !== undefined) {
+      patch.witnessesEnabled = Boolean(body.witnessesEnabled);
     }
 
     const settings = db.updateSettings(patch);

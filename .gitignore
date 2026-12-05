@@ -51,3 +51,7 @@ next-env.d.ts
 
 # Local data files (DATA_FILE, npm run db:mock)
 /data
+
+# The deploy kit: the server's own settings and backups stay on the server.
+/deploy/.env
+/deploy/backups/

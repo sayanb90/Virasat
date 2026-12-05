@@ -11,8 +11,7 @@ import { useVaultSession } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
 import { Breadcrumb, EmptyState } from "@/components/ui/Page";
 import { ButtonLink } from "@/components/ui/Button";
-import { decryptNoteBody, fetchNotes } from "@/lib/vault/notes";
-import type { VaultItemRecord } from "@/lib/state/mockDatabase";
+import { decryptNoteBody, fetchNotes, type Note } from "@/lib/vault/notes";
 
 const ALL = "__all__";
 
@@ -21,7 +20,7 @@ export default function CategoryView() {
   const { country, taxonomy, ready } = useLocale();
   const { vaultKey } = useVaultSession();
 
-  const [notes, setNotes] = useState<VaultItemRecord[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
@@ -40,7 +39,7 @@ export default function CategoryView() {
 
     (async () => {
       try {
-        const all = await fetchNotes();
+        const all = await fetchNotes(vaultKey);
         if (cancelled) return;
         setNotes(all);
 

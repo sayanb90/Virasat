@@ -2,7 +2,7 @@
 const g = globalThis as { window?: unknown };
 if (!g.window) g.window = globalThis;
 
-import { beforeEach, describe, test } from "node:test";
+import { afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { authStore } from "@/lib/auth/store";
 import * as flows from "@/lib/auth/flows";
@@ -16,9 +16,15 @@ import { demoPassword, elapsedDaysFor, generateMockDb, plusAddress, type LadderS
 import { sendMockEmails } from "@/lib/dev/mockEmails";
 import { redirected, sendEmail } from "@/lib/email";
 import { quietConsole } from "./harness";
+import { advanceClockForTesting, resetClockForTesting } from "@/lib/auth/clock";
+import { pieceHash } from "@/lib/handover/code";
+import { readHandoverHash } from "@/lib/routes";
 
 const INBOX = "tester@example.com";
 const PASSWORD = "Mango-River-Lamp-42";
+// The data is seeded as of this moment, and the server clock is set to it, so
+// each account's elapsed days are what its stage says whatever today is.
+const SEEDED_AT = new Date("2026-10-24T12:00:00Z");
 
 beforeEach(() => {
   authStore.resetForTesting();
@@ -26,12 +32,15 @@ beforeEach(() => {
   resetOutbox();
   process.env.EMAIL_DRIVER = "console";
   delete process.env.EMAIL_REDIRECT_TO;
+  resetClockForTesting();
+  advanceClockForTesting(SEEDED_AT.getTime() - Date.now());
 });
+afterEach(() => resetClockForTesting());
 
 async function seed() {
   const restore = quietConsole();
   try {
-    return await generateMockDb({ inbox: INBOX, password: PASSWORD, now: new Date("2026-10-24T12:00:00Z") });
+    return await generateMockDb({ inbox: INBOX, password: PASSWORD, now: SEEDED_AT });
   } finally {
     restore();
   }
@@ -101,14 +110,38 @@ describe("the mock database", () => {
     assert.equal(bytes.length, 32);
   });
 
-  test("friends are accepted or still invited, as seeded", async () => {
+  test("each Owner has a handover code, and holders whose emails were sent or not, as seeded", async () => {
     const { accounts } = await seed();
-    const friends = vaultFor(accounts[0].userId).getTrustedFriends();
-    assert.deepEqual(friends.map((f) => [f.email, f.status]), [
-      ["tester+priya@example.com", "Accepted"],
-      ["tester+rahul@example.com", "Invited"],
+    const vault = vaultFor(accounts[0].userId);
+    assert.equal(vault.getHandover()?.version, 1);
+    assert.deepEqual(vault.getWitnesses().map((f) => [f.email, Boolean(f.sentAt)]), [
+      ["tester+priya@example.com", true],
+      ["tester+rahul@example.com", false],
     ]);
-    assert.equal(accounts[0].trustedFriends[1].inviteToken, friends[1].inviteToken);
+    assert.deepEqual(accounts[0].witnesses, [
+      { email: "tester+priya@example.com", sent: true },
+      { email: "tester+rahul@example.com", sent: false },
+    ]);
+    // Every holder's link opens their own record, and carries a piece that matches the stored hash.
+    for (const link of accounts[0].links) {
+      const { linkId, piece } = readHandoverHash(link.path.slice(link.path.indexOf("#")));
+      assert.equal(vault.holderByLink(linkId)?.holder.email, link.email);
+      const expected = link.role === "witness" ? vault.getHandover()!.witnessPieceHash : vault.getHandover()!.beneficiaryPieceHash;
+      assert.equal(await pieceHash(link.role, piece), expected);
+    }
+  });
+
+  test("each Beneficiary with notes has a locked family copy of exactly their notes", async () => {
+    const { accounts } = await seed();
+    const vault = vaultFor(accounts[0].userId);
+    const [meera, arjun] = vault.getBeneficiaries();
+    // Meera: her two notes and the three for everyone. Arjun: his one and the three.
+    assert.equal(vault.getFamilyCopy(meera.id)?.noteIds.length, 5);
+    assert.equal(vault.getFamilyCopy(arjun.id)?.noteIds.length, 4);
+    const pdf = Buffer.from(vault.getFamilyCopy(meera.id)!.parts[0], "base64").toString("latin1");
+    assert.match(pdf, /^%PDF-/);
+    assert.match(pdf, /\/Encrypt/);
+    assert.ok(!pdf.includes("almirah"), "the note text is not readable without the code");
   });
 
   test("refuses to seed over accounts that already exist", async () => {
@@ -150,19 +183,25 @@ describe("the mock database", () => {
 });
 
 describe("sending what the seeded state calls for", () => {
-  test("invitations, ladder reminders and release notices, once each; nothing for the healthy or the away", async () => {
+  test("ladder reminders and check-on-the-Owner requests, once each; nothing for the healthy or the away", async () => {
     const { accounts } = await seed();
     const restore = quietConsole();
     try {
       const rows = await sendMockEmails(accounts);
       const by = (owner: string) => rows.filter((r) => r.owner === owner);
-      assert.deepEqual(by(accounts[0].email).map((r) => [r.to, r.subject]), [
-        ["tester+rahul@example.com", "Sayan has asked you to be a Trusted Friend"],
-      ]);
+      // Virasat never sends a Witness or Beneficiary their email from the Owner.
+      assert.deepEqual(by(accounts[0].email), [], "healthy: nothing");
       assert.ok(by(accounts[1].email).length >= 1 && by(accounts[1].email).every((r) => r.to === accounts[1].email));
-      assert.ok(by(accounts[4].email).some((r) => r.to === "tester+mary@example.com" && /Joseph left something for you/.test(r.subject)));
+      assert.ok(by(accounts[4].email).some((r) => r.to === "tester+mary@example.com" && /We have not heard from Joseph/.test(r.subject)));
       assert.deepEqual(by(accounts[5].email), [], "on vacation: nothing");
-      assert.ok(rows.every((r) => r.status === "sent"));
+      // Owners past several ladder steps get one reminder, the latest; the
+      // steps it supersedes are recorded as skipped and never sent.
+      const sent = rows.filter((r) => r.status === "sent");
+      assert.ok(rows.every((r) => r.status === "sent" || r.status === "skipped"));
+      for (const owner of accounts.slice(1, 4)) {
+        const reminders = sent.filter((r) => r.owner === owner.email && r.to === owner.email);
+        assert.equal(reminders.length, 1, `${owner.email}: exactly one reminder`);
+      }
       assert.deepEqual(await sendMockEmails(accounts), [], "a second run sends nothing again");
     } finally {
       restore();
@@ -176,10 +215,15 @@ describe("when the email driver fails", () => {
     process.env.EMAIL_DRIVER = "nonsense";
     const restore = quietConsole();
     try {
-      const rows = await sendMockEmails(accounts.slice(0, 1));
-      assert.equal(rows.length, 1);
-      assert.equal(rows[0].status, "failed");
-      assert.match(rows[0].error!, /EMAIL_DRIVER="nonsense" is not a driver/);
+      // Joseph, at the ladder's end: his Beneficiary is asked to check on him.
+      const rows = await sendMockEmails(accounts.slice(4, 5));
+      // Superseded ladder steps are recorded as skipped; every send that was tried failed.
+      const tried = rows.filter((r) => r.status !== "skipped");
+      assert.ok(tried.some((r) => r.to === "tester+mary@example.com"));
+      for (const r of tried) {
+        assert.equal(r.status, "failed");
+        assert.match(r.error!, /EMAIL_DRIVER="nonsense" is not a driver/);
+      }
     } finally {
       restore();
     }

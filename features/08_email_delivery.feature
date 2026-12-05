@@ -16,29 +16,53 @@ Feature: Email delivery
     And the message should have a plain text part
 
     Examples:
-      | template          |
-      | trusted-friend    |
-      | gentle            |
-      | urgent            |
-      | critical          |
-      | release           |
-      | code              |
+      | template           |
+      | gentle             |
+      | urgent             |
+      | critical           |
+      | check-on-owner     |
+      | confirm-other-side |
+      | release-warning    |
+      | release-stopped    |
+      | family-pdf         |
+      | handover-code      |
+      | code               |
       | already-signed-up |
       | new-device        |
       | password-changed  |
       | recovery-started  |
 
-  Scenario: The release notice says plainly that the key is not enclosed
-    Given an email built from the "release" template
-    Then the message should tell the reader the key is not in the email
+  # The one exception to the rule above (lib/email/templates.ts): at release,
+  # each Beneficiary gets their notes as a locked PDF and, in a separate email,
+  # the code that opens it. Neither email is any use without the other.
+  Scenario: The notes and the code that opens them never travel in the same email
+    Given an email built from the "family-pdf" template
+    Then the message should not contain the handover code
+    And the message should not contain the note body
+    And the message should carry one PDF, and say the code comes separately
+    Given an email built from the "handover-code" template
+    Then the message should carry no attachment
+    And the message should contain the handover code and nothing of the notes
+
+  Scenario Outline: Only the code email carries the handover code
+    Given an email built from the "<template>" template
+    Then the message should not contain the handover code
+    And the message should carry no attachment
+
+    Examples:
+      | template           |
+      | check-on-owner     |
+      | confirm-other-side |
+      | release-warning    |
+      | release-stopped    |
 
   Scenario: The ladder speaks plainly, with no engineering words
     Given an email built from the "critical" template
     Then the message should avoid the words "dead man's switch, escalation, cryptographic, payload, ciphertext"
 
-  Scenario: An invitation carries a link the friend can actually open
-    Given an email built from the "trusted-friend" template
-    Then the message should contain a link to the invite acceptance page
+  Scenario: The warning to the Owner carries a link that stops the release
+    Given an email built from the "release-warning" template
+    Then the message should contain a link to stop it
 
   # The ladder is recomputed from elapsed days on every read of the heartbeat,
   # so without a ledger a user would receive the whole ladder again on every

@@ -1,0 +1,227 @@
+import { Given, Then, When } from "@cucumber/cucumber";
+import assert from "assert";
+import { authStore } from "../../lib/auth/store";
+import { advanceClockForTesting, now, resetClockForTesting } from "../../lib/auth/clock";
+import { generateVaultKeyBytes, importVaultKey } from "../../lib/crypto/keys";
+import { listOutbox, resetOutbox } from "../../lib/email/outbox";
+import { confirmDeath, readiness, replaceHandover, requestHolderCode, stopByToken, stopForOwner, WARNING_DAYS } from "../../lib/handover/release";
+import { makeHandover, type HandoverSecrets } from "../../lib/handover/setup";
+import { newPiece } from "../../lib/handover/code";
+import { runCheckInJob } from "../../lib/jobs/daily";
+import { newLinkId, resetVaultsForTesting, vaultFor, type MockZeroKnowledgeDatabase } from "../../lib/state/mockDatabase";
+
+const g = globalThis as { window?: unknown };
+if (!g.window) g.window = globalThis;
+
+const DAY = 86_400_000;
+let ownerId = "";
+let ownerEmail = "";
+let vault: MockZeroKnowledgeDatabase;
+let secrets: HandoverSecrets;
+let oldBeneficiaryPiece = "";
+
+const sent = (email: string) =>
+  listOutbox()
+    .filter((e) => e.to === email && e.status === "sent")
+    .map((e) => e.idempotencyKey)
+    .reverse();
+
+async function quietly<T>(fn: () => Promise<T>): Promise<T> {
+  const { info, log } = console;
+  console.info = () => {};
+  console.log = () => {};
+  try {
+    return await fn();
+  } finally {
+    console.info = info;
+    console.log = log;
+  }
+}
+
+async function newCode(): Promise<void> {
+  const { upload, secrets: s } = await makeHandover(await importVaultKey(generateVaultKeyBytes()));
+  // As PUT /api/handover does.
+  const { version } = await quietly(() => replaceHandover(ownerId, vault, upload));
+  secrets = { ...s, version };
+}
+
+function holder(role: "witness" | "beneficiary", name: string) {
+  const list = role === "witness" ? vault.getWitnesses() : vault.getBeneficiaries();
+  const found = list.find((p) => p.name === name);
+  assert.ok(found, `No ${role} called ${name}.`);
+  return found;
+}
+
+/** Names someone and records that the Owner sent their email, as the screens do. */
+function name(role: "witness" | "beneficiary", who: string) {
+  const person = { id: `${role}-${who}`, name: who, email: `${who}@example.com`, linkId: newLinkId(), createdAt: now().toISOString() };
+  if (role === "witness") vault.addWitness(person);
+  else vault.addBeneficiary({ ...person, relationship: "Family" });
+  vault.markHolder(person.id, "sentAt");
+}
+
+Given(
+  "an Owner {string} with Witnesses {string} and Beneficiaries {string}",
+  async function (email: string, witnesses: string, beneficiaries: string) {
+    authStore.resetForTesting();
+    authStore.captureCodesForTesting = true;
+    resetVaultsForTesting();
+    resetOutbox();
+    resetClockForTesting();
+    process.env.EMAIL_DRIVER = "console";
+    ownerEmail = email;
+    ownerId = `owner-${email}`;
+    authStore.users.set(ownerId, { id: ownerId, name: "Ramesh", email } as never);
+    authStore.usersByEmail.set(email, ownerId);
+    vault = vaultFor(ownerId);
+    vault.checkIn();
+    await newCode();
+    const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+    for (const w of split(witnesses)) name("witness", w);
+    for (const b of split(beneficiaries)) name("beneficiary", b);
+  }
+);
+
+Given("each Beneficiary has a family copy locked with the Owner's code", function () {
+  // The PDFs themselves are built and opened in tests/unit/handover-pdf.test.ts
+  // and handover-release.test.ts; here only their delivery matters.
+  for (const b of vault.getBeneficiaries()) {
+    vault.setFamilyCopy({
+      beneficiaryId: b.id,
+      handoverVersion: secrets.version,
+      parts: [Buffer.from(`%PDF-1.7 /Encrypt for ${b.name}`).toString("base64")],
+      noteIds: ["n1"],
+      notesUpdatedAt: now().toISOString(),
+      uploadedAt: now().toISOString(),
+    });
+  }
+});
+
+async function confirmAs(role: "witness" | "beneficiary", who: string, piece: string, wrongCode = false) {
+  const person = holder(role, who);
+  await quietly(() => requestHolderCode(person.linkId));
+  const code = authStore.lastCodesForTesting.get(person.email)!;
+  const wrong = code === "000000" ? "111111" : "000000";
+  return quietly(() => confirmDeath(person.linkId, wrongCode ? wrong : code, piece));
+}
+
+When("Witness {string} confirms the Owner has died", async function (who: string) {
+  const out = await confirmAs("witness", who, secrets.witnessPiece);
+  assert.ok(out.ok, out.ok ? "" : out.error);
+});
+
+When("Beneficiary {string} confirms the Owner has died", async function (who: string) {
+  const out = await confirmAs("beneficiary", who, secrets.beneficiaryPiece);
+  assert.ok(out.ok, out.ok ? "" : out.error);
+});
+
+When(/^(\d+) days? goe?s? by with the check-in job running daily$/, async function (days: string) {
+  for (let d = 0; d < Number(days); d++) {
+    advanceClockForTesting(DAY);
+    // The Owner is "away": no check-in. The job is the only thing running.
+    await quietly(() => runCheckInJob());
+  }
+});
+
+When("the Owner checks in", async function () {
+  vault.checkIn();
+  await quietly(() => stopForOwner(ownerId, vault, "You checked in."));
+});
+
+When('the Owner taps "I am here" in the warning', async function () {
+  const release = vault.getRelease();
+  assert.ok(release, "There was nothing to stop.");
+  const out = await quietly(() => stopByToken(release.stopToken));
+  assert.ok(out.ok);
+});
+
+When("the Owner makes a new code", async function () {
+  await newCode();
+});
+
+When("Witness {string} tries to confirm with a wrong emailed code", async function (who: string) {
+  assert.equal((await confirmAs("witness", who, secrets.witnessPiece, true)).ok, false);
+});
+
+When("Witness {string} tries to confirm with the Beneficiaries' piece", async function (who: string) {
+  assert.equal((await confirmAs("witness", who, secrets.beneficiaryPiece)).ok, false);
+});
+
+When("Beneficiary {string} tries to confirm with a piece from an old email", async function (who: string) {
+  oldBeneficiaryPiece = secrets.beneficiaryPiece;
+  await newCode();
+  assert.equal((await confirmAs("beneficiary", who, oldBeneficiaryPiece)).ok, false);
+  assert.equal((await confirmAs("beneficiary", who, newPiece())).ok, false);
+});
+
+When("the Owner names Witness {string} and sends them their email", function (who: string) {
+  name("witness", who);
+});
+
+When("the Owner removes Witness {string}", async function (who: string) {
+  vault.deleteWitness(holder("witness", who).id);
+});
+
+Then("no release should have started", function () {
+  assert.equal(vault.getRelease(), null);
+});
+
+Then("nobody should have received the Owner's notes", function () {
+  const delivered = listOutbox().filter((e) => /^handover-(pdf|code):/.test(e.idempotencyKey));
+  assert.deepEqual(delivered.map((e) => e.to), []);
+});
+
+Then("Virasat should hold no Witness or Beneficiary piece", function () {
+  const stored = JSON.stringify(vault.toSnapshot());
+  assert.ok(!stored.includes(secrets.witnessPiece), "the Witness piece is still stored");
+  assert.ok(!stored.includes(secrets.beneficiaryPiece), "the Beneficiary piece is still stored");
+});
+
+Then("Virasat should hold no Witness or Beneficiary piece, nor its own", function () {
+  const stored = JSON.stringify(vault.toSnapshot());
+  assert.ok(!stored.includes(secrets.witnessPiece));
+  assert.ok(!stored.includes(secrets.beneficiaryPiece));
+  assert.equal(vault.getHandover()?.serverPiece, "");
+});
+
+Then("{string} should have been asked to confirm too", function (email: string) {
+  assert.ok(sent(email).some((k) => k.startsWith("confirm-other-side:")), `${email} was not asked`);
+});
+
+Then("{string} should not have been asked to confirm", function (email: string) {
+  assert.ok(!sent(email).some((k) => k.startsWith("confirm-other-side:")), `${email} was asked`);
+});
+
+Then("the Owner should have been warned {int} time(s)", function (n: number) {
+  assert.equal(sent(ownerEmail).filter((k) => k.startsWith("release-warning:")).length, n);
+});
+
+Then("the Owner should have been warned on days 0, 7, 14, 18 and 20 of the wait", function () {
+  const steps = sent(ownerEmail)
+    .filter((k) => k.startsWith("release-warning:"))
+    .map((k) => k.split(":").pop());
+  assert.deepEqual(steps, ["first", ...WARNING_DAYS.map((d) => `cool-${d}`)]);
+});
+
+Then("{string} should have received the notes and then, separately, the code", function (email: string) {
+  const kinds = sent(email)
+    .filter((k) => /^handover-(pdf|code):/.test(k))
+    .map((k) => k.split(":")[0]);
+  assert.deepEqual(kinds, ["handover-pdf", "handover-code"]);
+});
+
+Then("{string} should not have received the notes or the code", function (email: string) {
+  assert.deepEqual(sent(email).filter((k) => /^handover-/.test(k)), []);
+});
+
+Then("{string} should have been told the Owner is well", function (email: string) {
+  assert.ok(sent(email).some((k) => k.startsWith("release-stopped:")), `${email} was not told`);
+});
+
+Then("the Owner should be told a Witness is missing", function () {
+  assert.ok(readiness(vault).missing.includes("witness"));
+});
+
+Then("the Owner should be told nothing is missing", function () {
+  assert.deepEqual(readiness(vault), { ready: true, missing: [] });
+});
