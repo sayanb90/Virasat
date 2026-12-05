@@ -27,6 +27,18 @@ export interface EmailMessage {
    * every read cannot send the same reminder twice. See `dispatch.ts`.
    */
   idempotencyKey: string;
+  /**
+   * Files sent with the message. Only one email carries any: a Beneficiary's
+   * password-protected PDF at release, which the server cannot open.
+   */
+  attachments?: EmailAttachment[];
+}
+
+export interface EmailAttachment {
+  filename: string;
+  contentType: string;
+  /** The file, base64-encoded. */
+  contentBase64: string;
 }
 
 export interface SendResult {

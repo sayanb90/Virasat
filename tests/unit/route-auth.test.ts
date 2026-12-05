@@ -41,14 +41,16 @@ type Entry = Rule | { rule: "public"; because: string; answersAnyone?: string[] 
 
 const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> = {
   "/api/audit": { GET: "owner" },
-  "/api/beneficiaries": { GET: "owner", POST: "owner", DELETE: "owner" },
+  "/api/beneficiaries": { GET: "owner", POST: "owner", PATCH: "owner", DELETE: "owner" },
   "/api/billing": { GET: "owner" },
   "/api/email": { GET: "owner" },
   "/api/heartbeat": { GET: "owner", POST: "owner" },
   "/api/inherited": { GET: "owner" },
   "/api/push/register": { POST: "owner" },
   "/api/settings": { GET: "owner", PATCH: "owner" },
-  "/api/trusted-friends": { GET: "owner", POST: "owner", DELETE: "owner" },
+  "/api/witnesses": { GET: "owner", POST: "owner", PATCH: "owner", DELETE: "owner" },
+  "/api/handover": { GET: "owner", PUT: "owner" },
+  "/api/handover/family-copy": { PUT: "owner", DELETE: "owner" },
   "/api/vault": { GET: "owner", POST: "owner", DELETE: "owner" },
   "/api/auth/devices": { GET: "owner", DELETE: "owner" },
   "/api/auth/device/enrol": { POST: "owner" },
@@ -81,12 +83,19 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/auth/recovery/kit/status": { POST: { rule: "public", because: "Needs the recovery's own token" } },
   "/api/auth/recovery/kit/complete": { POST: { rule: "public", because: "Needs the recovery token, after the 72-hour hold" } },
   "/api/auth/recovery/kit/cancel": { POST: { rule: "public", because: "Needs the emailed cancel token; it can only delay a recovery" } },
+  "/api/health": { GET: { rule: "public", because: "Says only whether the API and its database are up", answersAnyone: ["database"] } },
   "/api/billing/webhook": { POST: { rule: "public", because: "Checks the provider's signature" } },
-  "/api/trusted-friends/accept": { POST: { rule: "public", because: "The friend has no account; needs the 32-byte invite token" } },
+  "/api/handover/holder": { GET: { rule: "public", because: "A Witness or Beneficiary has no account; needs the 24-byte link id from the Owner's email" } },
+  "/api/handover/code": { POST: { rule: "public", because: "Emails a code to the address the Owner gave for that link id; reveals nothing" } },
+  "/api/handover/check": { POST: { rule: "public", because: "Needs the link id and the hash of the piece from the Owner's email" } },
+  "/api/handover/confirm": { POST: { rule: "public", because: "Needs the link id, the emailed code and the piece from the Owner's email" } },
+  "/api/handover/stop": { POST: { rule: "public", because: "Needs the emailed stop token, or the Owner's own session; it can only delay a release" } },
 
   "/api/scheduler": { POST: "test" },
   "/api/test/clock": { POST: "test" },
   "/api/test/codes": { GET: "test" },
+  "/api/test/mail": { GET: "test" },
+  "/api/test/job": { POST: "test" },
   "/api/test/reset": { GET: "test", POST: "test" },
 };
 
@@ -268,7 +277,6 @@ describe("one Owner, another Owner's data", () => {
       mimeType: "text/plain",
       ciphertextHex: "ab",
       ivHex: "cd",
-      encryptedChestKeyHex: "ef",
       createdAt: "t",
       updatedAt: "t",
       assignedBeneficiaryIds: [],
@@ -278,16 +286,14 @@ describe("one Owner, another Owner's data", () => {
       name: "Ravi",
       relationship: "Son",
       email: "ravi@example.com",
-      publicKeyPem: "pem",
-      status: "Active",
+      linkId: "link-ravi",
       createdAt: "t",
     });
-    vault.addTrustedFriend({
-      id: "friend-meera",
+    vault.addWitness({
+      id: "witness-meera",
       name: "Priya",
       email: "priya@example.com",
-      status: "Invited",
-      inviteToken: "invite-meera",
+      linkId: "link-priya",
       createdAt: "t",
     } as never);
     return { meera, arjun };
@@ -308,25 +314,25 @@ describe("one Owner, another Owner's data", () => {
     return res.json();
   }
 
-  test("reads only their own notes, Beneficiaries and Trusted Friends", async () => {
+  test("reads only their own notes, Beneficiaries and Witnesses", async () => {
     const { meera, arjun } = await twoOwners();
     assert.equal((await get("/api/vault", arjun.token)).count, 0);
     assert.deepEqual((await get("/api/beneficiaries", arjun.token)).beneficiaries, []);
-    assert.deepEqual((await get("/api/trusted-friends", arjun.token)).friends, []);
+    assert.deepEqual((await get("/api/witnesses", arjun.token)).witnesses, []);
     assert.equal((await get("/api/vault", meera.token)).count, 1, "the owner still sees hers");
     assert.equal((await get("/api/beneficiaries", meera.token)).beneficiaries.length, 1);
-    assert.equal((await get("/api/trusted-friends", meera.token)).friends.length, 1);
+    assert.equal((await get("/api/witnesses", meera.token)).witnesses.length, 1);
   });
 
   test("cannot delete them by id", async () => {
     const { meera, arjun } = await twoOwners();
     assert.equal((await del("/api/vault", "note-meera", arjun.token)).success, false);
     assert.equal((await del("/api/beneficiaries", "ben-meera", arjun.token)).success, false);
-    assert.equal((await del("/api/trusted-friends", "friend-meera", arjun.token)).success, false);
+    assert.equal((await del("/api/witnesses", "witness-meera", arjun.token)).success, false);
     const vault = vaultFor(meera.userId);
     assert.equal(vault.getVaultItems().length, 1);
     assert.equal(vault.getBeneficiaries().length, 1);
-    assert.equal(vault.getTrustedFriends().length, 1);
+    assert.equal(vault.getWitnesses().length, 1);
   });
 
   test("never sees anyone's email or payment records", async () => {

@@ -1,0 +1,418 @@
+"use client";
+
+/**
+ * The Witnesses and Beneficiaries screens. Both work the same way: name the
+ * person here, then send them their email from your own mail app. The email
+ * holds their piece of the handover code (the Authentication design page (Notion) §7), which
+ * is why Virasat never sends it.
+ */
+
+import React, { useCallback, useEffect, useState } from "react";
+import { Check, CheckCircle2, Copy, Mail, Plus, RefreshCw, Trash2, UserPlus } from "lucide-react";
+import { EmptyState } from "@/components/ui/Page";
+import { Button } from "@/components/ui/Button";
+import { apiFetch, useAuth } from "@/lib/auth/client";
+import { publicWebUrl } from "@/lib/config";
+import type { HolderRole } from "@/lib/handover/code";
+import {
+  ensureHandover,
+  fetchHandoverStatus,
+  refreshFamilyCopies,
+  type FamilyCopySummary,
+  type HandoverStatus,
+} from "@/lib/handover/familyCopy";
+import { holderEmail, mailtoUrl, type HolderEmail } from "@/lib/handover/invite";
+import type { HandoverSecrets } from "@/lib/handover/setup";
+import { useVaultSession } from "@/lib/vault/VaultSession";
+
+export interface Holder {
+  id: string;
+  name: string;
+  email: string;
+  linkId: string;
+  relationship?: string;
+  sentAt?: string;
+  checkedAt?: string;
+}
+
+const COPY = {
+  witness: {
+    endpoint: "/api/witnesses",
+    listKey: "witnesses",
+    noun: "Witness",
+    plural: "Witnesses",
+    emptyTitle: "You have not named a Witness yet",
+    emptyBody:
+      "Your notes can only reach your family once a Witness and a Beneficiary have both confirmed. Choose someone outside the family who would hear the news: a close friend, your doctor, your lawyer.",
+    addLabel: "Name a Witness",
+    removeWarning: (name: string) =>
+      `Remove ${name}? Everyone will need a new email from you, because the code changes when someone is removed.`,
+  },
+  beneficiary: {
+    endpoint: "/api/beneficiaries",
+    listKey: "beneficiaries",
+    noun: "Beneficiary",
+    plural: "Beneficiaries",
+    emptyTitle: "You have not chosen anyone yet",
+    emptyBody: "Until you name someone, your notes have nowhere to go. You can change your mind at any time.",
+    addLabel: "Choose a Beneficiary",
+    removeWarning: (name: string) =>
+      `Remove ${name}? They will no longer receive any of your notes, and everyone will need a new email from you.`,
+  },
+} as const;
+
+type Pending = { person: Holder; email: HolderEmail };
+
+export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
+  const copy = COPY[role];
+  const { vaultKey } = useVaultSession();
+  const { user } = useAuth();
+  const [people, setPeople] = useState<Holder[]>([]);
+  const [status, setStatus] = useState<HandoverStatus | null>(null);
+  const [secrets, setSecrets] = useState<HandoverSecrets | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [relationship, setRelationship] = useState("");
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+  const reload = useCallback(() => setReloadToken((n) => n + 1), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch(copy.endpoint);
+        const data = await res.json();
+        if (cancelled || !data.success) return;
+        setPeople(data[copy.listKey] as Holder[]);
+        if (!vaultKey) return;
+        // Makes the code if there is none yet, or a new one after someone
+        // was removed. Then the people list is read again, because a new
+        // code means everyone needs a new email.
+        const before = await fetchHandoverStatus();
+        const opened = await ensureHandover(vaultKey, before);
+        const after = opened.version === before.handover?.version ? before : await fetchHandoverStatus();
+        if (cancelled) return;
+        setSecrets(opened);
+        setStatus(after);
+        if (opened.version !== before.handover?.version) {
+          const again = await (await apiFetch(copy.endpoint)).json();
+          if (!cancelled && again.success) setPeople(again[copy.listKey] as Holder[]);
+        }
+      } catch (err) {
+        console.error(`Could not load ${copy.plural}:`, err);
+        if (!cancelled) setError("We could not load this list. Please check your connection and try again.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadToken, vaultKey, copy]);
+
+  // Beneficiaries: bring their family copies up to date while the screen is
+  // open, so the status below is true. `refreshedFor` says which code and
+  // list the last refresh covered; anything else is still being prepared.
+  const refreshKey = secrets ? `${secrets.version}:${people.length}` : "";
+  const [refreshedFor, setRefreshedFor] = useState("");
+  useEffect(() => {
+    if (role !== "beneficiary" || !vaultKey || !refreshKey || !user) return;
+    let cancelled = false;
+    refreshFamilyCopies(vaultKey, user.name)
+      .then(() => fetchHandoverStatus())
+      .then((next) => !cancelled && setStatus(next))
+      .catch((err) => console.warn("Could not prepare the family copies:", err))
+      .finally(() => !cancelled && setRefreshedFor(refreshKey));
+    return () => {
+      cancelled = true;
+    };
+  }, [role, vaultKey, refreshKey, user]);
+  const preparing = role === "beneficiary" && refreshKey !== "" && refreshedFor !== refreshKey;
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim()) return;
+    setWorking(true);
+    setError("");
+    try {
+      const res = await apiFetch(copy.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          ...(role === "beneficiary" ? { relationship: relationship.trim() } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setError(data.error ?? "We could not add that person. Please try again.");
+        return;
+      }
+      setName("");
+      setEmail("");
+      setRelationship("");
+      setAdding(false);
+      reload();
+    } catch {
+      setError("We could not add that person. Please try again.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const remove = async (person: Holder) => {
+    if (!window.confirm(copy.removeWarning(person.name))) return;
+    await apiFetch(`${copy.endpoint}?id=${encodeURIComponent(person.id)}`, { method: "DELETE" });
+    reload();
+  };
+
+  const send = (person: Holder) => {
+    if (!secrets || !user) return;
+    const message = holderEmail({
+      role,
+      ownerName: user.name,
+      person,
+      piece: role === "witness" ? secrets.witnessPiece : secrets.beneficiaryPiece,
+      webBase: publicWebUrl(""),
+    });
+    setCopied(false);
+    setPending({ person, email: message });
+    window.location.href = mailtoUrl(message);
+  };
+
+  const copyEmail = async () => {
+    if (!pending) return;
+    const text = `To: ${pending.email.to}\nSubject: ${pending.email.subject}\n\n${pending.email.body}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      window.prompt("Copy this email and send it from your own mail:", text);
+    }
+  };
+
+  const confirmSent = async () => {
+    if (!pending) return;
+    await apiFetch(`${copy.endpoint}?id=${encodeURIComponent(pending.person.id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sent: true }),
+    });
+    setPending(null);
+    reload();
+  };
+
+  const copies = new Map((status?.familyCopies ?? []).map((c) => [c.beneficiaryId, c]));
+  const unsent = people.filter((p) => !p.sentAt).length;
+  const full = max !== undefined && people.length >= max;
+
+  return (
+    <div>
+      {secrets && unsent > 0 && people.length > 0 && (
+        <p role="status" className="mb-4 rounded-[14px] bg-[var(--marigold-soft)] p-4 text-[16px] leading-relaxed text-[var(--text)]">
+          {unsent === 1 ? "One person is" : `${unsent} people are`} still waiting for their email from you. It
+          holds their part of the code, so it can only come from you.
+        </p>
+      )}
+
+      {loading ? (
+        <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">Loading…</p>
+      ) : people.length === 0 && !adding ? (
+        <EmptyState
+          title={copy.emptyTitle}
+          body={copy.emptyBody}
+          action={
+            <Button size="lg" onClick={() => setAdding(true)}>
+              <UserPlus className="h-5 w-5" aria-hidden="true" />
+              {copy.addLabel}
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="space-y-3">
+          {people.map((person) => (
+            <li
+              key={person.id}
+              data-testid="holder"
+              className={`rounded-[16px] border p-4 ${
+                person.checkedAt ? "border-[#b6ddc8] bg-[var(--success-soft)]" : "border-[var(--border)] bg-white"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[19px] font-bold leading-snug text-[var(--text)]">{person.name}</p>
+                  {person.relationship && <p className="text-[16px] text-[var(--text-muted)]">{person.relationship}</p>}
+                  <p className="mt-1 flex items-start gap-1.5 text-[16px] text-[var(--text-faint)]">
+                    <Mail className="mt-[5px] h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 break-all">{person.email}</span>
+                  </p>
+                  <HolderStatus person={person} />
+                  {role === "beneficiary" && (
+                    <FamilyCopyStatus copy={copies.get(person.id)} version={secrets?.version} preparing={preparing} />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => remove(person)}
+                  aria-label={`Remove ${person.name}`}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-white hover:text-[var(--danger)]"
+                >
+                  <Trash2 className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              {pending?.person.id === person.id ? (
+                <div className="mt-3 space-y-3 rounded-[12px] border border-[var(--border-strong)] bg-white p-3">
+                  <p className="text-[16px] leading-relaxed text-[var(--text)]">
+                    Your mail app should have opened with the email written. Did you send it?
+                  </p>
+                  <div className="flex gap-3">
+                    <Button variant="quiet" onClick={() => setPending(null)} className="flex-1">
+                      Not yet
+                    </Button>
+                    <Button onClick={confirmSent} className="flex-1">
+                      <Check className="h-5 w-5" aria-hidden="true" />
+                      Yes, it is sent
+                    </Button>
+                  </div>
+                  <Button variant="secondary" onClick={copyEmail} className="w-full">
+                    <Copy className="h-5 w-5" aria-hidden="true" />
+                    {copied ? "Copied — paste it into an email to them" : "No mail app? Copy the email instead"}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant={person.sentAt ? "quiet" : "secondary"}
+                  onClick={() => send(person)}
+                  disabled={!secrets || !user}
+                  className="mt-3 w-full"
+                >
+                  {person.sentAt ? <RefreshCw className="h-5 w-5" aria-hidden="true" /> : <Mail className="h-5 w-5" aria-hidden="true" />}
+                  {person.sentAt ? "Send their email again" : "Send their email"}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {adding && (
+        <form onSubmit={add} className="mt-4 space-y-3 rounded-[16px] border border-[var(--border-strong)] bg-white p-4">
+          <Field id={`${role}-name`} label="Their name" value={name} onChange={setName} placeholder="For example, Meera" required />
+          {role === "beneficiary" && (
+            <Field id="ben-rel" label="How you know them" value={relationship} onChange={setRelationship} placeholder="For example, daughter" />
+          )}
+          <Field id={`${role}-email`} label="Their email address" value={email} onChange={setEmail} placeholder="name@example.com" type="email" required />
+          <div className="flex gap-3">
+            <Button variant="quiet" onClick={() => setAdding(false)} disabled={working} className="flex-1">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={working} className="flex-1">
+              {working ? "Adding…" : "Add"}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-3 text-[16px] text-[var(--danger)]">
+          {error}
+        </p>
+      )}
+
+      {!adding && people.length > 0 && !full && (
+        <Button variant="secondary" onClick={() => setAdding(true)} className="mt-4 w-full">
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          Add another
+        </Button>
+      )}
+      {full && (
+        <p className="mt-4 text-[16px] text-[var(--text-muted)]">
+          You have named {max} {copy.plural}, the most you can.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function HolderStatus({ person }: { person: Holder }) {
+  if (person.checkedAt) {
+    return (
+      <p className="mt-1.5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[var(--success)]">
+        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+        They checked their link works
+      </p>
+    );
+  }
+  return (
+    <p className={`mt-1.5 text-[15px] font-semibold ${person.sentAt ? "text-[var(--text-muted)]" : "text-[var(--marigold)]"}`}>
+      {person.sentAt ? "Email sent" : "Email not sent yet"}
+    </p>
+  );
+}
+
+function FamilyCopyStatus({
+  copy,
+  version,
+  preparing,
+}: {
+  copy: FamilyCopySummary | undefined;
+  version: number | undefined;
+  preparing: boolean;
+}) {
+  if (copy && copy.handoverVersion === version) {
+    return (
+      <p className="mt-1 inline-flex items-center gap-1.5 text-[15px] text-[var(--success)]">
+        <Check className="h-4 w-4" aria-hidden="true" />
+        Their copy of your notes is ready ({copy.noteIds.length} {copy.noteIds.length === 1 ? "note" : "notes"})
+      </p>
+    );
+  }
+  return (
+    <p className="mt-1 text-[15px] text-[var(--text-muted)]">
+      {preparing ? "Preparing their copy of your notes…" : copy ? "Their copy needs updating" : "No notes for them yet"}
+    </p>
+  );
+}
+
+function Field({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+  required,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  type?: string;
+  required?: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-[var(--action)]">
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        required={required}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="min-h-[56px] w-full rounded-[12px] border border-[var(--border-strong)] px-4 text-[18px] outline-none focus:border-[var(--action)]"
+      />
+    </div>
+  );
+}

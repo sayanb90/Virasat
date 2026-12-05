@@ -1,5 +1,6 @@
 import { test, expect } from "./support/fixtures";
-import { NOMINEE_NOTE, createNote, resetServer, signUp } from "./support/app";
+import { PDFDocument } from "@cantoo/pdf-lib";
+import { NOMINEE_NOTE, OWNER, createNote, daysPass, gotoUnlocked, inbox, lastCode, resetServer, sendHolderEmail, signUp } from "./support/app";
 
 test.describe("Handover", () => {
   test.beforeEach(async ({ page, request }) => {
@@ -35,12 +36,102 @@ test.describe("Handover", () => {
     await theirs.close();
   });
 
-  // NOT BUILT YET — phase 3b of the Authentication design page (Notion).
-  //
-  // Notes reach a Beneficiary by email as a password-protected PDF, with the
-  // handover code in a separate email, rebuilt from a Witness piece and a
-  // Beneficiary piece. Until then nothing delivers the notes at all. The
-  // earlier /claim page "worked" only because it read the Owner's vault
-  // without signing in, which accounts have rightly ended.
-  test.fixme("a Beneficiary receives the released notes by email and can open them", async () => {});
+  test("a Witness and a Beneficiary confirm, 21 days pass, and the Beneficiary opens the notes with the code", async ({
+    page,
+    browser,
+    request,
+  }) => {
+    test.slow();
+    await createNote(page, NOMINEE_NOTE);
+
+    // The Owner names a Witness and a Beneficiary and sends each their email.
+    await gotoUnlocked(page, "/witnesses");
+    await page.getByRole("button", { name: /Name a Witness/i }).click();
+    await page.getByLabel("Their name").fill("Priya");
+    await page.getByLabel("Their email address").fill("priya@example.com");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const witnessLink = await sendHolderEmail(page, "Priya");
+
+    await gotoUnlocked(page, "/beneficiaries");
+    await page.getByRole("button", { name: /Choose a Beneficiary/i }).click();
+    await page.getByLabel("Their name").fill("Anita");
+    await page.getByLabel("How you know them").fill("Daughter");
+    await page.getByLabel("Their email address").fill("anita@example.com");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    // The phone builds her PDF, locks it with the code and uploads it.
+    await expect(page.getByText(/Their copy of your notes is ready \(1 note\)/)).toBeVisible({ timeout: 30_000 });
+    const beneficiaryLink = await sendHolderEmail(page, "Anita");
+
+    // Each confirms from their own browser, with a code we email them.
+    async function confirmFrom(link: string, email: string, expectHeading: RegExp | string) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const p = await ctx.newPage();
+      await p.goto(link);
+      await p.getByRole("button", { name: /has passed away/ }).click();
+      await p.getByRole("button", { name: /Email me a code/ }).click();
+      await p.getByLabel("The code we emailed you").fill(await lastCode(request, email));
+      await p.getByRole("button", { name: /Confirm that/ }).click();
+      await expect(p.getByRole("heading", { name: expectHeading })).toBeVisible();
+      const body = await p.locator("body").innerText();
+      await ctx.close();
+      return body;
+    }
+    const afterWitness = await confirmFrom(witnessLink, "priya@example.com", "Thank you. We are so sorry.");
+    expect(afterWitness).toMatch(/asked a Beneficiary to confirm too/);
+    const afterBoth = await confirmFrom(beneficiaryLink, "anita@example.com", "Thank you. We are so sorry.");
+    expect(afterBoth).toMatch(/go to the family by email on/);
+
+    // The Owner sees it, with a way to stop it.
+    await gotoUnlocked(page, "/heartbeat");
+    await expect(page.getByRole("heading", { name: /Someone has told us you have passed away/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /I am here — stop it/ })).toBeVisible();
+
+    // Nothing goes before the 21 days are up.
+    await daysPass(request, 20);
+    expect((await inbox(request, "anita@example.com")).filter((m) => /^handover-/.test(m.idempotencyKey))).toEqual([]);
+
+    await daysPass(request, 1);
+    const delivered = (await inbox(request, "anita@example.com")).filter((m) => /^handover-/.test(m.idempotencyKey));
+    expect(delivered.map((m) => m.idempotencyKey.split(":")[0])).toEqual(["handover-pdf", "handover-code"]);
+    const [pdfMail, codeMail] = delivered;
+    const code = codeMail.text.match(/\b([0-9A-Z]{4}) ([0-9A-Z]{4}) ([0-9A-Z]{4}) ([0-9A-Z]{4})\b/)!.slice(1).join("");
+    expect(pdfMail.text.replace(/\s/g, "")).not.toContain(code);
+    expect(codeMail.attachments ?? []).toEqual([]);
+
+    const pdf = Buffer.from(pdfMail.attachments![0].contentBase64, "base64");
+    await expect(PDFDocument.load(pdf, { password: "WRONGCODE0000000" })).rejects.toThrow();
+    const opened = await PDFDocument.load(pdf, { password: code });
+    expect(opened.getPageCount()).toBeGreaterThan(0);
+
+    // The Witness never receives the notes or the code.
+    expect((await inbox(request, "priya@example.com")).filter((m) => /^handover-/.test(m.idempotencyKey))).toEqual([]);
+  });
+
+  test("the Owner stops a release from the link in the warning email", async ({ page, browser, request }) => {
+    await gotoUnlocked(page, "/witnesses");
+    await page.getByRole("button", { name: /Name a Witness/i }).click();
+    await page.getByLabel("Their name").fill("Priya");
+    await page.getByLabel("Their email address").fill("priya@example.com");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const link = await sendHolderEmail(page, "Priya");
+
+    const ctx = await browser.newContext();
+    const p = await ctx.newPage();
+    await p.goto(link);
+    await p.getByRole("button", { name: /has passed away/ }).click();
+    await p.getByRole("button", { name: /Email me a code/ }).click();
+    await p.getByLabel("The code we emailed you").fill(await lastCode(request, "priya@example.com"));
+    await p.getByRole("button", { name: /Confirm that/ }).click();
+    await expect(p.getByRole("heading", { name: "Thank you. We are so sorry." })).toBeVisible();
+
+    const warning = (await inbox(request, OWNER.email)).find((m) => m.idempotencyKey.startsWith("release-warning:"));
+    const stopLink = warning?.text.match(/https?:\/\/\S+\/handover\/stop#\S+/)?.[0];
+    expect(stopLink, "the warning carries a stop link").toBeTruthy();
+    await p.goto(stopLink!);
+    await expect(p.getByRole("heading", { name: /Stopped/ })).toBeVisible();
+    await ctx.close();
+
+    const told = (await inbox(request, "priya@example.com")).some((m) => m.idempotencyKey.startsWith("release-stopped:"));
+    expect(told, "the Witness is told the Owner is well").toBe(true);
+  });
 });

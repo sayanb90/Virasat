@@ -1,5 +1,16 @@
 import { test, expect } from "./support/fixtures";
-import { API_ORIGIN, FIRST_GROUP_LABEL, NOMINEE_NOTE, createNote, resetServer, signInApi, signUp, type Owner } from "./support/app";
+import { categoryHref } from "../lib/routes";
+import {
+  API_ORIGIN,
+  FIRST_GROUP_LABEL,
+  NOMINEE_NOTE,
+  createNote,
+  gotoUnlocked,
+  resetServer,
+  signInApi,
+  signUp,
+  type Owner,
+} from "./support/app";
 
 const SECRET_BODY = "Nominee is Meera. Signed form DA-1 kept in the almirah.";
 
@@ -74,20 +85,33 @@ test.describe("Account boundary", () => {
     expect(all).not.toContain("almirah");
   });
 
-  // KNOWN GAP — a real confidentiality defect, not a flaky test.
-  //
-  // Note titles are stored as plaintext on the record (VaultItemRecord.title),
-  // so only the body is encrypted. Our server, or anyone who reaches the
-  // store, reads every title: "SBI nomination", "HDFC locker", "Will — Mr
-  // Sharma". For this product a title is often as revealing as the body.
-  // Accounts now keep other people out; they do not keep the server out.
-  //
-  // Fixing it means moving the title inside the encrypted payload and
-  // decrypting the list client-side, which changes the data model and how
-  // the list renders. That needs a decision, not a quiet patch.
-  test.fixme("the server cannot read note titles either", async ({ page, api }) => {
+  // Titles are encrypted on the phone with the vault key, like bodies: the
+  // server only ever stores ciphertext for them (SCRUM-39).
+  test("the server cannot read note titles either", async ({ page, api }) => {
     await createNote(page, NOMINEE_NOTE);
     const { items } = await (await api.get("/api/vault")).json();
+    expect(items).toHaveLength(1);
     expect(JSON.stringify(items)).not.toContain(NOMINEE_NOTE.title);
+    expect(items[0].title).toBeUndefined();
+    expect(items[0].titleCiphertextHex).toMatch(/^[0-9a-f]+$/);
+
+    // And the list, decrypted on the phone, still shows it.
+    await gotoUnlocked(page, categoryHref(NOMINEE_NOTE.subcategoryId));
+    await expect(page.getByRole("link", { name: new RegExp(NOMINEE_NOTE.title) })).toBeVisible();
+  });
+
+  test("the server refuses a plaintext title", async ({ api }) => {
+    const res = await api.post("/api/vault", {
+      data: {
+        title: "HDFC locker",
+        subcategoryId: "banks.accounts",
+        ciphertextHex: "ab",
+        ivHex: "cd",
+        titleCiphertextHex: "ef",
+        titleIvHex: "01",
+      },
+    });
+    expect(res.status()).toBe(400);
+    expect(JSON.stringify((await (await api.get("/api/vault")).json()).items)).not.toContain("HDFC locker");
   });
 });

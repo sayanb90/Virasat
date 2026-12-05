@@ -47,7 +47,11 @@ interface Window {
   resetAt: number;
 }
 
-const windows = new Map<string, Window>();
+// On globalThis, like every store (see lib/state/mockDatabase.ts): Next can
+// load this module more than once (the routes, and instrumentation-node.ts via the
+// auth store), and a reset must clear the copy the routes count in.
+const g = globalThis as { __virasatRateLimits?: Map<string, Window> };
+const windows = (g.__virasatRateLimits ??= new Map<string, Window>());
 /** Beyond this many tracked keys, expired windows are swept on the next hit. */
 const SWEEP_AT = 10_000;
 

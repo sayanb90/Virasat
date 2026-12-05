@@ -7,6 +7,11 @@
  *   No email this app sends may contain key material, passphrase material,
  *   or any decrypted note content.
  *
+ *   One exception, by design (the Authentication design page (Notion) §7): at release, each
+ *   Beneficiary gets the handover code that opens their PDF. It is sent only
+ *   after a Witness and a Beneficiary have confirmed and the Owner's 21 days
+ *   have passed, and always in its own email, never with the PDF.
+ *
  * Email is plaintext in transit between providers, sits forever in two or
  * more inboxes, and is the single most commonly breached thing a person
  * owns. An email that carries the key to the vault *is* the vault. So a
@@ -24,8 +29,8 @@
  * what to do, in that order.
  */
 
-import { inviteAcceptPath } from "../routes";
-import type { EmailMessage } from "./types";
+import { groupCode } from "../handover/code";
+import type { EmailAttachment, EmailMessage } from "./types";
 
 export interface TemplateContext {
   /** Absolute base URL for links, e.g. https://virasat.app */
@@ -60,41 +65,6 @@ export function toHtml(subject: string, paragraphs: string[], cta?: { label: str
 }
 
 /* ---------------------------------------------------------------------- */
-/* Trusted Friend invitation                                              */
-/* ---------------------------------------------------------------------- */
-
-export function trustedFriendInvite(
-  ctx: TemplateContext,
-  args: { friendName: string; friendEmail: string; ownerName: string; inviteToken: string }
-): EmailMessage {
-  const url = link(ctx, inviteAcceptPath(args.inviteToken));
-  const subject = `${args.ownerName} has asked you to be a Trusted Friend`;
-
-  const paragraphs = [
-    `Hello ${args.friendName},`,
-    `${args.ownerName} uses Virasat to keep important details safe for their family, and has named you as someone they trust.`,
-    `There is nothing for you to look after and nothing to pay. You are simply someone we may contact if we ever cannot reach ${args.ownerName}.`,
-    `To accept, open the link below. It is just for you, so please do not forward it.`,
-  ];
-
-  return {
-    to: { email: args.friendEmail, name: args.friendName },
-    subject,
-    text: [
-      ...paragraphs,
-      "",
-      url,
-      "",
-      `If you were not expecting this, you can ignore this email and nothing will happen.`,
-      "",
-      SIGN_OFF,
-    ].join("\n"),
-    html: toHtml(subject, paragraphs, { label: "Accept", url }),
-    idempotencyKey: `tf-invite:${args.inviteToken}`,
-  };
-}
-
-/* ---------------------------------------------------------------------- */
 /* Safety check-in ladder, to the owner                                   */
 /* ---------------------------------------------------------------------- */
 
@@ -108,6 +78,8 @@ export function safetyCheckIn(
     tone: LadderTone;
     daysUntilRelease: number;
     notificationId: string;
+    /** The Owner's account and check-in cycle: each Owner's ladder, once per cycle. */
+    cycleKey: string;
   }
 ): EmailMessage {
   const url = link(ctx, "/heartbeat");
@@ -153,61 +125,7 @@ export function safetyCheckIn(
       SIGN_OFF,
     ].join("\n"),
     html: toHtml(subject, paragraphs, { label: "I am safe and well", url }),
-    idempotencyKey: `ladder:${args.notificationId}`,
-  };
-}
-
-/* ---------------------------------------------------------------------- */
-/* Release, to a beneficiary                                              */
-/* ---------------------------------------------------------------------- */
-
-/**
- * The one that matters most, and the one most likely to be got wrong.
- *
- * This email does NOT carry the notes, a key, or a link that hands over a
- * key. It tells the person that something has been left to them and where to
- * go. Opening it requires the recovery key they were given separately, which
- * this email deliberately does not contain and the server must not hold.
- */
-export function beneficiaryRelease(
-  ctx: TemplateContext,
-  args: {
-    beneficiaryName: string;
-    beneficiaryEmail: string;
-    ownerName: string;
-    noteCount: number;
-    releaseId: string;
-  }
-): EmailMessage {
-  const url = link(ctx, "/claim");
-  const subject = `${args.ownerName} left something for you`;
-  const count =
-    args.noteCount === 1 ? "a note" : `${args.noteCount} notes`;
-
-  const paragraphs = [
-    `Hello ${args.beneficiaryName},`,
-    `Some time ago, ${args.ownerName} wrote down details their family might one day need, and asked Virasat to pass them to you. We have not heard from them for a long time, so we are doing as they asked.`,
-    `There ${args.noteCount === 1 ? "is" : "are"} ${count} waiting for you.`,
-    `To read ${args.noteCount === 1 ? "it" : "them"} you will need the recovery key ${args.ownerName} gave you to keep safe. <strong>It is not in this email, and we do not have a copy</strong> — that is what stops anyone else, us included, from reading what they wrote.`,
-    `If you cannot find your recovery key, please speak to ${args.ownerName}'s family. Without it, the notes cannot be opened by anyone.`,
-  ];
-
-  return {
-    to: { email: args.beneficiaryEmail, name: args.beneficiaryName },
-    subject,
-    text: [
-      `Hello ${args.beneficiaryName},`,
-      `Some time ago, ${args.ownerName} wrote down details their family might one day need, and asked Virasat to pass them to you. We have not heard from them for a long time, so we are doing as they asked.`,
-      `There ${args.noteCount === 1 ? "is" : "are"} ${count} waiting for you.`,
-      `To read ${args.noteCount === 1 ? "it" : "them"} you will need the recovery key ${args.ownerName} gave you to keep safe. It is not in this email, and we do not have a copy - that is what stops anyone else, us included, from reading what they wrote.`,
-      `If you cannot find your recovery key, please speak to ${args.ownerName}'s family. Without it, the notes cannot be opened by anyone.`,
-      "",
-      url,
-      "",
-      SIGN_OFF,
-    ].join("\n"),
-    html: toHtml(subject, paragraphs, { label: "Open Virasat", url }),
-    idempotencyKey: `release:${args.releaseId}`,
+    idempotencyKey: `ladder:${args.cycleKey}:${args.notificationId}`,
   };
 }
 
@@ -221,7 +139,7 @@ export function beneficiaryRelease(
  * own. Every sign-in email still follows THE RULE above.
  */
 
-export type CodeEmailPurpose = "signup" | "new-device" | "reset" | "recover";
+export type CodeEmailPurpose = "signup" | "new-device" | "reset" | "recover" | "confirm";
 
 const CODE_REASON: Record<CodeEmailPurpose, { subject: string; why: string }> = {
   signup: {
@@ -239,6 +157,10 @@ const CODE_REASON: Record<CodeEmailPurpose, { subject: string; why: string }> = 
   recover: {
     subject: "Your Virasat code to recover your account",
     why: "Here is the code to start recovering your Virasat account with your Recovery Kit.",
+  },
+  confirm: {
+    subject: "Your Virasat code",
+    why: "Here is the code to finish what you started on the Virasat page.",
   },
 };
 
@@ -377,4 +299,206 @@ export function recoveryStarted(
     html: toHtml(subject, paragraphs, { label: "This is not me — stop it", url }),
     idempotencyKey: `recovery-started:${args.recoveryId}`,
   };
+}
+
+/* ---------------------------------------------------------------------- */
+/* Release (the Authentication design page (Notion) §7)                                    */
+/* ---------------------------------------------------------------------- */
+
+/** Plain text and HTML from the same paragraphs; HTML tags are dropped from the text. */
+function message(
+  to: { email: string; name?: string },
+  subject: string,
+  paragraphs: string[],
+  idempotencyKey: string,
+  cta?: { label: string; url: string },
+  attachments?: EmailAttachment[]
+): EmailMessage {
+  const plain = paragraphs.map((p) => p.replace(/<[^>]+>/g, ""));
+  return {
+    to,
+    subject,
+    text: [...plain, ...(cta ? ["", cta.url] : []), "", SIGN_OFF].join("\n"),
+    html: toHtml(subject, paragraphs, cta),
+    idempotencyKey,
+    ...(attachments ? { attachments } : {}),
+  };
+}
+
+function longDate(d: Date): string {
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** The subject of the email the Owner sent each Witness and Beneficiary, so they can find it. */
+export function holderEmailSubject(ownerName: string): string {
+  return `Please keep this email — from ${ownerName}`;
+}
+
+/**
+ * To everyone the Owner named, when the check-in ladder ends unanswered.
+ * The ladder alone never releases anything: it asks people to check.
+ */
+export function checkOnOwner(
+  ctx: TemplateContext,
+  args: { to: string; name: string; ownerName: string; role: "witness" | "beneficiary"; cycleKey: string; holderId: string }
+): EmailMessage {
+  const subject = `We have not heard from ${args.ownerName}`;
+  return message(
+    { email: args.to, name: args.name },
+    subject,
+    [
+      `Hello ${args.name},`,
+      `${args.ownerName} uses Virasat to keep important papers safe for their family, and named you as ${
+        args.role === "witness" ? "a Witness" : "someone to receive them"
+      }. We ask them to tell us now and then that they are well, and we have not heard from them for a long time.`,
+      `<strong>Please check on them.</strong> If they are well, ask them to open Virasat.`,
+      `If ${args.ownerName} has passed away, please find the email they sent you, with the subject "${holderEmailSubject(
+        args.ownerName
+      )}", and tap the button in it.`,
+      `Nothing is sent to anyone until a Witness and a family member have both told us, and ${args.ownerName} then has 21 days to stop it.`,
+    ],
+    `check-on-owner:${args.cycleKey}:${args.holderId}`
+  );
+}
+
+/** One side has confirmed; the other side is asked to confirm too, if it is true. */
+export function confirmOtherSide(
+  ctx: TemplateContext,
+  args: { to: string; name: string; ownerName: string; confirmerName: string; releaseId: string; holderId: string }
+): EmailMessage {
+  const subject = `${args.confirmerName} has told us about ${args.ownerName}`;
+  return message(
+    { email: args.to, name: args.name },
+    subject,
+    [
+      `Hello ${args.name},`,
+      `${args.confirmerName} has told us that ${args.ownerName} has passed away. We are very sorry.`,
+      `If this is true, please find the email ${args.ownerName} sent you, with the subject "${holderEmailSubject(
+        args.ownerName
+      )}", and tap the button in it.`,
+      `If it is not true, you do not need to do anything.`,
+    ],
+    `confirm-other-side:${args.releaseId}:${args.holderId}`
+  );
+}
+
+/**
+ * The Owner's warning, on every channel, throughout the 21 days. One tap
+ * stops it. Stopping can only ever delay a release, never expose anything,
+ * so the link alone is enough.
+ */
+export function releaseWarning(
+  ctx: TemplateContext,
+  args: {
+    to: string;
+    ownerName: string;
+    confirmers: string[];
+    /** Absent while only one side has confirmed. */
+    deliverOn?: Date;
+    stopToken: string;
+    releaseId: string;
+    step: string;
+  }
+): EmailMessage {
+  const url = link(ctx, `/handover/stop#${encodeURIComponent(args.stopToken)}`);
+  const who = args.confirmers.join(" and ");
+  const subject = args.deliverOn
+    ? `Your notes go to your family on ${longDate(args.deliverOn)}`
+    : `${who} has told us you have passed away`;
+  const paragraphs = args.deliverOn
+    ? [
+        `Hello ${args.ownerName},`,
+        `${who} have told us you have passed away. <strong>Your notes go to your family on ${longDate(args.deliverOn)}.</strong>`,
+        `If you are reading this, tap the button below. It stops everything straight away, and nothing is sent.`,
+      ]
+    : [
+        `Hello ${args.ownerName},`,
+        `${who} has told us you have passed away. Nothing is sent unless someone else confirms too, and you would then have 21 days to stop it.`,
+        `If you are reading this, tap the button below to stop it now.`,
+      ];
+  return message({ email: args.to, name: args.ownerName }, subject, paragraphs, `release-warning:${args.releaseId}:${args.step}`, {
+    label: "I am here — stop it",
+    url,
+  });
+}
+
+/** To the people who confirmed, when the Owner stops a release. */
+export function releaseStopped(
+  ctx: TemplateContext,
+  args: { to: string; name: string; ownerName: string; releaseId: string; holderId: string }
+): EmailMessage {
+  const subject = `${args.ownerName} has told us they are well`;
+  return message(
+    { email: args.to, name: args.name },
+    subject,
+    [
+      `Hello ${args.name},`,
+      `You told us that ${args.ownerName} had passed away. ${args.ownerName} has since told us they are well, so nothing will be sent.`,
+      `Thank you for looking out for them. Please keep the email they sent you.`,
+    ],
+    `release-stopped:${args.releaseId}:${args.holderId}`
+  );
+}
+
+/**
+ * The notes, as the password-protected PDF the Owner's phone built. We
+ * cannot open it. The code follows in a separate email.
+ */
+export function familyPdf(
+  ctx: TemplateContext,
+  args: {
+    to: string;
+    name: string;
+    ownerName: string;
+    releaseId: string;
+    beneficiaryId: string;
+    part: number;
+    parts: number;
+    pdfBase64: string;
+  }
+): EmailMessage {
+  const of = args.parts > 1 ? ` (${args.part} of ${args.parts})` : "";
+  const subject = `${args.ownerName} left these notes for you${of}`;
+  const safeName = args.ownerName.replace(/[^\p{L}\p{N} .'-]/gu, "").trim() || "Virasat";
+  return message(
+    { email: args.to, name: args.name },
+    subject,
+    [
+      `Hello ${args.name},`,
+      `Some time ago, ${args.ownerName} wrote down details their family might one day need, and asked Virasat to pass them to you. They are in the PDF attached to this email${
+        args.parts > 1 ? `, which is part ${args.part} of ${args.parts}` : ""
+      }.`,
+      `The PDF is locked. <strong>The code that opens it is not in this email.</strong> We are sending it to you separately, straight after this one.`,
+      `We cannot read these notes ourselves. Only you can, with the code.`,
+    ],
+    `handover-pdf:${args.releaseId}:${args.beneficiaryId}:${args.part}`,
+    undefined,
+    [
+      {
+        filename: `${safeName} - notes for you${args.parts > 1 ? ` ${args.part} of ${args.parts}` : ""}.pdf`,
+        contentType: "application/pdf",
+        contentBase64: args.pdfBase64,
+      },
+    ]
+  );
+}
+
+/** The code that opens the PDF: the one email that carries key material (see THE RULE). */
+export function handoverCode(
+  ctx: TemplateContext,
+  args: { to: string; name: string; ownerName: string; code: string; releaseId: string; beneficiaryId: string }
+): EmailMessage {
+  const subject = `The code to open ${args.ownerName}'s notes`;
+  return message(
+    { email: args.to, name: args.name },
+    subject,
+    [
+      `Hello ${args.name},`,
+      `Here is the code that opens the PDF of ${args.ownerName}'s notes, which we sent you in the email just before this one:`,
+      `<strong style="font-size:26px;letter-spacing:3px;">${groupCode(args.code)}</strong>`,
+      `When your phone or computer asks for a password, type these ${args.code.length} letters and numbers in capitals, without the spaces.`,
+      `Please keep this email somewhere safe, and do not forward it with the PDF. Anyone who has both can read the notes.`,
+    ],
+    `handover-code:${args.releaseId}:${args.beneficiaryId}`
+  );
 }

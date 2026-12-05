@@ -39,6 +39,9 @@ test.describe("Backup", () => {
     const raw = JSON.stringify(backup);
     expect(raw).not.toContain("Meera");
     expect(raw).not.toContain("almirah");
+    expect(raw).not.toContain(NOMINEE_NOTE.title);
+    expect(backup.version).toBe(2);
+    expect(backup.notes[0].titleCiphertextHex.length).toBeGreaterThan(0);
     expect(backup.notes[0].ciphertextHex.length).toBeGreaterThan(0);
     expect(backup.notes[0].ivHex.length).toBeGreaterThan(0);
 
@@ -55,6 +58,48 @@ test.describe("Backup", () => {
     await expect(page.getByText(/Restored 1 of 1/)).toBeVisible();
 
     // The decisive check: restored ciphertext still opens with the same vault key.
+    await gotoUnlocked(page, categoryHref(NOMINEE_NOTE.subcategoryId));
+    await page.getByRole("link", { name: new RegExp(NOMINEE_NOTE.title) }).click();
+    await expect(page.getByText(/Nominee is Meera/)).toBeVisible();
+  });
+
+  test("a backup made before titles were encrypted restores with its titles sealed on the phone", async ({
+    page,
+    api,
+  }) => {
+    await createNote(page, NOMINEE_NOTE);
+    const { items } = await (await api.get("/api/vault")).json();
+
+    // A version 1 file, as older apps wrote it: the title in plaintext.
+    const legacy = {
+      format: "virasat-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      noteCount: 1,
+      notes: items.map((item: Record<string, unknown>) => {
+        const old: Record<string, unknown> = { ...item, title: NOMINEE_NOTE.title };
+        delete old.titleCiphertextHex;
+        delete old.titleIvHex;
+        return old;
+      }),
+    };
+    for (const item of items) await api.delete(`/api/vault?id=${encodeURIComponent(item.id)}`);
+
+    await gotoUnlocked(page, "/notes");
+    await navigateViaMenu(page, "Backup", /\/backup$/);
+    await page.setInputFiles('input[type="file"]', {
+      name: "virasat-backup-old.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(legacy)),
+    });
+    await expect(page.getByText(/Restored 1 of 1/)).toBeVisible();
+
+    // The server never received the plaintext title.
+    const after = await (await api.get("/api/vault")).json();
+    expect(JSON.stringify(after.items)).not.toContain(NOMINEE_NOTE.title);
+    expect(after.items).toHaveLength(1);
+
+    // And the Owner still sees and opens it.
     await gotoUnlocked(page, categoryHref(NOMINEE_NOTE.subcategoryId));
     await page.getByRole("link", { name: new RegExp(NOMINEE_NOTE.title) }).click();
     await expect(page.getByText(/Nominee is Meera/)).toBeVisible();

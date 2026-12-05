@@ -249,3 +249,38 @@ export const NOMINEE_NOTE: NewNote = {
   title: "SBI nomination",
   body: "Nominee is Meera. Signed form DA-1 kept in the almirah.",
 };
+
+/**
+ * "Send their email" on the Witnesses or Beneficiaries screen, as an Owner
+ * without a mail app would: copy the email instead, then confirm it went.
+ * Returns the link in it, which holds the person's piece after the `#`.
+ */
+export async function sendHolderEmail(page: Page, personName: string): Promise<string> {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const card = page.getByTestId("holder").filter({ hasText: personName });
+  await card.getByRole("button", { name: /Send their email/ }).click();
+  await card.getByRole("button", { name: /Copy the email instead/ }).click();
+  await expect(card.getByText(/Copied/)).toBeVisible();
+  const email = await page.evaluate(() => navigator.clipboard.readText());
+  const link = email.match(/https?:\/\/\S+\/handover#\S+/)?.[0];
+  expect(link, `no handover link in the email:\n${email}`).toBeTruthy();
+  await card.getByRole("button", { name: "Yes, it is sent" }).click();
+  await expect(card.getByText("Email sent")).toBeVisible();
+  return link!;
+}
+
+/** Every message sent to an address, attachments included (VIRASAT_E2E only). */
+export async function inbox(
+  request: APIRequestContext,
+  email: string
+): Promise<Array<{ subject: string; text: string; idempotencyKey: string; attachments?: Array<{ filename: string; contentType: string; contentBase64: string }> }>> {
+  const res = await request.get(`${API_ORIGIN}/api/test/mail?email=${encodeURIComponent(email)}`);
+  return (await res.json()).messages;
+}
+
+/** Moves the server's clock on, then runs the daily job once, as the hourly timer would. */
+export async function daysPass(request: APIRequestContext, days: number): Promise<void> {
+  await request.post(`${API_ORIGIN}/api/test/clock`, { data: { advanceMs: days * 86_400_000 } });
+  const res = await request.post(`${API_ORIGIN}/api/test/job`);
+  expect(res.ok()).toBeTruthy();
+}

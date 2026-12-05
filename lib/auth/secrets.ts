@@ -69,7 +69,10 @@ export function burnSlowHash(secret: string): void {
  * process is correct for the in-memory store, which also forgets everything
  * on restart. With persistence this must come from configuration.
  */
-const SERVER_SECRET = process.env.AUTH_SERVER_SECRET ?? randomHex();
+// One random fallback per process, on globalThis so every bundled copy of
+// this module agrees (see lib/state/mockDatabase.ts).
+const g = globalThis as { __virasatServerSecret?: string };
+const SERVER_SECRET = process.env.AUTH_SERVER_SECRET ?? (g.__virasatServerSecret ??= randomHex());
 
 export function serverHmac(label: string, value: string): string {
   return createHmac("sha256", SERVER_SECRET).update(`${label}:${value}`).digest("hex");

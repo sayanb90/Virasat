@@ -97,7 +97,31 @@ Feature: Signing in, unlocking and recovery
   Scenario: A copied refresh token ends the sign-in everywhere
     Given "meera@example.com" has signed up on a phone with password "Mango-Tree-Rain-42"
     When the app reopens with its refresh token
+    And 2 minutes pass
     And someone else replays the same refresh token
+    Then the answer is refused with status 401
+    And the app's newer refresh token no longer works
+
+  Scenario: A refresh whose answer was lost can be retried by the same phone for a minute
+    Given "meera@example.com" has signed up on a phone with password "Mango-Tree-Rain-42"
+    When the app reopens with its refresh token
+    And the answer never reaches the phone, which tries the same token again
+    Then her session is pending and needs "device"
+    And the token in the lost answer no longer works
+    And the app's newer refresh token still works
+
+  Scenario: A copy replayed within the minute still ends the sign-in once the phone has moved on
+    Given "meera@example.com" has signed up on a phone with password "Mango-Tree-Rain-42"
+    When the app reopens with its refresh token
+    And the app refreshes again with its newer token
+    And someone else replays the same refresh token
+    Then the answer is refused with status 401
+    And the app's newer refresh token no longer works
+
+  Scenario: A copy replayed within the minute from another phone ends the sign-in
+    Given "meera@example.com" has signed up on a phone with password "Mango-Tree-Rain-42"
+    When the app reopens with its refresh token
+    And someone else replays the same refresh token from another phone
     Then the answer is refused with status 401
     And the app's newer refresh token no longer works
 
