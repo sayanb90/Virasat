@@ -76,7 +76,7 @@ Fill in `.env`:
   `openssl rand -hex 32`. **Never change `AUTH_SERVER_SECRET`** afterwards
   (runbook §4.1).
 - Email, Google and push settings: from the accounts in runbook §3. Email
-  is Resend from `no-reply@legacrypt.tensortlabs.com` (runbook §5.1, from
+  is Brevo from `no-reply@legacrypt.tensortlabs.com` (runbook §5.1, from
   SCRUM-230). A production server refuses to start with
   `EMAIL_DRIVER=console`, which sends nothing, unless `ALLOW_CONSOLE_EMAIL=1`
   says it is a throwaway server. Never set that on the real one.
