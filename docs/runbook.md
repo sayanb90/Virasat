@@ -1,6 +1,6 @@
 # Runbook: what is built, and how to take it live
 
-**Last updated:** 4 December 2026, on `feat/SCRUM-37-postgres` (Postgres persistence).
+**Last updated:** 5 December 2026, on `feat/SCRUM-229-vps-deploy` (the API behind the VPS's own nginx).
 
 This file answers two questions:
 
@@ -445,6 +445,7 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
+| 2026-12-05 | SCRUM-229 | The kit also runs behind a server's own nginx (`deploy/nginx/virasat.conf`, `docs/deploy.md` §3b), as on the Hostinger VPS, where nginx already serves `tensortlabs.com`. Caddy only with `COMPOSE_PROFILES=caddy`; the API is published on `127.0.0.1:${API_LOCAL_PORT:-3100}`. The API host is `legacrypt.tensortlabs.com`. |
 | 2026-12-04 | SCRUM-229 | Deploy kit for a VPS: `deploy/` (Docker Compose: API, Postgres, Caddy, backups) and `docs/deploy.md`. The API build is standalone when `STANDALONE=1`. New setting `NEXT_MANUAL_SIG_HANDLE=true` (set in the image) so a stop never loses the last write. `scripts/stack-check.ts` checks a stack end to end; restart and restore drills passed locally. |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |

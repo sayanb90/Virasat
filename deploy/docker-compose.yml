@@ -3,6 +3,13 @@
 # walks through it.
 #
 #   cd deploy && docker compose up -d --build
+#
+# HTTPS comes from one of two places:
+# - Caddy, here (COMPOSE_PROFILES=caddy in deploy/.env), on a server with
+#   nothing else on ports 80 and 443.
+# - The server's own nginx, on a server that already runs websites
+#   (COMPOSE_PROFILES unset). nginx proxies to the API on 127.0.0.1 with
+#   deploy/nginx/virasat.conf; docs/deploy.md §3b.
 
 name: virasat
 
@@ -32,8 +39,12 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://virasat:${POSTGRES_PASSWORD}@db:5432/virasat
-      # Caddy is the one proxy in front of the API.
+      # One proxy in front of the API: Caddy or the server's nginx.
       TRUSTED_PROXY_HOPS: "1"
+    # On this machine only, never the internet: for the server's own nginx.
+    # Caddy reaches the API over the compose network instead.
+    ports:
+      - "127.0.0.1:${API_LOCAL_PORT:-3100}:3000"
     depends_on:
       db:
         condition: service_healthy
@@ -43,6 +54,8 @@ services:
 
   caddy:
     image: caddy:2
+    # Only with COMPOSE_PROFILES=caddy: it needs ports 80 and 443 to itself.
+    profiles: ["caddy"]
     restart: unless-stopped
     ports:
       - "80:80"

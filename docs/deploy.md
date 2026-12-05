@@ -11,7 +11,7 @@ What runs, all from `deploy/docker-compose.yml`:
 | --- | --- |
 | `api` | The `BUILD_TARGET=api` build (`deploy/Dockerfile`). It holds every store in memory, keeps them in Postgres, and runs the check-in job hourly. |
 | `db` | Postgres 16, on a named volume. Not reachable from outside. |
-| `caddy` | HTTPS on 443 (and 80 to redirect), with a Let's Encrypt certificate it renews itself. |
+| `caddy` | HTTPS on 443 (and 80 to redirect), with a Let's Encrypt certificate it renews itself. Only with `COMPOSE_PROFILES=caddy`; a server that already runs nginx uses that instead (§3b). |
 | `backup` | A `pg_dump` at start and every night, kept 14 days in `deploy/backups/`. |
 
 **One API process per database.** Never scale `api` past one: start-up
@@ -49,6 +49,9 @@ four ports there.
 
 ## 2. DNS
 
+For Virasat this is done: `legacrypt.tensortlabs.com` points at the
+Hostinger VPS (201.18.200.86), in Hostinger's DNS for `tensortlabs.com`.
+
 At your domain's DNS provider, add an **A record** for the API's name (for
 example `api.yourdomain.com`) pointing at the server's IPv4 address. Add an
 AAAA record too if the server has IPv6. Wait until
@@ -72,9 +75,15 @@ Fill in `.env`:
 - `POSTGRES_PASSWORD` and `AUTH_SERVER_SECRET`: generate each once with
   `openssl rand -hex 32`. **Never change `AUTH_SERVER_SECRET`** afterwards
   (runbook §4.1).
-- Email, Google and push settings: from the accounts in runbook §3. Until
-  email is set up, `EMAIL_DRIVER=console` logs emails instead of sending
-  them. Never launch to real users that way.
+- Email, Google and push settings: from the accounts in runbook §3. Email
+  is Resend from `no-reply@legacrypt.tensortlabs.com` (runbook §5.1, from
+  SCRUM-230). A production server refuses to start with
+  `EMAIL_DRIVER=console`, which sends nothing, unless `ALLOW_CONSOLE_EMAIL=1`
+  says it is a throwaway server. Never set that on the real one.
+
+- `COMPOSE_PROFILES`: keep `caddy` only if nothing else on the server uses
+  ports 80 and 443. **On the Hostinger VPS, delete that line**: its nginx
+  already serves `tensortlabs.com` there. Then follow §3b before starting.
 
 Then:
 
@@ -89,6 +98,32 @@ Then run the smoke tests in runbook §6.4 against the host.
 
 **Keep a copy of `deploy/.env` off the server**, in a password manager. It
 holds the only copy of `AUTH_SERVER_SECRET` and the database password.
+
+## 3b. Behind the server's own nginx
+
+For a server that already runs websites with nginx, as the Hostinger VPS
+does. Caddy stays off, and the API listens on `127.0.0.1:3100` only
+(`API_LOCAL_PORT`), so nothing but this machine can reach it. nginx is the
+one proxy in front of it, which is what `TRUSTED_PROXY_HOPS=1` means.
+
+```bash
+cd ~/virasat
+sudo cp deploy/nginx/virasat.conf /etc/nginx/sites-available/legacrypt.tensortlabs.com
+sudo ln -s /etc/nginx/sites-available/legacrypt.tensortlabs.com /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d legacrypt.tensortlabs.com --redirect
+```
+
+If `certbot` is missing: `sudo apt install certbot python3-certbot-nginx`.
+It adds the HTTPS block and the redirect to that file, and renews the
+certificate on its own, as it does for the server's other sites.
+
+`deploy/nginx/virasat.conf` raises nginx's request limit to 64 MB, because a
+Beneficiary's family copy is uploaded in one request and nginx refuses
+anything over 1 MB by default. If you change `API_LOCAL_PORT`, change the
+`proxy_pass` port in the file to match.
+
+Then, from §3: `docker compose up -d --build` and the health check.
 
 ## 4. Upgrading
 
@@ -161,7 +196,9 @@ which loads the restored records.
 a scratch server or locally with the same compose file, never on the
 production stack. `scripts/stack-check.ts` plays a real Owner over HTTPS and
 reads the emailed codes from the logs, so the scratch stack runs with
-`EMAIL_DRIVER=console`. From the repository root, with Node and `npm ci`:
+`EMAIL_DRIVER=console` and `ALLOW_CONSOLE_EMAIL=1`, and with
+`COMPOSE_PROFILES=caddy` for the certificate below. From the repository
+root, with Node and `npm ci`:
 
 ```bash
 cd deploy && docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/caddy.crt && cd ..
