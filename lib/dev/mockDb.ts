@@ -8,7 +8,7 @@
  * really decrypt; nothing here is a shortcut the app would not take.
  *
  * Owners are placed at each stage of the check-in ladder, so the emails a
- * stage sends can be seen. Their Trusted Friends and Beneficiaries use
+ * stage sends can be seen. Their Witnesses and Beneficiaries use
  * plus-addresses of one inbox (you+meera@…), so with EMAIL_REDIRECT_TO or a
  * Gmail inbox every email in the flow lands in the same place.
  *
@@ -46,7 +46,7 @@ interface OwnerSeed {
   cycleDays: number;
   notes: NoteSeed[];
   beneficiaries: Array<{ name: string; tag: string; relationship: string }>;
-  friends: Array<{ name: string; tag: string; accepted: boolean }>;
+  witnesses: Array<{ name: string; tag: string; accepted: boolean }>;
 }
 
 /**
@@ -62,7 +62,7 @@ const OWNERS: OwnerSeed[] = [
       { name: "Meera", tag: "meera", relationship: "Spouse" },
       { name: "Arjun", tag: "arjun", relationship: "Son" },
     ],
-    friends: [
+    witnesses: [
       { name: "Priya", tag: "priya", accepted: true },
       { name: "Rahul", tag: "rahul", accepted: false },
     ],
@@ -108,7 +108,7 @@ const OWNERS: OwnerSeed[] = [
     stage: "gentle",
     cycleDays: 365,
     beneficiaries: [{ name: "Ravi", tag: "ravi", relationship: "Son" }],
-    friends: [{ name: "Lakshmi", tag: "lakshmi", accepted: true }],
+    witnesses: [{ name: "Lakshmi", tag: "lakshmi", accepted: true }],
     notes: [{ title: "Pension", subcategoryId: "banks.retirement", body: "Pension account (demo). Life certificate due every November." }],
   },
   {
@@ -117,7 +117,7 @@ const OWNERS: OwnerSeed[] = [
     stage: "urgent",
     cycleDays: 365,
     beneficiaries: [{ name: "Anita", tag: "anita", relationship: "Daughter" }],
-    friends: [{ name: "Suresh", tag: "suresh", accepted: true }],
+    witnesses: [{ name: "Suresh", tag: "suresh", accepted: true }],
     notes: [{ title: "House papers", subcategoryId: "assets.realestate", body: "Sale deed and tax receipts in the cupboard (demo)." }],
   },
   {
@@ -126,7 +126,7 @@ const OWNERS: OwnerSeed[] = [
     stage: "critical",
     cycleDays: 180,
     beneficiaries: [{ name: "Zoya", tag: "zoya", relationship: "Niece" }],
-    friends: [{ name: "Imran", tag: "imran", accepted: true }],
+    witnesses: [{ name: "Imran", tag: "imran", accepted: true }],
     notes: [{ title: "Fixed deposits", subcategoryId: "assets.savings", body: "Three FDs (demo). Receipts in the brown envelope." }],
   },
   {
@@ -135,7 +135,7 @@ const OWNERS: OwnerSeed[] = [
     stage: "released",
     cycleDays: 90,
     beneficiaries: [{ name: "Mary", tag: "mary", relationship: "Wife" }],
-    friends: [],
+    witnesses: [],
     notes: [
       { title: "Car", subcategoryId: "assets.vehicles", body: "RC book and insurance in the glovebox (demo)." },
       { title: "Locker", subcategoryId: "assets.valuables", body: "Bank locker (demo). The second key is with Mary." },
@@ -147,7 +147,7 @@ const OWNERS: OwnerSeed[] = [
     stage: "on-vacation",
     cycleDays: 365,
     beneficiaries: [{ name: "Kiran", tag: "kiran", relationship: "Brother" }],
-    friends: [],
+    witnesses: [],
     notes: [{ title: "Travel documents", subcategoryId: "family.ids", body: "Passport copies in the cloud folder (demo)." }],
   },
 ];
@@ -195,7 +195,7 @@ export interface SeededAccount {
   elapsedDays: number;
   notes: number;
   beneficiaries: string[];
-  trustedFriends: Array<{ email: string; accepted: boolean; inviteToken: string }>;
+  witnesses: Array<{ email: string; accepted: boolean; inviteToken: string }>;
   /** Only for the main account: the printed Recovery Kit code. */
   recoveryCode?: string;
 }
@@ -269,17 +269,17 @@ export async function generateMockDb(options: {
         );
       }
 
-      const friends = seed.friends.map((f, i) => {
+      const witnesses = seed.witnesses.map((f, i) => {
         const inviteToken = `invite-${userId}-${i}-${Math.random().toString(36).slice(2, 10)}`;
-        vault.addTrustedFriend({
-          id: `friend-${userId}-${i}`,
+        vault.addWitness({
+          id: `witness-${userId}-${i}`,
           name: f.name,
           email: plusAddress(options.inbox, f.tag),
           status: "Invited",
           inviteToken,
           createdAt: now.toISOString(),
         });
-        if (f.accepted) vault.acceptTrustedFriend(inviteToken);
+        if (f.accepted) vault.acceptWitness(inviteToken);
         return { email: plusAddress(options.inbox, f.tag), accepted: f.accepted, inviteToken };
       });
 
@@ -318,7 +318,7 @@ export async function generateMockDb(options: {
         elapsedDays,
         notes: seed.notes.length,
         beneficiaries: beneficiaries.map((b) => b.email),
-        trustedFriends: friends,
+        witnesses: witnesses,
         ...(seed.tag ? {} : { recoveryCode }),
       });
     }

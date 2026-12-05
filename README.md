@@ -184,7 +184,7 @@ escalation ladder. A user can pause for 2 weeks, 1 month, 3 months or 6 months.
 - Resuming early is one tap, and a pause that expires settles itself on next read
   (`settleVacationIfExpired`).
 
-### Trusted friends
+### Witnesses
 
 A second, human signal next to the automated one. A user invites people who can
 vouch for them; an invite link is accepted in the invitee's own browser, and only
@@ -214,7 +214,7 @@ feature can be switched off per account.
   (see below) and nothing in the UI calls it.
 - **🏖️ Vacation mode** — pause the cycle for up to 6 months, with paused days
   credited back.
-- **🤝 Trusted friends** — invite, accept in the invitee's own browser, disable.
+- **🤝 Witnesses** — invite, accept in the invitee's own browser, disable.
 - **💾 Backup & restore** — export an encrypted backup file (verified to contain
   no plaintext), delete everything, restore, and confirm it still decrypts.
   Backup history is kept locally and individual entries can be forgotten.
@@ -248,7 +248,7 @@ feature can be switched off per account.
 | `/notes/new?sub=…` | Write a note |
 | `/notes/view?sub=…&id=…` | Read / edit a note (the id is in the query: the app is a static export) |
 | `/beneficiaries` | Loved ones and heirs |
-| `/trusted-friends`, `/trusted-friends/accept?token=…` | Invite and accept |
+| `/witnesses`, `/witnesses/accept?token=…` | Invite and accept |
 | `/heartbeat` | Cycle detail and the escalation simulator |
 | `/backup` | Export, restore, delete everything |
 | `/settings` | Country, interval, vacation mode, security log |
@@ -371,7 +371,7 @@ the obvious next one for Indian deployments (`ap-south-1`).
 
 | Message | Trigger | Carries |
 | :--- | :--- | :--- |
-| Trusted Friend invitation | Inviting someone | The accept link, nothing else |
+| Witness invitation | Inviting someone | The accept link, nothing else |
 | Safety check-in (gentle / urgent / critical) | The escalation ladder | A link to the safety screen and how long is left |
 | Release notice | The cycle ending without a check-in | That notes exist, how many, and where to go — explicitly **not** the key |
 
@@ -578,9 +578,9 @@ limits, a lost phone, changing the password, the move to Argon2id and alerts.
 | :--- | :--- |
 | `auth` | no route answers without a session, a password alone cannot reach the notes, a new phone needs an emailed code, Face ID and PIN unlock, five wrong PINs lock, Google sign-up still asks for a password, both forgotten-password paths, the Owner's stop link, the Recovery Kit reminder |
 | `hardening` | this phone listed and unable to remove itself; changing the password needs the current one, and only the new one signs in afterwards |
-| `onboarding` | the welcome gate, sign-up, and that an invited Trusted Friend or a Beneficiary is never trapped by it |
+| `onboarding` | the welcome gate, sign-up, and that an invited Witness or a Beneficiary is never trapped by it |
 | `notes` | unlock, India vocabulary, write → save → decrypt, edit-in-place without duplicating, delete, recipient chooser |
-| `trusted-friends` | invite → accept in a second browser context → turns green, duplicate refusal, disable |
+| `witnesses` | invite → accept in a second browser context → turns green, duplicate refusal, disable |
 | `backup` | export, **no plaintext in the file**, delete everything, restore, confirm it still decrypts |
 | `safety-and-settings` | plain-language safety screen, interval reaching the engine, the 6-month cap enforced server-side, pause and resume |
 | `handover` | release follows the owner's cycle rather than a hardcoded year |
@@ -697,7 +697,7 @@ Known blind spots, in rough order of what they would catch:
   Face ID button that only submitted it are gone.
 - `POST /api/scheduler` — an unauthenticated remote "release my vault now"
   button — is now gated behind `VIRASAT_E2E`.
-- Trusted-friend invite tokens came from two `Math.random()` draws. They are now
+- Witness invite tokens came from two `Math.random()` draws. They are now
   32 bytes from `node:crypto`.
 - The crypto modules logged the full salt and a 16-hex-character prefix of
   `K_master` to the console on every unlock, in production. All crypto logging
@@ -772,7 +772,7 @@ npm run db:mock -- --inbox you@gmail.com    # six Owners, one at each check-in s
 DATA_FILE=data/mock-db.json npm run dev     # sign in with the printed password
 ```
 
-Beneficiaries and Trusted Friends are plus-addresses of that inbox, so with
+Beneficiaries and Witnesses are plus-addresses of that inbox, so with
 `--send` and a real email driver every email lands in it. Details, and how to
 send through Resend's sandbox: `docs/runbook.md` §8.1.
 
@@ -793,7 +793,7 @@ npm run build:api && npm run start                                  # the API ho
 - **The API host** serves `/api`, answers CORS for the native app's origins
   only (`capacitor://localhost`, `https://localhost`), and 404s the app's
   screens. It also serves the few pages a browser opens from an **email
-  link** — the Trusted Friend invitation and the Owner's recovery veto —
+  link** — the Witness invitation and the Owner's recovery veto —
   because the person opening them has no app, or is on a desktop. Set
   `APP_URL` to the API host so those links point there.
 - Sessions are bearer tokens, not cookies, so the cross-origin split needs no

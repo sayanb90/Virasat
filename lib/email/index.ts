@@ -13,7 +13,7 @@
  *   SENDGRID_API_KEY when EMAIL_DRIVER=sendgrid
  *   EMAIL_REDIRECT_TO  development and demos only: deliver every message to
  *                      this one address instead, with the intended recipient
- *                      in the subject. Lets a whole flow (owners, friends,
+ *                      in the subject. Lets a whole flow (owners, witnesses,
  *                      beneficiaries) land in one inbox, and is what a
  *                      provider's sandbox needs (Resend's onboarding@resend.dev
  *                      sends only to the account's own address).

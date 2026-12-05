@@ -21,7 +21,7 @@ describe("app URLs (lib/routes.ts)", () => {
     assert.equal(categoryHref("banks.nominees"), "/notes/category?sub=banks.nominees");
     assert.equal(newNoteHref("banks.nominees"), "/notes/new?sub=banks.nominees");
     assert.equal(noteHref("banks.nominees", "note-1"), "/notes/view?sub=banks.nominees&id=note-1");
-    assert.equal(inviteAcceptPath("tok_abc"), "/trusted-friends/accept?token=tok_abc");
+    assert.equal(inviteAcceptPath("tok_abc"), "/witnesses/accept?token=tok_abc");
   });
 
   test("values that would break a URL are encoded and come back intact", () => {
@@ -36,7 +36,7 @@ describe("app URLs (lib/routes.ts)", () => {
 
   test("every routing file those paths point at exists as a static page", async () => {
     const { existsSync } = await import("node:fs");
-    for (const route of ["notes/category", "notes/new", "notes/view", "trusted-friends/accept"]) {
+    for (const route of ["notes/category", "notes/new", "notes/view", "witnesses/accept"]) {
       assert.ok(existsSync(path.join(ROOT, "app", route, "page.tsx")), route);
     }
     assert.ok(!existsSync(path.join(ROOT, "app", "notes", "[subcategoryId]")), "no dynamic segment remains");
@@ -81,7 +81,7 @@ describe("where the API is (lib/config.ts)", () => {
   test("links for other people point at the web host, never capacitor://localhost", () => {
     const split = loadConfig({ NEXT_PUBLIC_API_BASE: "https://api.virasat.test" });
     (globalThis as { window?: unknown }).window = { location: { origin: "capacitor://localhost" } };
-    assert.equal(split.publicWebUrl("/trusted-friends/accept?token=t"), "https://api.virasat.test/trusted-friends/accept?token=t");
+    assert.equal(split.publicWebUrl("/witnesses/accept?token=t"), "https://api.virasat.test/witnesses/accept?token=t");
 
     const combined = loadConfig({ NEXT_PUBLIC_API_BASE: undefined });
     (globalThis as { window?: unknown }).window = { location: { origin: "http://localhost:3000" } };

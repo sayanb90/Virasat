@@ -53,20 +53,20 @@ test.describe("Onboarding", () => {
     await expect(page.getByText("Insurance & Cover")).toBeVisible();
   });
 
-  test("an invited Trusted Friend is NOT trapped by the gate", async ({ page, api, browser }) => {
+  test("an invited Witness is NOT trapped by the gate", async ({ page, api, browser }) => {
     // The single most important moment in the product: the person opening an
     // invite is not a Virasat user and must never be asked to sign in.
     await signUp(page);
-    const created = await api.post("/api/trusted-friends", {
+    const created = await api.post("/api/witnesses", {
       data: { name: "Meera", email: "meera@example.com" },
     });
-    const { friend } = await created.json();
+    const { witness } = await created.json();
 
     const theirs = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const theirPage = await theirs.newPage();
-    await theirPage.goto(inviteAcceptPath(friend.inviteToken));
+    await theirPage.goto(inviteAcceptPath(witness.inviteToken));
 
-    await expect(theirPage).toHaveURL(/\/trusted-friends\/accept\?token=/);
+    await expect(theirPage).toHaveURL(/\/witnesses\/accept\?token=/);
     await expect(theirPage.getByRole("heading", { name: /asked to help/i })).toBeVisible();
     await theirs.close();
   });

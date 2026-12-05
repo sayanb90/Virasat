@@ -6,11 +6,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Plus, Trash2, UserPlus } from "lucide-react";
 import { Eyebrow, PageTitle, EmptyState } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
-import type { TrustedFriendRecord } from "@/lib/state/mockDatabase";
+import type { WitnessRecord } from "@/lib/state/mockDatabase";
 import { apiFetch } from "@/lib/auth/client";
 
-export default function TrustedFriendsPage() {
-  const [friends, setFriends] = useState<TrustedFriendRecord[]>([]);
+export default function WitnessesPage() {
+  const [witnesses, setWitnesses] = useState<WitnessRecord[]>([]);
   const [enabled, setEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -26,13 +26,13 @@ export default function TrustedFriendsPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiFetch("/api/trusted-friends");
+        const res = await apiFetch("/api/witnesses");
         const data = await res.json();
         if (cancelled || !data.success) return;
-        setFriends(data.friends);
+        setWitnesses(data.witnesses);
         setEnabled(data.enabled);
       } catch (err) {
-        console.error("Could not load Trusted Friends:", err);
+        console.error("Could not load Witnesses:", err);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -46,7 +46,7 @@ export default function TrustedFriendsPage() {
     e.preventDefault();
     setError("");
     try {
-      const res = await apiFetch("/api/trusted-friends", {
+      const res = await apiFetch("/api/witnesses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, name }),
@@ -65,19 +65,19 @@ export default function TrustedFriendsPage() {
     }
   };
 
-  const remove = async (friend: TrustedFriendRecord) => {
-    if (!window.confirm(`Remove ${friend.name}? They will no longer be able to confirm you are well.`)) {
+  const remove = async (witness: WitnessRecord) => {
+    if (!window.confirm(`Remove ${witness.name}? They will no longer be able to confirm you are well.`)) {
       return;
     }
-    await apiFetch(`/api/trusted-friends?id=${encodeURIComponent(friend.id)}`, { method: "DELETE" });
+    await apiFetch(`/api/witnesses?id=${encodeURIComponent(witness.id)}`, { method: "DELETE" });
     reload();
   };
 
-  const copyLink = async (friend: TrustedFriendRecord) => {
-    const link = publicWebUrl(inviteAcceptPath(friend.inviteToken));
+  const copyLink = async (witness: WitnessRecord) => {
+    const link = publicWebUrl(inviteAcceptPath(witness.inviteToken));
     try {
       await navigator.clipboard.writeText(link);
-      setCopiedId(friend.id);
+      setCopiedId(witness.id);
       window.setTimeout(() => setCopiedId(null), 2000);
     } catch {
       window.prompt("Copy this invitation link and send it to them:", link);
@@ -89,26 +89,26 @@ export default function TrustedFriendsPage() {
     await apiFetch("/api/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ trustedFriendsEnabled: next }),
+      body: JSON.stringify({ witnessesEnabled: next }),
     });
   };
 
-  const accepted = friends.filter((f) => f.status === "Accepted").length;
+  const accepted = witnesses.filter((f) => f.status === "Accepted").length;
 
   return (
     <div className="pb-12">
-      <Eyebrow>Trusted Friends</Eyebrow>
-      <PageTitle>Trusted Friends</PageTitle>
+      <Eyebrow>Witnesses</Eyebrow>
+      <PageTitle>Witnesses</PageTitle>
 
       <p className="mb-6 text-[17px] leading-relaxed text-[var(--text-muted)]">
-        A Trusted Friend is someone who can confirm you are well if you stop answering our
+        A Witness is someone who can confirm you are well if you stop answering our
         check-ins. Invite at least one person — we suggest two. Each person has to accept before
         they count, and their box turns green once they have.
       </p>
 
       {loading ? (
         <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">Loading…</p>
-      ) : friends.length === 0 && !adding ? (
+      ) : witnesses.length === 0 && !adding ? (
         <EmptyState
           title="You have not invited anyone yet"
           body="Nothing happens until someone accepts, so there is no harm in asking two people."
@@ -121,11 +121,11 @@ export default function TrustedFriendsPage() {
         />
       ) : (
         <ul className="space-y-3">
-          {friends.map((friend) => {
-            const isAccepted = friend.status === "Accepted";
+          {witnesses.map((witness) => {
+            const isAccepted = witness.status === "Accepted";
             return (
               <li
-                key={friend.id}
+                key={witness.id}
                 className={`rounded-[16px] border p-4 ${
                   isAccepted
                     ? "border-[#b6ddc8] bg-[var(--success-soft)]"
@@ -135,9 +135,9 @@ export default function TrustedFriendsPage() {
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-[19px] font-bold leading-snug text-[var(--text)]">
-                      {friend.name}
+                      {witness.name}
                     </p>
-                    <p className="truncate text-[16px] text-[var(--text-muted)]">{friend.email}</p>
+                    <p className="truncate text-[16px] text-[var(--text-muted)]">{witness.email}</p>
                     <p
                       className={`mt-1.5 inline-flex items-center gap-1.5 text-[15px] font-semibold ${
                         isAccepted ? "text-[var(--success)]" : "text-[var(--marigold)]"
@@ -150,8 +150,8 @@ export default function TrustedFriendsPage() {
 
                   <button
                     type="button"
-                    onClick={() => remove(friend)}
-                    aria-label={`Remove ${friend.name}`}
+                    onClick={() => remove(witness)}
+                    aria-label={`Remove ${witness.name}`}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-white hover:text-[var(--danger)]"
                   >
                     <Trash2 className="h-5 w-5" aria-hidden="true" />
@@ -161,10 +161,10 @@ export default function TrustedFriendsPage() {
                 {!isAccepted && (
                   <Button
                     variant="secondary"
-                    onClick={() => copyLink(friend)}
+                    onClick={() => copyLink(witness)}
                     className="mt-3 w-full"
                   >
-                    {copiedId === friend.id ? (
+                    {copiedId === witness.id ? (
                       <>
                         <Check className="h-5 w-5" aria-hidden="true" />
                         Link copied — send it to them
@@ -189,11 +189,11 @@ export default function TrustedFriendsPage() {
           className="mt-4 space-y-3 rounded-[16px] border border-[var(--border-strong)] bg-white p-4"
         >
           <div>
-            <label htmlFor="tf-name" className="mb-1.5 block text-[15px] font-semibold text-[var(--action)]">
+            <label htmlFor="wit-name" className="mb-1.5 block text-[15px] font-semibold text-[var(--action)]">
               Their name
             </label>
             <input
-              id="tf-name"
+              id="wit-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="For example, Meera"
@@ -201,11 +201,11 @@ export default function TrustedFriendsPage() {
             />
           </div>
           <div>
-            <label htmlFor="tf-email" className="mb-1.5 block text-[15px] font-semibold text-[var(--action)]">
+            <label htmlFor="wit-email" className="mb-1.5 block text-[15px] font-semibold text-[var(--action)]">
               Their email address
             </label>
             <input
-              id="tf-email"
+              id="wit-email"
               type="email"
               required
               value={email}
@@ -230,7 +230,7 @@ export default function TrustedFriendsPage() {
         </form>
       )}
 
-      {!adding && friends.length > 0 && (
+      {!adding && witnesses.length > 0 && (
         <Button variant="secondary" onClick={() => setAdding(true)} className="mt-4 w-full">
           <Plus className="h-5 w-5" aria-hidden="true" />
           Add more
@@ -240,19 +240,19 @@ export default function TrustedFriendsPage() {
       <div className="mt-10 border-t border-[var(--border)] pt-6">
         <p className="mb-3 text-[17px] leading-relaxed text-[var(--text-muted)]">
           {enabled
-            ? "If you would rather not use Trusted Friends, you can turn the feature off. You can switch it back on at any time — it starts working again once at least one person has accepted."
-            : "Trusted Friends is turned off. Nobody will be asked to confirm your wellbeing."}
+            ? "If you would rather not use Witnesses, you can turn the feature off. You can switch it back on at any time — it starts working again once at least one person has accepted."
+            : "Witnesses are turned off. Nobody will be asked to confirm your wellbeing."}
         </p>
         <Button
           variant={enabled ? "danger" : "secondary"}
           onClick={() => setEnabledOnServer(!enabled)}
           className="w-full"
         >
-          {enabled ? "Turn off Trusted Friends" : "Turn Trusted Friends back on"}
+          {enabled ? "Turn off Witnesses" : "Turn Witnesses back on"}
         </Button>
-        {enabled && accepted === 0 && friends.length > 0 && (
+        {enabled && accepted === 0 && witnesses.length > 0 && (
           <p className="mt-3 text-[16px] text-[var(--marigold)]">
-            Nobody has accepted yet, so Trusted Friends is not protecting you.
+            Nobody has accepted yet, so no Witness is protecting you.
           </p>
         )}
       </div>

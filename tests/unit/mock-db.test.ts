@@ -108,14 +108,14 @@ describe("the mock database", () => {
     assert.equal(bytes.length, 32);
   });
 
-  test("friends are accepted or still invited, as seeded", async () => {
+  test("witnesses are accepted or still invited, as seeded", async () => {
     const { accounts } = await seed();
-    const friends = vaultFor(accounts[0].userId).getTrustedFriends();
-    assert.deepEqual(friends.map((f) => [f.email, f.status]), [
+    const witnesses = vaultFor(accounts[0].userId).getWitnesses();
+    assert.deepEqual(witnesses.map((f) => [f.email, f.status]), [
       ["tester+priya@example.com", "Accepted"],
       ["tester+rahul@example.com", "Invited"],
     ]);
-    assert.equal(accounts[0].trustedFriends[1].inviteToken, friends[1].inviteToken);
+    assert.equal(accounts[0].witnesses[1].inviteToken, witnesses[1].inviteToken);
   });
 
   test("refuses to seed over accounts that already exist", async () => {
@@ -164,7 +164,7 @@ describe("sending what the seeded state calls for", () => {
       const rows = await sendMockEmails(accounts);
       const by = (owner: string) => rows.filter((r) => r.owner === owner);
       assert.deepEqual(by(accounts[0].email).map((r) => [r.to, r.subject]), [
-        ["tester+rahul@example.com", "Sayan has asked you to be a Trusted Friend"],
+        ["tester+rahul@example.com", "Sayan has asked you to be a Witness"],
       ]);
       assert.ok(by(accounts[1].email).length >= 1 && by(accounts[1].email).every((r) => r.to === accounts[1].email));
       assert.ok(by(accounts[4].email).some((r) => r.to === "tester+mary@example.com" && /Joseph left something for you/.test(r.subject)));

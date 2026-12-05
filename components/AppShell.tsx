@@ -13,9 +13,9 @@ import { phoneAlerts } from "@/lib/push/alerts";
 
 /** Routes that render without the app chrome, or outside the sign-in gate. */
 const BARE_PREFIX = "/welcome";
-// An invited Trusted Friend is not a Virasat user, so the welcome flow must
+// An invited Witness is not a Virasat user, so the welcome flow must
 // not stand between them and the invitation they were sent.
-const PUBLIC_PREFIXES = ["/welcome", "/trusted-friends/accept", "/claim"];
+const PUBLIC_PREFIXES = ["/welcome", "/witnesses/accept", "/claim"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (

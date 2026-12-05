@@ -65,19 +65,19 @@ describe("CORS for /api", () => {
 describe("the API-only host", () => {
   test("serves /api and the pages opened from an email, and 404s every app screen", () => {
     process.env.VIRASAT_API_ONLY = "1";
-    for (const path of ["/notes", "/", "/settings", "/welcome", "/notes/view?sub=a&id=b", "/trusted-friends"]) {
+    for (const path of ["/notes", "/", "/settings", "/welcome", "/notes/view?sub=a&id=b", "/witnesses"]) {
       assert.equal(proxy(request(path)).status, 404, path);
     }
-    for (const path of ["/trusted-friends/accept?token=t", "/welcome/recover/cancel?token=t", "/trusted-friends/accept/x"]) {
+    for (const path of ["/witnesses/accept?token=t", "/welcome/recover/cancel?token=t", "/witnesses/accept/x"]) {
       assert.ok(passesThrough(proxy(request(path))), path);
     }
     assert.ok(passesThrough(proxy(request("/api/auth/session"))));
     // A prefix that only looks like an email page is still an app screen.
-    assert.equal(proxy(request("/trusted-friends/acceptance")).status, 404);
+    assert.equal(proxy(request("/witnesses/acceptance")).status, 404);
   });
 
   test("the combined build serves everything", () => {
-    for (const path of ["/notes", "/settings", "/trusted-friends/accept"]) {
+    for (const path of ["/notes", "/settings", "/witnesses/accept"]) {
       assert.ok(passesThrough(proxy(request(path))), path);
     }
   });

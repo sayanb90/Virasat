@@ -60,25 +60,25 @@ export function toHtml(subject: string, paragraphs: string[], cta?: { label: str
 }
 
 /* ---------------------------------------------------------------------- */
-/* Trusted Friend invitation                                              */
+/* Witness invitation                                              */
 /* ---------------------------------------------------------------------- */
 
-export function trustedFriendInvite(
+export function witnessInvite(
   ctx: TemplateContext,
-  args: { friendName: string; friendEmail: string; ownerName: string; inviteToken: string }
+  args: { witnessName: string; witnessEmail: string; ownerName: string; inviteToken: string }
 ): EmailMessage {
   const url = link(ctx, inviteAcceptPath(args.inviteToken));
-  const subject = `${args.ownerName} has asked you to be a Trusted Friend`;
+  const subject = `${args.ownerName} has asked you to be a Witness`;
 
   const paragraphs = [
-    `Hello ${args.friendName},`,
+    `Hello ${args.witnessName},`,
     `${args.ownerName} uses Virasat to keep important details safe for their family, and has named you as someone they trust.`,
     `There is nothing for you to look after and nothing to pay. You are simply someone we may contact if we ever cannot reach ${args.ownerName}.`,
     `To accept, open the link below. It is just for you, so please do not forward it.`,
   ];
 
   return {
-    to: { email: args.friendEmail, name: args.friendName },
+    to: { email: args.witnessEmail, name: args.witnessName },
     subject,
     text: [
       ...paragraphs,
@@ -90,7 +90,7 @@ export function trustedFriendInvite(
       SIGN_OFF,
     ].join("\n"),
     html: toHtml(subject, paragraphs, { label: "Accept", url }),
-    idempotencyKey: `tf-invite:${args.inviteToken}`,
+    idempotencyKey: `wit-invite:${args.inviteToken}`,
   };
 }
 

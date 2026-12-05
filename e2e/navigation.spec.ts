@@ -4,7 +4,7 @@ import { gotoUnlocked, navigateViaMenu, resetServer, signUp, unlockIfNeeded } fr
 const DESTINATIONS = [
   { label: "My notes", url: /\/notes$/, heading: /Insurance & Cover/ },
   { label: "Safety check-in", url: /\/heartbeat$/, heading: /Are you well\?/ },
-  { label: "Trusted Friends", url: /\/trusted-friends$/, heading: /Trusted Friends/ },
+  { label: "Witnesses", url: /\/witnesses$/, heading: /Witnesses/ },
   { label: "Beneficiary", url: /\/beneficiaries$/, heading: /Who receives your notes/ },
   { label: "Backup", url: /\/backup$/, heading: /Backup/ },
   { label: "Inherited notes", url: /\/inherited$/, heading: /Notes left to you/ },
@@ -50,7 +50,7 @@ test.describe("Navigation", () => {
     const routes = [
       "/notes",
       "/heartbeat",
-      "/trusted-friends",
+      "/witnesses",
       "/beneficiaries",
       "/backup",
       "/inherited",

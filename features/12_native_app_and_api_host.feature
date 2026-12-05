@@ -57,13 +57,13 @@ Feature: The app ships inside the phone, and the API lives on its own host
 
     Examples:
       | path                                 |
-      | /trusted-friends/accept?token=tok_1  |
+      | /witnesses/accept?token=tok_1  |
       | /welcome/recover/cancel?token=tok_2  |
 
   Scenario: An invitation link shared from the app opens on the web host, not the phone
     Given the app's API host is "https://api.virasat.example"
     When the app builds the link for invitation "tok_abc"
-    Then the link is "https://api.virasat.example/trusted-friends/accept?token=tok_abc"
+    Then the link is "https://api.virasat.example/witnesses/accept?token=tok_abc"
 
   # ── Screens that survive the native shell ─────────────────────────────
 
