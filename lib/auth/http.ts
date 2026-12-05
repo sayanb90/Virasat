@@ -7,6 +7,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { requestPersist } from "../persistence/signal";
 import { sessionForToken, stageOf, userFor, type Outcome, type Stage } from "./flows";
 import type { SessionRecord, UserRecord } from "./types";
 import { vaultFor, type MockZeroKnowledgeDatabase } from "../state/mockDatabase";
@@ -30,6 +31,7 @@ export const PUBLIC_ROUTES: Record<string, string> = {
   "auth/recovery/kit/complete": "Carries its own recovery token.",
   "auth/recovery/kit/cancel": "The Owner's veto, by emailed link. Can only delay.",
   "trusted-friends/accept": "Opened by someone who is not a Virasat user; carries its own token.",
+  health: "Only whether the API and its database are up; nothing about any account",
   "billing/webhook": "Called by the payment provider; verified by its signature.",
   "test/reset": "Test harness only; 404 unless VIRASAT_E2E=1.",
   "test/codes": "Test harness only; 404 unless VIRASAT_E2E=1.",
@@ -87,6 +89,10 @@ export function isResponse(value: unknown): value is NextResponse {
 
 /** Turns a flow outcome into the route's JSON answer. */
 export function respond<T>(outcome: Outcome<T>): NextResponse {
+  // Whatever the flow changed is written to the database right after this
+  // answer (lib/persistence/signal.ts); routes that answer otherwise are
+  // covered by the once-a-second write.
+  requestPersist();
   if (outcome.ok) return NextResponse.json({ success: true, ...(outcome.data as object) });
   return NextResponse.json(
     { success: false, error: outcome.error, ...(outcome.detail ?? {}) },

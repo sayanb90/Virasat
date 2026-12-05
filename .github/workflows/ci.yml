@@ -15,6 +15,24 @@ jobs:
     # (1.56) refuses to install Chromium. Move this with a Playwright upgrade.
     runs-on: ubuntu-24.04
 
+    # The database the API runs on in production. The unit tests use it
+    # through TEST_DATABASE_URL, and the end-to-end suite runs the API
+    # against it (DATABASE_URL), so every flow is exercised with persistence on.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: virasat
+          POSTGRES_PASSWORD: virasat
+          POSTGRES_DB: virasat_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U virasat"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -44,6 +62,8 @@ jobs:
       # file written in phases 2 and 3 drops below its gate (.c8-new-code.json).
       - name: Execute Unit Tests and Cucumber BDD Suite, with coverage
         run: npm run test:coverage
+        env:
+          TEST_DATABASE_URL: postgres://virasat:virasat@localhost:5432/virasat_test
 
       - name: Upload Coverage Report
         if: always()
@@ -66,8 +86,14 @@ jobs:
       # The shipping topology: the static export on one origin, talking to
       # the API on another, exactly as the native app does. The combined
       # single-server mode (`npm run test:e2e`) is for local development.
-      - name: Execute End-to-End Flow Tests (static app + separate API)
-        run: npm run test:e2e:split
+      # A fresh schema: the unit tests above leave theirs behind.
+      - name: Execute End-to-End Flow Tests (static app + separate API, on Postgres)
+        run: |
+          psql "$DATABASE_URL" -c 'DROP TABLE IF EXISTS records, schema_migrations'
+          npm run test:e2e:split
+        env:
+          DATABASE_URL: postgres://virasat:virasat@localhost:5432/virasat_test
+          AUTH_SERVER_SECRET: ci-only-not-a-secret
 
       - name: Upload Playwright Report
         if: always()
