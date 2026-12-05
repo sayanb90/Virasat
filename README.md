@@ -245,7 +245,7 @@ and one person cannot be both a Witness and a Beneficiary.
   under Settings rather than sitting in the main navigation.
 - **💳 Billing** — provider-agnostic (stub or Razorpay), webhook-driven, with
   signature verification and replay suppression. See [Billing](#-billing).
-- **📧 Email** — provider-agnostic delivery (console, Resend or SendGrid) for
+- **📧 Email** — provider-agnostic delivery (console, Brevo, Resend or SendGrid) for
   the check-in ladder and the release, sent at most once each. Only the code
   email at release carries a secret, and never with the notes. See [Email](#-email).
 - **❓ Help** — plain-language answers, reached from Settings ("Get support")
@@ -369,10 +369,11 @@ email prints to the server log instead of going out.
 
 | Variable | Meaning |
 | :--- | :--- |
-| `EMAIL_DRIVER` | `console` *(default)*, `resend` or `sendgrid`. A production server refuses to start with `console` (`ALLOW_CONSOLE_EMAIL=1` for a throwaway server) |
+| `EMAIL_DRIVER` | `console` *(default)*, `brevo`, `resend` or `sendgrid`. A production server refuses to start with `console` (`ALLOW_CONSOLE_EMAIL=1` for a throwaway server) |
+| `EMAIL_ATTACHMENT_DRIVER` | Optional. Sends the messages that carry files (a Beneficiary's PDF) through another provider, for when the main one limits file size |
 | `EMAIL_FROM` | `"Virasat <no-reply@legacrypt.tensortlabs.com>"` — the domain must be verified with your provider (runbook §5.1) |
 | `APP_URL` | Absolute base for links in emails. Defaults to localhost, which is wrong anywhere but development |
-| `RESEND_API_KEY` / `SENDGRID_API_KEY` | Set only the one matching `EMAIL_DRIVER` |
+| `BREVO_API_KEY` / `RESEND_API_KEY` / `SENDGRID_API_KEY` | Set the one matching each driver in use |
 
 `console` is the default deliberately: a half-configured deployment should
 print to the log, never quietly post a real address to a provider. An
@@ -780,7 +781,7 @@ DATA_FILE=data/mock-db.json npm run dev     # sign in with the printed password
 
 Beneficiaries and Witnesses are plus-addresses of that inbox, so with
 `--send` and a real email driver every email lands in it. Details, and how to
-send through Resend's sandbox: `docs/runbook.md` §8.1.
+send to your own inbox: `docs/runbook.md` §8.1.
 
 ### Production: two builds from one repo
 

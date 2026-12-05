@@ -1,6 +1,6 @@
 # Runbook: what is built, and how to take it live
 
-**Last updated:** 5 December 2026, on `feat/SCRUM-230-resend` (email from `legacrypt.tensortlabs.com`).
+**Last updated:** 5 December 2026, on `feat/SCRUM-230-resend` (email through Brevo from `legacrypt.tensortlabs.com`).
 
 This file answers two questions:
 
@@ -67,7 +67,7 @@ Legend:
 | :--- | :--- | :--- | :--- |
 | Static app build + separate API host | ✅ | `next.config.ts`, `proxy.ts` | |
 | CORS for the apps' origins only | ✅ | `proxy.ts` | |
-| Email (Resend) | 🟡 | `lib/email` | Code done (SCRUM-230): retries, refuses to start unconfigured. Waiting on `legacrypt.tensortlabs.com` verified in Resend (§5.1) and every template checked in a real inbox |
+| Email (Brevo) | 🟡 | `lib/email` | Code done (SCRUM-230): retries, refuses to start unconfigured. Waiting on a Brevo account with `legacrypt.tensortlabs.com` authenticated (§5.1) and every template checked in a real inbox |
 | **Persistence** | 🟡 | `lib/persistence/postgres.ts`, `lib/persistence/rows.ts`, `instrumentation.ts` | Postgres with `DATABASE_URL`: one row per record, written after every API answer. Tested against a real database in CI; not yet run on the production host (SCRUM-229) |
 | Mock data | ✅ | `lib/dev/mockDb.ts`, `scripts/mock-db.ts` | `npm run db:mock` (§8.1) |
 | Tests and CI | ✅ | `tests/unit`, `features`, `e2e`, `.github/workflows` | |
@@ -140,7 +140,7 @@ Get these early: several involve review queues.
 | **Google Cloud** | OAuth consent screen; OAuth client ids: **iOS** (bundle id), **Android** (package + the signing key's SHA-1), **Web** (the "server" id Android's sheet is given) | Google sign-in | `GOOGLE_CLIENT_IDS`, `NEXT_PUBLIC_GOOGLE_*`, `GOOGLE_IOS_URL_SCHEME` |
 | **Meta for Developers** | An app with Facebook Login; **app review for the `email` permission**; the client token | Facebook sign-in | `FACEBOOK_*`, `NEXT_PUBLIC_FACEBOOK_*` |
 | **Firebase** | A project with the Android app registered; `google-services.json`; a service account with the FCM role | Android push | `android/app/google-services.json` (not committed), `FCM_SERVICE_ACCOUNT_JSON` |
-| **Email provider**: Resend | An API key; `legacrypt.tensortlabs.com` verified with the records in §5.1 | Codes, recovery notices, the check-in ladder, the release | `EMAIL_DRIVER`, `EMAIL_FROM`, `RESEND_API_KEY` |
+| **Email provider**: Brevo (free: 300 emails a day) | An account and an API key (`xkeysib-…`); `legacrypt.tensortlabs.com` authenticated with the records in §5.1. Optional: a Resend account (free: 100 a day) only for messages with big files, see `EMAIL_ATTACHMENT_DRIVER` | Codes, recovery notices, the check-in ladder, the release | `EMAIL_DRIVER`, `EMAIL_FROM`, `BREVO_API_KEY` |
 | **Razorpay** | Account (KYC); API keys in test and live mode; a webhook to `https://<api host>/api/billing/webhook` | Payments | `BILLING_DRIVER`, `RAZORPAY_*` |
 | **Google Play Console** | Developer account; app listing; the **data-safety form** | Android release | |
 | **App Store Connect** | App record; the **privacy labels** (we collect name and email only) | iOS release | |
@@ -166,9 +166,10 @@ release. Everything else is read by the API host at runtime.
 | `DATABASE_URL` | `postgres://…` | Required. One API process per database. Without it a production server refuses to start (`ALLOW_MEMORY_ONLY=1` overrides, for a throwaway demo only). |
 | `APP_URL` | `https://legacrypt.tensortlabs.com` | Links in emails. The API host is the only web server. A production server refuses to start unless it is an `https://` address. |
 | `AUTH_SERVER_SECRET` | a long random value, fixed forever | Keys the fake salts for unknown emails. Changing it later reveals which emails had accounts. Set with persistence. |
-| `EMAIL_DRIVER` | `resend` | `console` (default) prints and sends nothing, so a production server refuses to start with it, or without the matching key (`ALLOW_CONSOLE_EMAIL=1` overrides, for a throwaway server such as the restore drill only). |
+| `EMAIL_DRIVER` | `brevo` | `console` (default) prints and sends nothing, so a production server refuses to start with it, or without the matching key (`ALLOW_CONSOLE_EMAIL=1` overrides, for a throwaway server such as the restore drill only). `resend` and `sendgrid` also work. |
+| `EMAIL_ATTACHMENT_DRIVER` | unset, or `resend` | Sends the messages that carry files (a Beneficiary's PDF at release) through another provider. Set it if Brevo refuses large files (§5.1). Must be ready too, or the server will not start. |
 | `EMAIL_FROM` | `Virasat <no-reply@legacrypt.tensortlabs.com>` | Must be on the verified domain. Required in production. |
-| `RESEND_API_KEY` / `SENDGRID_API_KEY` | secret | The one matching the driver. Kept only in the server's `deploy/.env`. |
+| `BREVO_API_KEY` / `RESEND_API_KEY` / `SENDGRID_API_KEY` | secret | The one matching each driver in use. Kept only in the server's `deploy/.env`. |
 | `AUTH_PROVIDERS_DRIVER` | `native` | Checks real Apple / Google / Facebook tokens. |
 | `APPLE_CLIENT_IDS` | `com.virasat.app` | Comma-separated if a Services ID is added later. |
 | `GOOGLE_CLIENT_IDS` | `<ios id>,<web id>` | Android's tokens carry the web id. |
@@ -194,8 +195,7 @@ release. Everything else is read by the API host at runtime.
 - `EMAIL_REDIRECT_TO` delivers every email to this one address instead, with
   the intended recipient in the subject and the first line. The outbox still
   records who it was meant for. For a provider sandbox that sends only to
-  its own account (Resend's `onboarding@resend.dev`), or a staging server
-  with real-looking addresses.
+  its own account, or a staging server with real-looking addresses.
 - `SEED_INBOX`, `SEED_PASSWORD`: defaults for `npm run db:mock` (§8.1).
 
 ### 4.2 The app bundle, build time (`npm run build:native`)
@@ -250,34 +250,68 @@ the phone.
 
 ### 5.1 The sending domain
 
-Email goes out through Resend from `no-reply@legacrypt.tensortlabs.com`.
-Add the domain in Resend (Domains, then Add domain,
-`legacrypt.tensortlabs.com`), then copy the records it shows into the DNS
-for `tensortlabs.com` (Hostinger, DNS zone). Hostinger wants the name
-relative to `tensortlabs.com`, as below. The values come from Resend's
-screen; the DMARC one is ours.
+Email goes out through Brevo from `no-reply@legacrypt.tensortlabs.com`.
+
+1. In Brevo, open Senders, Domains & Dedicated IPs, then Domains, and add
+   `legacrypt.tensortlabs.com`.
+2. Brevo shows the DNS records to add. Add them in Hostinger, in the DNS
+   zone of `tensortlabs.com`. Hostinger wants each name relative to
+   `tensortlabs.com`, as in the table. **The values come from Brevo's
+   screen**; Brevo's wizard changes, so where it shows something different
+   from the table, follow the wizard.
+3. Press Authenticate in Brevo; it usually takes minutes.
+4. Make an API key (SMTP & API, then API Keys) and put it only in the
+   server's `deploy/.env` as `BREVO_API_KEY`.
 
 | Type | Name | Value | What it does |
 | :--- | :--- | :--- | :--- |
-| TXT | `resend._domainkey.legacrypt` | from Resend (`p=…`) | DKIM: signs each message |
-| MX | `send.legacrypt` | from Resend, priority 10 | Bounces and complaints come back to Resend |
-| TXT | `send.legacrypt` | from Resend (`v=spf1 include:…`) | SPF: allows Resend to send for the domain |
-| TXT | `_dmarc.legacrypt` | `v=DMARC1; p=none;` | DMARC. Raise to `p=quarantine` after a week of clean sends |
+| TXT | `legacrypt` | `brevo-code:…` from Brevo | Shows the domain is yours |
+| TXT or two CNAME | `mail._domainkey.legacrypt`, or `brevo1._domainkey.legacrypt` and `brevo2._domainkey.legacrypt` | from Brevo | DKIM: signs each message |
+| TXT | `_dmarc.legacrypt` | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` | DMARC. Raise to `p=quarantine` after a week of clean sends |
 
-Then press Verify in Resend; it usually takes minutes. Anyone can check that
-the records are published:
+Anyone can check that the records are published:
 
 ```bash
-for n in resend._domainkey.legacrypt send.legacrypt _dmarc.legacrypt; do
-  dig +short TXT $n.tensortlabs.com; done
-dig +short MX send.legacrypt.tensortlabs.com
+dig +short TXT legacrypt.tensortlabs.com
+dig +short TXT mail._domainkey.legacrypt.tensortlabs.com
+dig +short CNAME brevo1._domainkey.legacrypt.tensortlabs.com
+dig +short TXT _dmarc.legacrypt.tensortlabs.com
 ```
+
+**Turn off link and open tracking for transactional email**, in Brevo's
+transactional settings. Tracking rewrites each link to go through Brevo
+first. Some of our links carry a secret after the `#` (the stop link in a
+release warning, the recovery cancel link); a rewritten link would send that
+through a third party, or lose it.
+
+**Checks that need a real account** (SCRUM-230, with the template checks).
+Nothing here can be tested without one:
+- A new Brevo account is checked by Brevo before it may send (the API
+  answers `account_under_validation` until then). Allow a day.
+- `no-reply@legacrypt.tensortlabs.com` must be accepted as a sender once the
+  domain is authenticated. If Brevo asks for it to be validated by email,
+  add a mailbox for it or send from an address that has one.
+- Every link in a received email is on `legacrypt.tensortlabs.com`, not a
+  Brevo address.
+- A resend of the same message is not delivered twice (the `IdempotencyKey`
+  header; the driver counts Brevo's `duplicate_request` as sent).
+- **A family PDF over 4 MB.** Brevo's help centre says an attachment should
+  stay under 4 MB and a message under 20 MB; its API reference gives no
+  limit. A note can carry a file of any size, and one large file makes one
+  large PDF. If Brevo refuses it, the message stays open in the outbox and
+  the family never gets that copy. In that case set
+  `EMAIL_ATTACHMENT_DRIVER=resend` (with a Resend account and
+  `RESEND_API_KEY`): only the messages with files then go that way.
+
+The free plan allows 300 emails a day. That is a limit on the day: the
+reminders and the release wait for tomorrow once it is spent, and sign-up
+codes fail until then. Move to a paid plan before it is reached.
 
 A send that fails is tried again twice, a second and then four seconds
 apart (lib/email/retry.ts). Past that it stays open in the outbox: the
 hourly job sends a due reminder or a release again, and a person waiting
 for a code can ask for another. Every failure is logged as
-`[email] <kind> not sent via resend: <reason>`, with the kind of email and
+`[email] <kind> not sent via brevo: <reason>`, with the kind of email and
 never the address.
 
 **To roll back:** redeploy the previous build. The apps keep working against
@@ -434,12 +468,12 @@ Options: `--out <file>`, `--password <p>`, `--force` (replace the file).
 
 `--send` also sends what each Owner's stage calls for (reminders, release
 notices, invitations), once each, through the configured driver. To see them
-arrive with Resend's sandbox, which sends only to the Resend account's own
-address:
+arrive in your own inbox, with every message redirected there so the mock
+people's addresses get nothing:
 
 ```bash
-EMAIL_DRIVER=resend RESEND_API_KEY=<from the environment> \
-EMAIL_FROM="Virasat <onboarding@resend.dev>" EMAIL_REDIRECT_TO=you@gmail.com \
+EMAIL_DRIVER=brevo BREVO_API_KEY=<from the environment> \
+EMAIL_FROM="Virasat <no-reply@legacrypt.tensortlabs.com>" EMAIL_REDIRECT_TO=you@gmail.com \
 npm run db:mock -- --inbox you@gmail.com --force --send
 ```
 
@@ -474,7 +508,7 @@ deployed.
 | 2026-12-04 | SCRUM-39 | Note titles are encrypted on the device; `POST /api/vault` refuses a plaintext title. Existing titles are re-encrypted on each Owner's next unlock. Backup files are version 2 (version 1 files still restore). |
 | 2026-12-05 | SCRUM-81 | "Trusted Friend" is now "Witness" in the UI, routes (`/witnesses`, `/api/witnesses`), types, emails and tests. Data saved under the old names still loads. |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
-| 2026-12-05 | SCRUM-230 | Email from `no-reply@legacrypt.tensortlabs.com` through Resend. A production server refuses to start without a working email driver, `EMAIL_FROM` and an `https://` `APP_URL` (new: `ALLOW_CONSOLE_EMAIL`, throwaway servers only). Failed sends are retried with backoff and logged by kind. DNS records in §5.1. |
+| 2026-12-05 | SCRUM-230 | Email from `no-reply@legacrypt.tensortlabs.com` through Brevo (the free plan sends 300 a day); Resend and SendGrid still work. A production server refuses to start without a working email driver, `EMAIL_FROM` and an `https://` `APP_URL` (new: `ALLOW_CONSOLE_EMAIL`, throwaway servers only). New: `BREVO_API_KEY`, and `EMAIL_ATTACHMENT_DRIVER` to send messages with files through another provider. Failed sends are retried with backoff and logged by kind. DNS records and the checks that need a real account in §5.1. |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |
 | 2026-10-25 | `4dbd6a1` | Data file persistence and mock data. New settings: `DATA_FILE`, `EMAIL_REDIRECT_TO` (development and staging only); new: `npm run db:mock`. |
