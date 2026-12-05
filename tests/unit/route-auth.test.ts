@@ -95,6 +95,7 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/test/clock": { POST: "test" },
   "/api/test/codes": { GET: "test" },
   "/api/test/mail": { GET: "test" },
+  "/api/test/job": { POST: "test" },
   "/api/test/reset": { GET: "test", POST: "test" },
 };
 

@@ -82,7 +82,6 @@ test.describe("Notes", () => {
         name: "Eleanor Vance",
         relationship: "Spouse",
         email: "eleanor@example.com",
-        publicKeyPem: "-----BEGIN PUBLIC KEY-----\nDEMO\n-----END PUBLIC KEY-----",
       },
     });
     await api.post("/api/beneficiaries", {
@@ -90,7 +89,6 @@ test.describe("Notes", () => {
         name: "Arjun Bhattacharjee",
         relationship: "Son",
         email: "arjun@example.com",
-        publicKeyPem: "-----BEGIN PUBLIC KEY-----\nDEMO\n-----END PUBLIC KEY-----",
       },
     });
 

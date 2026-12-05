@@ -1,6 +1,5 @@
-import { inviteAcceptPath } from "../lib/routes";
 import { test, expect } from "./support/fixtures";
-import { gotoUnlocked, resetServer, signUp, unlockIfNeeded } from "./support/app";
+import { gotoUnlocked, inbox, resetServer, sendHolderEmail, signUp, unlockIfNeeded } from "./support/app";
 
 test.describe("Witnesses", () => {
   test.beforeEach(async ({ page, request }) => {
@@ -8,67 +7,65 @@ test.describe("Witnesses", () => {
     await signUp(page);
   });
 
-  test("an invitation can be sent, accepted by the witness, and shows as accepted", async ({
+  test("a Witness is named, sent their email from the Owner's own mail, and can check their link works", async ({
     page,
     browser,
-    api,
+    request,
   }) => {
     await gotoUnlocked(page, "/witnesses");
-    await expect(page.getByText("You have not invited anyone yet")).toBeVisible();
+    await expect(page.getByText("You have not named a Witness yet")).toBeVisible();
 
-    await page.getByRole("button", { name: /Invite someone/i }).click();
+    await page.getByRole("button", { name: /Name a Witness/i }).click();
     await page.getByLabel("Their name").fill("Meera");
     await page.getByLabel("Their email address").fill("meera@example.com");
-    await page.getByRole("button", { name: "Create invitation" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText("Email not sent yet")).toBeVisible();
+    await expect(page.getByText(/still waiting for their email from you/)).toBeVisible();
 
-    await expect(page.getByText("Waiting for them to accept")).toBeVisible();
-    await expect(page.getByText(/Nobody has accepted yet/)).toBeVisible();
+    const link = await sendHolderEmail(page, "Meera");
+    // Virasat itself never emailed her: the email holds her piece of the code.
+    expect(await inbox(request, "meera@example.com")).toEqual([]);
+    await expect(page.getByText(/still waiting for their email from you/)).toBeHidden();
 
-    // The witness opens their link in a browser of their own — they are not a
-    // Virasat user and share none of this session's state.
-    const { witnesses } = await (await api.get("/api/witnesses")).json();
-    const witnessContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const witnessPage = await witnessContext.newPage();
-    await witnessPage.goto(inviteAcceptPath(witnesses[0].inviteToken));
-    await witnessPage.getByRole("button", { name: /Yes, I will help/i }).click();
-    await expect(witnessPage.getByRole("heading", { name: "Thank you" })).toBeVisible();
-    await witnessContext.close();
+    // She opens it in a browser of her own, with no account.
+    const hers = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const herPage = await hers.newPage();
+    await herPage.goto(link);
+    await expect(herPage.getByRole("heading", { name: "Hello Meera" })).toBeVisible();
+    await herPage.getByRole("button", { name: "Check it works" }).click();
+    await expect(herPage.getByRole("heading", { name: "Your link works" })).toBeVisible();
+    await hers.close();
 
     await page.reload();
     await unlockIfNeeded(page);
-    await expect(page.getByText("Accepted", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Nobody has accepted yet/)).toBeHidden();
+    await expect(page.getByText("They checked their link works")).toBeVisible();
   });
 
-  test("the same person cannot be invited twice", async ({ page }) => {
+  test("the same person cannot be named twice, and there are at most two Witnesses", async ({ page }) => {
     await gotoUnlocked(page, "/witnesses");
-    await page.getByRole("button", { name: /Invite someone/i }).click();
+    await page.getByRole("button", { name: /Name a Witness/i }).click();
+    await page.getByLabel("Their name").fill("Meera");
     await page.getByLabel("Their email address").fill("meera@example.com");
-    await page.getByRole("button", { name: "Create invitation" }).click();
-    await expect(page.getByText("Waiting for them to accept")).toBeVisible();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText("Email not sent yet")).toBeVisible();
 
-    await page.getByRole("button", { name: /Add more/i }).click();
+    await page.getByRole("button", { name: /Add another/i }).click();
+    await page.getByLabel("Their name").fill("Meera again");
     await page.getByLabel("Their email address").fill("meera@example.com");
-    await page.getByRole("button", { name: "Create invitation" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText(/already named that person/i)).toBeVisible();
 
-    await expect(page.getByText(/already invited that person/i)).toBeVisible();
+    await page.getByLabel("Their name").fill("Rahul");
+    await page.getByLabel("Their email address").fill("rahul@example.com");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByTestId("holder")).toHaveCount(2);
+    await expect(page.getByText(/You have named 2 Witnesses, the most you can/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Add another/i })).toBeHidden();
   });
 
-  test("an invalid invite link is refused rather than silently accepted", async ({ page }) => {
-    await page.goto(inviteAcceptPath("not-a-real-token"));
-    await page.getByRole("button", { name: /Yes, I will help/i }).click();
-
-    await expect(page.getByText(/not valid, or it has been withdrawn/i)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Thank you" })).toBeHidden();
-  });
-
-  test("the whole feature can be turned off and back on", async ({ page }) => {
-    await gotoUnlocked(page, "/witnesses");
-
-    await page.getByRole("button", { name: /Turn off Witnesses/i }).click();
-    await expect(page.getByText(/Witnesses are turned off/)).toBeVisible();
-
-    await page.getByRole("button", { name: /Turn Witnesses back on/i }).click();
-    await expect(page.getByText(/If you would rather not use Witnesses/)).toBeVisible();
+  test("a link that has lost its piece is refused, and says why", async ({ page }) => {
+    await page.goto("/handover#l=abc");
+    await expect(page.getByRole("heading", { name: "This link does not open" })).toBeVisible();
+    await expect(page.getByText(/Part of the link is missing/)).toBeVisible();
   });
 });

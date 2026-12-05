@@ -40,6 +40,7 @@ const COPY = {
     endpoint: "/api/witnesses",
     listKey: "witnesses",
     noun: "Witness",
+    plural: "Witnesses",
     emptyTitle: "You have not named a Witness yet",
     emptyBody:
       "Your notes can only reach your family once a Witness and a Beneficiary have both confirmed. Choose someone outside the family who would hear the news: a close friend, your doctor, your lawyer.",
@@ -51,6 +52,7 @@ const COPY = {
     endpoint: "/api/beneficiaries",
     listKey: "beneficiaries",
     noun: "Beneficiary",
+    plural: "Beneficiaries",
     emptyTitle: "You have not chosen anyone yet",
     emptyBody: "Until you name someone, your notes have nowhere to go. You can change your mind at any time.",
     addLabel: "Choose a Beneficiary",
@@ -103,7 +105,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
           if (!cancelled && again.success) setPeople(again[copy.listKey] as Holder[]);
         }
       } catch (err) {
-        console.error(`Could not load ${copy.noun}s:`, err);
+        console.error(`Could not load ${copy.plural}:`, err);
         if (!cancelled) setError("We could not load this list. Please check your connection and try again.");
       } finally {
         if (!cancelled) setLoading(false);
@@ -333,7 +335,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
       )}
       {full && (
         <p className="mt-4 text-[16px] text-[var(--text-muted)]">
-          You have named {max} {copy.noun}s, the most you can.
+          You have named {max} {copy.plural}, the most you can.
         </p>
       )}
     </div>
