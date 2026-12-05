@@ -1,4 +1,5 @@
 import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "../types";
+import { postWithRetry, rateLimitedOnly, realTransport, type Transport } from "../retry";
 
 const ENDPOINT = "https://api.sendgrid.com/v3/mail/send";
 
@@ -11,9 +12,11 @@ const ENDPOINT = "https://api.sendgrid.com/v3/mail/send";
  *
  * Note: SendGrid returns 202 with an empty body on success, and carries no
  * idempotency header — duplicate suppression is the app's job, which is what
- * `dispatch.ts` does regardless of driver.
+ * `dispatch.ts` does regardless of driver. For the same reason it is tried
+ * again only after a 429, which means nothing was sent: a 5xx or a dropped
+ * connection may have sent it, and a second try could deliver it twice.
  */
-export function createSendGridDriver(apiKey: string | undefined): EmailDriver {
+export function createSendGridDriver(apiKey: string | undefined, transport: Transport = realTransport): EmailDriver {
   return {
     name: "sendgrid",
     ready: Boolean(apiKey),
@@ -23,7 +26,7 @@ export function createSendGridDriver(apiKey: string | undefined): EmailDriver {
       if (!apiKey) return { ok: false, error: "SENDGRID_API_KEY is not set." };
 
       try {
-        const res = await fetch(ENDPOINT, {
+        const res = await postWithRetry(transport, ENDPOINT, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${apiKey}`,
@@ -53,7 +56,7 @@ export function createSendGridDriver(apiKey: string | undefined): EmailDriver {
                 }
               : {}),
           }),
-        });
+        }, { retryOn: rateLimitedOnly, retryNetworkErrors: false });
 
         if (!res.ok) {
           const detail = await res.text().catch(() => "");

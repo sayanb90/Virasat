@@ -37,23 +37,23 @@ export function parseFrom(raw: string | undefined): EmailAddress {
   return { email: raw.trim() };
 }
 
-export function resolveDriver(): EmailDriver {
-  switch ((process.env.EMAIL_DRIVER ?? "console").toLowerCase()) {
+export function resolveDriver(env: NodeJS.ProcessEnv = process.env): EmailDriver {
+  switch ((env.EMAIL_DRIVER ?? "console").toLowerCase()) {
     case "resend":
-      return createResendDriver(process.env.RESEND_API_KEY);
+      return createResendDriver(env.RESEND_API_KEY);
     case "sendgrid":
-      return createSendGridDriver(process.env.SENDGRID_API_KEY);
+      return createSendGridDriver(env.SENDGRID_API_KEY);
     case "console":
       return createConsoleDriver();
     default:
       // An unrecognised driver name is a configuration mistake, and silently
       // falling back to console would hide it. Report it instead.
       return {
-        name: `unknown:${process.env.EMAIL_DRIVER}`,
+        name: `unknown:${env.EMAIL_DRIVER}`,
         ready: false,
-        notReadyReason: `EMAIL_DRIVER="${process.env.EMAIL_DRIVER}" is not a driver. Use console, resend or sendgrid.`,
+        notReadyReason: `EMAIL_DRIVER="${env.EMAIL_DRIVER}" is not a driver. Use console, resend or sendgrid.`,
         async send() {
-          return { ok: false, error: `EMAIL_DRIVER="${process.env.EMAIL_DRIVER}" is not a driver.` };
+          return { ok: false, error: `EMAIL_DRIVER="${env.EMAIL_DRIVER}" is not a driver.` };
         },
       };
   }
@@ -81,6 +81,31 @@ export function mailerStatus(): MailerStatus {
     from: from.name ? `${from.name} <${from.email}>` : from.email,
     appUrl: templateContext().appUrl,
   };
+}
+
+/**
+ * Why this server must not start in production as configured, or null.
+ *
+ * Codes, reminders and the release itself all travel by email, so a server
+ * that cannot send them is broken, however healthy it looks: sign-up would
+ * wait for a code that never comes. Only the test harness (VIRASAT_E2E=1),
+ * which reads the outbox instead, and a throwaway server that says so
+ * (ALLOW_CONSOLE_EMAIL=1, for the restore drill in docs/deploy.md) run
+ * without a provider.
+ */
+export function productionMailProblem(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.NODE_ENV !== "production" || env.VIRASAT_E2E === "1" || env.ALLOW_CONSOLE_EMAIL === "1") return null;
+  const driver = (env.EMAIL_DRIVER ?? "console").toLowerCase();
+  if (driver === "console") {
+    return "EMAIL_DRIVER is console, which sends nothing. Set EMAIL_DRIVER=resend and RESEND_API_KEY (docs/runbook.md §5), or ALLOW_CONSOLE_EMAIL=1 for a throwaway server.";
+  }
+  const ready = resolveDriver(env);
+  if (!ready.ready) return ready.notReadyReason ?? `Email driver "${ready.name}" is not configured.`;
+  if (!env.EMAIL_FROM) return "EMAIL_FROM is not set. It must be an address on the domain verified with the provider.";
+  if (!env.APP_URL || !/^https:\/\//.test(env.APP_URL)) {
+    return "APP_URL must be the server's https:// address: every link in an email opens there.";
+  }
+  return null;
 }
 
 /** The message as delivered under EMAIL_REDIRECT_TO; unchanged when it is unset. */
@@ -151,6 +176,13 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult & { s
     result = await driver.send(redirected(message), from);
   } catch (err) {
     result = { ok: false, error: err instanceof Error ? err.message : "Email driver threw." };
+  }
+
+  if (!result.ok) {
+    // The kind of email, never the address: logs are read by more people
+    // than the database is.
+    const kind = message.idempotencyKey.split(":")[0];
+    console.warn(`[email] ${kind} not sent via ${driver.name}: ${result.error ?? "no reason given"}. Left open in the outbox to try again.`);
   }
 
   record({
