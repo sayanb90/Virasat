@@ -108,11 +108,15 @@ Given("the app's API host is {string}", function (base: string) {
 When("the app builds the handover link {string} with piece {string}", function (linkId: string, piece: string) {
   const config = loadWith<typeof import("../../lib/config")>("lib/config.ts", { NEXT_PUBLIC_API_BASE: apiBase });
   // Inside the app, the page's own origin is meaningless to anyone else.
-  (globalThis as { window?: unknown }).window = { location: { origin: "capacitor://localhost" } };
+  const g = globalThis as { window?: unknown };
+  const before = g.window;
+  g.window = { location: { origin: "capacitor://localhost" } };
   try {
     link = config.publicWebUrl(handoverPath(linkId, piece));
   } finally {
-    delete (globalThis as { window?: unknown }).window;
+    // Put back whatever was there: other steps rely on the crypto shim.
+    if (before === undefined) delete g.window;
+    else g.window = before;
   }
 });
 
