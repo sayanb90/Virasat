@@ -323,11 +323,15 @@ export async function generateMockDb(options: {
       }
 
       // Each Beneficiary's family copy, built as the phone builds it.
-      for (const b of beneficiaries) {
-        const theirs = seed.notes
-          .map((n, i) => ({ n, item: vault.getVaultItems().find((v) => v.id === noteIds[i])! }))
-          .filter(({ n }) => n.for === undefined || beneficiaries[n.for].id === b.id);
-        if (theirs.length === 0) continue;
+      const copies = beneficiaries
+        .map((b) => ({
+          b,
+          theirs: seed.notes
+            .map((n, i) => ({ n, item: vault.getVaultItems().find((v) => v.id === noteIds[i])! }))
+            .filter(({ n }) => n.for === undefined || beneficiaries[n.for].id === b.id),
+        }))
+        .filter(({ theirs }) => theirs.length > 0);
+      for (const { b, theirs } of copies) {
         const parts = await buildFamilyPdfs({
           ownerName: seed.name,
           beneficiaryName: b.name,
@@ -344,7 +348,7 @@ export async function generateMockDb(options: {
           handoverVersion: handover.version,
           parts: parts.map((p) => Buffer.from(p).toString("base64")),
           noteIds: theirs.map(({ item }) => item.id),
-          notesUpdatedAt: theirs.reduce((max, { item }) => (item.updatedAt > max ? item.updatedAt : max), ""),
+          notesUpdatedAt: theirs.map(({ item }) => item.updatedAt).sort().at(-1)!,
           uploadedAt: now.toISOString(),
         });
       }

@@ -1,6 +1,6 @@
 # Runbook: what is built, and how to take it live
 
-**Last updated:** 4 December 2026, on `feat/SCRUM-37-postgres` (Postgres persistence).
+**Last updated:** 5 December 2026, on `fix/SCRUM-38-handover-delivery` (release to Beneficiaries).
 
 This file answers two questions:
 
@@ -39,9 +39,9 @@ Legend:
 | :--- | :--- | :--- | :--- |
 | Encrypted notes, attachments, categories (India + international) | ✅ | `lib/vault`, `lib/crypto`, `lib/taxonomy` | |
 | Backup export and restore | ✅ | `lib/vault/backup.ts` | |
-| Witnesses (invite, accept, disable) | ✅ | `app/witnesses` | Renamed from Trusted Friends (SCRUM-81). Their release role, confirming a death, comes with the handover (SCRUM-38) |
+| Witnesses (one or two, sent their email from the Owner's own mail) | ✅ | `app/witnesses`, `components/HolderList.tsx` | |
 | Check-in ladder and escalation emails | 🟡 | `lib/state/heartbeatMachine.ts`, `lib/email/dispatch.ts`, `lib/jobs/daily.ts` | On the real clock, with the hourly check-in job (§2, blocker 2). Not yet run against a real inbox (SCRUM-230) |
-| Release to Beneficiaries (handover by email) | ❌ | | Phase 3b. Nothing delivers notes to anyone yet |
+| Release to Beneficiaries (handover by email) | 🟡 | `lib/handover`, `app/handover`, `app/api/handover` | A Witness and a Beneficiary confirm, 21 days with warnings, then a locked PDF and a separate code email (SCRUM-38/40/83). Not yet run against a real inbox (SCRUM-230), nor the mail-app hand-off on a phone (the device checklist) |
 | Entitlement (what a lapsed subscription does) | ❌ | `release-and-entitlement.md` | Billing events are not yet applied to accounts |
 | Billing (Razorpay) | 🟡 | `lib/billing` | Test-mode and live keys; a webhook registered with Razorpay |
 
@@ -111,7 +111,7 @@ all are done, run Virasat only with test data.
      (`ladder:notif-p1-1`), so one Owner's reminder marked the same step
      as sent for every other Owner, and for every later cycle. They are now
      keyed on the Owner's check-in cycle.
-3. **Release delivery** (phase 3b). Today nothing reaches a Beneficiary.
+3. ~~**Release delivery** (phase 3b).~~ Done in SCRUM-38: see §1.
 4. **Entitlement.** What a lapsed subscription does must be applied, with
    "uncertainty resolves to hold" (`release-and-entitlement.md` §4).
 5. **Upgrade Next.js.** The installed `next` (16.0–16.4 range) has critical
@@ -125,7 +125,6 @@ all are done, run Virasat only with test data.
 Known gaps that are not blockers, but should be closed before a wide launch:
 - Universal/app links for Owner emails.
 - Sign in with Apple on Android.
-- Alerts for the release veto (waits on blocker 3).
 - Real icons.
 
 ---
@@ -224,8 +223,9 @@ Until `FACEBOOK_APP_ID` is set, the Facebook SDK never starts.
 ## 5. Deploying the API host
 
 The same repository builds the API host (`BUILD_TARGET=api`). It serves `/api`,
-plus the two pages a browser opens from an email:
-- `/witnesses/accept`
+plus the pages a browser opens from an email:
+- `/handover` (a Witness or Beneficiary, from the Owner's email) and
+  `/handover/stop` (the Owner's "I am here")
 - `/welcome/recover/cancel`
 
 Every other app screen is a 404 there by design. The app itself ships inside
@@ -299,7 +299,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X OPTIONS "$API/api/auth/login" \
   -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: POST'    # 403
 # App screens are not served here; the email-link pages are.
 curl -s -o /dev/null -w '%{http_code}\n' "$API/notes"                            # 404
-curl -s -o /dev/null -w '%{http_code}\n' "$API/witnesses/accept?token=x"   # 200
+curl -s -o /dev/null -w '%{http_code}\n' "$API/handover"                         # 200
 # The test routes are closed.
 curl -s -o /dev/null -w '%{http_code}\n' -X POST "$API/api/test/reset"           # 404
 curl -s -o /dev/null -w '%{http_code}\n' -X POST "$API/api/scheduler"            # 404
@@ -381,17 +381,17 @@ real crypto, so their notes really decrypt, and saves them to a data file:
 
 | Owner | Stage | What it shows |
 | :--- | :--- | :--- |
-| the inbox itself | healthy | Six notes, two Beneficiaries, one accepted Witness and one invited, a Recovery Kit |
+| the inbox itself | healthy | Six notes, two Beneficiaries with a family copy each, one Witness sent their email and one not, a Recovery Kit |
 | `+owner.gentle` | gentle reminder | |
 | `+owner.urgent` | urgent reminder | |
 | `+owner.critical` | final warning | |
-| `+owner.released` | released | Release notices to its Beneficiary |
+| `+owner.released` | released | A request to its Beneficiary to check on the Owner (silence alone releases nothing) |
 | `+owner.vacation` | on vacation | Nothing is sent |
 
 Every Beneficiary and Witness is a plus-address of the same inbox
 (`you+meera@gmail.com`), so all of it lands in one place. Every account has
 the same password, printed at the end with the Recovery Kit code and the
-invitation links.
+link in each Witness's and Beneficiary's email from the Owner.
 
 ```bash
 npm run db:mock -- --inbox you@gmail.com           # writes data/mock-db.json
@@ -438,6 +438,7 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
+| 2026-12-05 | SCRUM-38, SCRUM-40, SCRUM-83 | Release to Beneficiaries: a handover code split between Virasat, the Witnesses and the Beneficiaries; each Beneficiary's notes as a PDF the phone locks with it; a Witness and a Beneficiary confirm, then 21 days with warnings to the Owner. Beneficiary RSA key pairs, chest keys and Witness invitations are gone (old vaults drop them on load). New routes under `/api/handover`; new pages `/handover`, `/handover/stop`. The API accepts request bodies up to 64 MB (family copies). `npm run db:mock` prints each holder's link. Also fixed: a refresh whose answer was lost (app closed or network dropped mid-request) used to look like a stolen token and sign the Owner out everywhere; the same phone may now retry it for one minute. |
 | 2026-12-04 | SCRUM-39 | Note titles are encrypted on the device; `POST /api/vault` refuses a plaintext title. Existing titles are re-encrypted on each Owner's next unlock. Backup files are version 2 (version 1 files still restore). |
 | 2026-12-05 | SCRUM-81 | "Trusted Friend" is now "Witness" in the UI, routes (`/witnesses`, `/api/witnesses`), types, emails and tests. Data saved under the old names still loads. |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |

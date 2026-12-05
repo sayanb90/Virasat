@@ -1,5 +1,5 @@
 import { test, expect } from "./support/fixtures";
-import { resetServer, signUp, gotoUnlocked } from "./support/app";
+import { resetServer, signUp } from "./support/app";
 
 /**
  * The console driver is what runs under test, so nothing leaves the machine.
@@ -27,25 +27,13 @@ test.describe("Email delivery", () => {
     expect(serialised.toLowerCase()).not.toContain("api_key");
   });
 
-  test("inviting a Witness actually sends them the invitation", async ({ page, api }) => {
-    await gotoUnlocked(page, "/witnesses");
-    await page.getByRole("button", { name: /Invite someone/i }).click();
-    await page.getByLabel("Their name").fill("Meera");
-    await page.getByLabel("Their email address").fill("meera@example.com");
-    await page.getByRole("button", { name: "Create invitation" }).click();
-
-    await expect(page.getByText("Waiting for them to accept")).toBeVisible();
-
-    const outbox = (await (await api.get("/api/email")).json()).outbox as Array<{
-      to: string;
-      subject: string;
-      status: string;
-    }>;
-
-    const invite = outbox.find((e) => e.to === "meera@example.com");
-    expect(invite, `No invitation was sent. Outbox: ${JSON.stringify(outbox)}`).toBeTruthy();
-    expect(invite!.status).toBe("sent");
-    expect(invite!.subject).toMatch(/Witness/i);
+  test("naming a Witness sends them nothing from Virasat: their email comes from the Owner", async ({ api }) => {
+    // The email holds their piece of the handover code. If Virasat sent it,
+    // Virasat would hold every piece (docs/authentication.md §7).
+    const created = await api.post("/api/witnesses", { data: { name: "Meera", email: "meera@example.com" } });
+    expect((await created.json()).success).toBe(true);
+    const outbox = (await (await api.get("/api/email")).json()).outbox as Array<{ to: string }>;
+    expect(outbox.filter((e) => e.to === "meera@example.com")).toEqual([]);
   });
 
   test("the ladder is sent once, however many times the safety screen is read", async ({

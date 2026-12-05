@@ -6,6 +6,13 @@ import { categoryHref, handoverPath, newNoteHref, noteHref, readHandoverHash } f
 const ROOT = path.resolve(__dirname, "..", "..");
 
 describe("app URLs (lib/routes.ts)", () => {
+  test("a handover link reads back to its link id and piece, and a cut-short one to nothing", () => {
+    const link = handoverPath("link_a+b", "00ff");
+    assert.deepEqual(readHandoverHash(link.slice(link.indexOf("#"))), { linkId: "link_a+b", piece: "00ff" });
+    assert.deepEqual(readHandoverHash(""), { linkId: "", piece: "" });
+    assert.deepEqual(readHandoverHash("#l=only"), { linkId: "only", piece: "" });
+  });
+
   test("every value travels in the query string, and every path is extensionless", () => {
     const hrefs = [
       categoryHref("banks.nominees"),
@@ -84,7 +91,7 @@ describe("where the API is (lib/config.ts)", () => {
   test("links for other people point at the web host, never capacitor://localhost", () => {
     const split = loadConfig({ NEXT_PUBLIC_API_BASE: "https://api.virasat.test" });
     (globalThis as { window?: unknown }).window = { location: { origin: "capacitor://localhost" } };
-    assert.equal(split.publicWebUrl("/witnesses/accept?token=t"), "https://api.virasat.test/witnesses/accept?token=t");
+    assert.equal(split.publicWebUrl("/handover#l=a&k=b"), "https://api.virasat.test/handover#l=a&k=b");
 
     const combined = loadConfig({ NEXT_PUBLIC_API_BASE: undefined });
     (globalThis as { window?: unknown }).window = { location: { origin: "http://localhost:3000" } };
