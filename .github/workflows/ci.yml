@@ -46,6 +46,12 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
+      # What ships (the API host's dependencies) must have no high or
+      # critical advisory. Dev-only tools, which run only on build machines,
+      # are not gated here.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       # The two artifacts that ship: the static app the native shell bundles
       # (out/) and the API host (.next/). App first — the API build rewrites
       # .next but leaves out/ alone.

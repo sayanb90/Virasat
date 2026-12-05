@@ -110,9 +110,13 @@ all are done, run Virasat only with test data.
 3. **Release delivery** (phase 3b). Today nothing reaches a Beneficiary.
 4. **Entitlement.** What a lapsed subscription does must be applied, with
    "uncertainty resolves to hold" (`release-and-entitlement.md` §4).
-5. **Upgrade Next.js.** The installed `next` (16.0–16.4 range) has critical
-   advisories, including remote code execution in the image optimiser and
-   `next/og`. Check with `npm audit --omit=dev`.
+5. **Upgrade Next.js.** Done in SCRUM-228: `next` 16.5.0 clears the critical
+   advisories (remote code execution in the image optimiser and `next/og`)
+   and the high ones in `sharp` and `source-map-js`. CI now fails on any high
+   or critical advisory in production dependencies
+   (`npm audit --omit=dev --audit-level=high`). Left: a high advisory in
+   `tar`, used only by `@capacitor/cli` on build machines; its fix needs
+   Capacitor 9.
 6. **The device checklist** (§6.5), on the iOS Simulator and an Android
    emulator, then one real phone of each.
 7. **Confirm the app id `com.virasat.app`.** It cannot change after the first
@@ -433,6 +437,7 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
+| 2026-12-04 | SCRUM-228 | Next.js 16.5.0 (security advisories). CI fails on a high or critical advisory in production dependencies. |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |
 | 2026-10-25 | `4dbd6a1` | Data file persistence and mock data. New settings: `DATA_FILE`, `EMAIL_REDIRECT_TO` (development and staging only); new: `npm run db:mock`. |
