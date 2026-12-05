@@ -7,4 +7,4 @@ Feature: Senior Accessibility & Drawer Navigation
     Given a user on the Virasat notes screen
     When the user opens the main menu
     Then the drawer should list "My notes", "Safety check-in", "Beneficiary", and "Settings"
-    And the drawer should also offer "Trusted Friends", "Backup", and "Inherited notes"
+    And the drawer should also offer "Witnesses", "Backup", and "Inherited notes"

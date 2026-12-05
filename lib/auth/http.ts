@@ -30,12 +30,18 @@ export const PUBLIC_ROUTES: Record<string, string> = {
   "auth/recovery/kit/status": "Carries its own recovery token.",
   "auth/recovery/kit/complete": "Carries its own recovery token.",
   "auth/recovery/kit/cancel": "The Owner's veto, by emailed link. Can only delay.",
-  "trusted-friends/accept": "Opened by someone who is not a Virasat user; carries its own token.",
+  "handover/holder": "A Witness or Beneficiary has no account; carries the link id from the Owner's email.",
+  "handover/code": "Emails a code to the address the Owner gave for that link id.",
+  "handover/check": "Carries the link id and the hash of the piece from the Owner's email.",
+  "handover/confirm": "Carries the link id, the emailed code and the piece from the Owner's email.",
+  "handover/stop": "The Owner's veto, by emailed link (or their session). Can only delay.",
   health: "Only whether the API and its database are up; nothing about any account",
   "billing/webhook": "Called by the payment provider; verified by its signature.",
   "test/reset": "Test harness only; 404 unless VIRASAT_E2E=1.",
   "test/codes": "Test harness only; 404 unless VIRASAT_E2E=1.",
   "test/clock": "Test harness only; 404 unless VIRASAT_E2E=1.",
+  "test/mail": "Test harness only; 404 unless VIRASAT_E2E=1.",
+  "test/job": "Test harness only; 404 unless VIRASAT_E2E=1.",
 };
 
 export function bearer(req: Request): string | null {

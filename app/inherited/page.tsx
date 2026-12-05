@@ -54,7 +54,7 @@ export default function InheritedNotesPage() {
               key={note.id}
               className="rounded-[16px] border border-[var(--border)] bg-white p-4"
             >
-              <p className="text-[19px] font-bold text-[var(--text)]">{note.title}</p>
+              <p className="text-[19px] font-bold text-[var(--text)]">{note.title ?? "A note left to you"}</p>
             </li>
           ))}
         </ul>

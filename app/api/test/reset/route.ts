@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { resetVaultsForTesting } from "@/lib/state/mockDatabase";
 import { authStore } from "@/lib/auth/store";
 import { resetClockForTesting } from "@/lib/auth/clock";
-import { resetOutbox } from "@/lib/email";
+import { resetOutbox, sentForTesting } from "@/lib/email";
 import { resetLedger } from "@/lib/billing";
 
 /**
@@ -27,6 +27,7 @@ export async function POST() {
   authStore.resetForTesting();
   resetClockForTesting();
   resetOutbox();
+  sentForTesting().length = 0;
   resetLedger();
   return NextResponse.json({ success: true });
 }

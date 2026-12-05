@@ -99,9 +99,11 @@ export interface RefreshRecord {
   deviceId: string;
   expiresAt: number;
   usedAt: number | null;
+  /** Hash of the token this one was exchanged for, so a lost answer can be retried. */
+  replacedBy?: string;
 }
 
-export type CodePurpose = "signup" | "new-device" | "reset" | "recover";
+export type CodePurpose = "signup" | "new-device" | "reset" | "recover" | "confirm";
 
 export interface EmailCodeRecord {
   codeHash: string;
