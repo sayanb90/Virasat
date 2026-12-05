@@ -61,13 +61,12 @@ the code, plain language in front of the user.
 |          |                                                                        |
 |          +--> [ pack ] --> [ AES-256-GCM, fresh 12-byte IV, K_vault ] --> blob    |
 |                                                                                   |
-|  K_chest (per note, 256-bit) --> [ RSA-OAEP 2048, beneficiary public key ]         |
-|                                                      |                            |
-|                                                      v                            |
-|                                                 E_ben(K_chest)                    |
+|  Handover code = HKDF( server piece | Witness piece | Beneficiary piece )         |
+|  Each Beneficiary's notes --> [ PDF, AES-256, locked with the handover code ]     |
+|  Witness / Beneficiary pieces --> the Owner's own email to each of them           |
 +-----------------------------------------------------------------------------------+
                                          |
-                      title and body ciphertext, IVs, envelope
+         title and body ciphertext, IVs, locked PDFs, server piece, piece hashes
                                          v
 +-----------------------------------------------------------------------------------+
 |                        ZERO-KNOWLEDGE SERVER & DATABASE                           |
@@ -78,16 +77,10 @@ the code, plain language in front of the user.
 +-----------------------------------------------------------------------------------+
 ```
 
-**Read the diagram carefully: `K_chest` does not currently encrypt anything.**
-The payload is sealed with `K_vault`, and `K_chest` is minted, sealed to the
-beneficiary and stored beside it. A beneficiary therefore receives a key that
-opens nothing.
-
-One other thing the diagram does not promise: the server currently keeps each
-beneficiary's RSA **private** key as well as their public one. Both are in
-[Known gaps](#-known-gaps), they interact, and they are the work standing
-between this and a product that is honestly zero-knowledge. (Note titles,
-once a third gap, are encrypted on the device since SCRUM-39.)
+The server never holds the handover code, and cannot make it: it has one
+of the three pieces. A Witness has another and a Beneficiary the third, each
+in the email the Owner sent them from their own mail app. See
+[The handover code](#the-handover-code) and [Known gaps](#-known-gaps).
 
 ### Keys (`K_root`, `K_auth`, `K_wrap`, `K_vault`)
 - **Argon2id, 64 MiB, 2 passes** (WebAssembly, `hash-wasm`) over the password
@@ -112,15 +105,34 @@ once a third gap, are encrypted on the device since SCRUM-39.)
 - The packing format carries the file bytes, filename and MIME type inside the
   ciphertext, so none of them leak as metadata.
 
-### Beneficiary envelopes (`E_ben(K_chest)`)
-- Each note mints a unique 256-bit chest key.
-- When a note is addressed to a loved one, that key is envelope-encrypted with
-  their RSA-OAEP 2048-bit public key, for them to open with their private key on
-  release. Seed beneficiaries carry demo keys; a note addressed to one falls back
-  to an unsealed demo envelope rather than failing the user's save.
-- **The key pair is currently generated in the browser and both halves are sent
-  to the server**, so the envelope offers no protection against the server
-  itself. See defect 3 in [Known gaps](#-known-gaps).
+### The handover code
+
+How notes reach the family (`docs/authentication.md` §7, the Owner's decisions
+of 5 December 2026):
+
+- **One code per Owner, never stored whole.** The phone makes three random
+  pieces (`lib/handover/code.ts`); the code is HKDF-SHA-256 over all three,
+  written as 16 typeable characters. Virasat keeps its own piece and a hash of
+  each of the other two. The phone keeps the code and both pieces in a copy
+  sealed with `K_vault`, which the server stores and cannot read.
+- **Each person's piece travels in the Owner's own email.** The Witnesses and
+  Beneficiaries screens open the Owner's mail app with the email written; the
+  piece is after the `#` of the link, so no server or link scanner sees it.
+  Virasat never sends this email: if it did, it would hold every piece.
+- **The family copy is built on the phone.** After each note change, the phone
+  rebuilds each Beneficiary's PDF (their notes, and every note left to nobody
+  in particular, attachments inside), locks it with the code (AES-256, PDF 2.0)
+  and uploads it (`lib/handover/pdf.ts`, `familyCopy.ts`). Fonts ship with the
+  app, Devanagari included. Attachment names are neutral ("File 1.pdf"),
+  because a PDF's file list is not encrypted.
+- **The release rule** (`lib/handover/release.ts`): a Witness **and** a
+  Beneficiary confirm, each with the button in their email and a 6-digit code
+  we send them. Then 21 days pass, the Owner warned by email and push on days
+  0, 7, 14, 18 and 20. A check-in, the "I am here" link or a new code stops it,
+  deletes the pieces, and tells the people who confirmed. On day 21 each
+  Beneficiary gets their PDF, then the code in a separate email, and every
+  piece is deleted. Two Witnesses are not enough, and nor are all the
+  Beneficiaries: the code needs one piece of each.
 
 ### Where the crypto lives
 
@@ -130,9 +142,9 @@ once a third gap, are encrypted on the device since SCRUM-39.)
 | What sign-up, sign-in and recovery send, and what stays | `lib/crypto/account.ts` |
 | What a phone holds for Face ID and the PIN | `lib/device/core.ts` |
 | Hex codec (and the old passphrase KDF the specs still pin) | `lib/crypto/argon2.ts` |
-| AES-GCM primitives, chest keys, hex codec | `lib/crypto/aes-gcm.ts` |
+| AES-GCM primitives, key import and export | `lib/crypto/aes-gcm.ts` |
 | Payload packing (body + attachment) | `lib/crypto/payloadCodec.ts` |
-| RSA-OAEP envelopes | `lib/crypto/asymmetric.ts` |
+| The handover code, its pieces and the release rule | `lib/handover/` |
 | The order all of it happens in | `lib/vault/notes.ts` |
 | Dev-only logging that must never print key material | `lib/crypto/log.ts` |
 
@@ -154,7 +166,7 @@ escalation *shape* rather than a differently-tuned one
 | **P1 Gentle** | 0.740 → 0.904 | Days 270–330 | 5 gentle check-in emails, 12–14 days apart. |
 | **P2 Urgent** | 0.904 → 0.945 | Days 330–345 | 5 urgent SMS + email alerts, 3–4 days apart. |
 | **P3 Critical** | 0.945 → 1.0 | Days 345–365 | 10 daily alerts across email, SMS and WhatsApp. |
-| **P4 Released** | 1.0+ | Day 365+ | Chest key envelopes released to the chosen beneficiaries. |
+| **P4 Released** | 1.0+ | Day 365+ | Witnesses and Beneficiaries are asked to check on the Owner. Nothing is released by silence alone. |
 
 **Intervals** (`CYCLE_OPTIONS`): every 6 months, once a year *(default)*,
 every 18 months, every 2 years. Stored server-side in `AccountSettings`, because
@@ -184,12 +196,14 @@ escalation ladder. A user can pause for 2 weeks, 1 month, 3 months or 6 months.
 - Resuming early is one tap, and a pause that expires settles itself on next read
   (`settleVacationIfExpired`).
 
-### Trusted friends
+### Witnesses
 
-A second, human signal next to the automated one. A user invites people who can
-vouch for them; an invite link is accepted in the invitee's own browser, and only
-then does the entry go green. Duplicate invites are refused, and the whole
-feature can be switched off per account.
+One or two people outside the family who would hear the news. A Witness
+confirms a death; a Beneficiary must confirm too before anything is released
+(see [The handover code](#the-handover-code)). Naming one sends nothing: the
+Owner sends them their email from their own mail app, and the screen shows
+whether it was sent and whether they checked their link works. At most two,
+and one person cannot be both a Witness and a Beneficiary.
 
 ---
 
@@ -207,14 +221,15 @@ feature can be switched off per account.
   survives save, reopen and removal without losing the note.
 - **🔑 In-memory session** — the master key is derived on unlock and held only in
   the tab. Lock, or close the tab, and it is gone.
-- **👥 Loved ones & heirs** — beneficiaries with RSA public-key bindings, and a
-  per-note recipient chooser.
+- **👥 Loved ones & heirs** — Beneficiaries, a per-note recipient chooser, and
+  a locked PDF of each one's notes kept up to date by the phone.
 - **💚 Safety check-in** — one tap to confirm you are well. A fast-forward
   endpoint exists for walking the escalation ladder, but it is test-only
   (see below) and nothing in the UI calls it.
 - **🏖️ Vacation mode** — pause the cycle for up to 6 months, with paused days
   credited back.
-- **🤝 Trusted friends** — invite, accept in the invitee's own browser, disable.
+- **🤝 Witnesses** — one or two, sent their email from the Owner's own mail;
+  they confirm a death alongside a Beneficiary.
 - **💾 Backup & restore** — export an encrypted backup file (verified to contain
   no plaintext), delete everything, restore, and confirm it still decrypts.
   Backup history is kept locally and individual entries can be forgotten.
@@ -223,16 +238,16 @@ feature can be switched off per account.
   A new phone needs an emailed code. Forgotten password: on a phone already set
   up, or with the printed Recovery Kit and a 72-hour hold the Owner can stop.
   See [Signing in](#-signing-in).
-- **📥 Family views** — `/claim` tells a beneficiary that notes arrive by email
-  (delivery itself is not built yet), and `/inherited` shows what has been left
-  to the signed-in user. Neither is behind the sign-in gate.
+- **📥 Family views** — `/handover` is where a Witness or Beneficiary checks
+  their link or confirms a death, with no account; `/claim` tells a Beneficiary
+  that notes arrive by email. Neither is behind the sign-in gate.
 - **🛡️ Security log** — an append-only record of cryptographic operations, folded
   under Settings rather than sitting in the main navigation.
 - **💳 Billing** — provider-agnostic (stub or Razorpay), webhook-driven, with
   signature verification and replay suppression. See [Billing](#-billing).
-- **📧 Email** — provider-agnostic delivery (console, Resend or SendGrid) for
-  invitations, the check-in ladder and the release notice, sent at most once
-  each and never carrying key material. See [Email](#-email).
+- **📧 Email** — provider-agnostic delivery (console, Brevo, Resend or SendGrid) for
+  the check-in ladder and the release, sent at most once each. Only the code
+  email at release carries a secret, and never with the notes. See [Email](#-email).
 - **❓ Help** — plain-language answers, reached from Settings ("Get support")
   and from the beneficiary's `/inherited` screen.
 
@@ -248,7 +263,8 @@ feature can be switched off per account.
 | `/notes/new?sub=…` | Write a note |
 | `/notes/view?sub=…&id=…` | Read / edit a note (the id is in the query: the app is a static export) |
 | `/beneficiaries` | Loved ones and heirs |
-| `/trusted-friends`, `/trusted-friends/accept?token=…` | Invite and accept |
+| `/witnesses` | Name Witnesses and send them their email |
+| `/handover#l=…&k=…`, `/handover/stop#…` | A Witness or Beneficiary confirms; the Owner stops a release |
 | `/heartbeat` | Cycle detail and the escalation simulator |
 | `/backup` | Export, restore, delete everything |
 | `/settings` | Country, interval, vacation mode, security log |
@@ -279,7 +295,8 @@ are done:
   any other route answers without a session.
 - **Tokens, not cookies:** a 15-minute access token in memory, and a 30-day
   refresh token that rotates on every use; presenting one twice ends that
-  sign-in everywhere. Both are stored server-side as hashes.
+  sign-in everywhere, unless the same phone retries within a minute an
+  exchange whose answer it never got. Both are stored server-side as hashes.
 - **The PIN:** five wrong PINs delete the server's half of the PIN key, after
   which only the password brings that phone back.
 - **Per network:** sign-in, codes, PINs, recovery and social sign-in are
@@ -352,10 +369,11 @@ email prints to the server log instead of going out.
 
 | Variable | Meaning |
 | :--- | :--- |
-| `EMAIL_DRIVER` | `console` *(default)*, `resend` or `sendgrid` |
-| `EMAIL_FROM` | `"Virasat <hello@yourdomain.com>"` — the domain must be verified with your provider |
+| `EMAIL_DRIVER` | `console` *(default)*, `brevo`, `resend` or `sendgrid`. A production server refuses to start with `console` (`ALLOW_CONSOLE_EMAIL=1` for a throwaway server) |
+| `EMAIL_ATTACHMENT_DRIVER` | Optional. Sends the messages that carry files (a Beneficiary's PDF) through another provider, for when the main one limits file size |
+| `EMAIL_FROM` | `"Virasat <no-reply@legacrypt.tensortlabs.com>"` — the domain must be verified with your provider (runbook §5.1) |
 | `APP_URL` | Absolute base for links in emails. Defaults to localhost, which is wrong anywhere but development |
-| `RESEND_API_KEY` / `SENDGRID_API_KEY` | Set only the one matching `EMAIL_DRIVER` |
+| `BREVO_API_KEY` / `RESEND_API_KEY` / `SENDGRID_API_KEY` | Set the one matching each driver in use |
 
 `console` is the default deliberately: a half-configured deployment should
 print to the log, never quietly post a real address to a provider. An
@@ -371,13 +389,16 @@ the obvious next one for Indian deployments (`ap-south-1`).
 
 | Message | Trigger | Carries |
 | :--- | :--- | :--- |
-| Trusted Friend invitation | Inviting someone | The accept link, nothing else |
 | Safety check-in (gentle / urgent / critical) | The escalation ladder | A link to the safety screen and how long is left |
-| Release notice | The cycle ending without a check-in | That notes exist, how many, and where to go — explicitly **not** the key |
+| We have not heard from the Owner | The ladder ending without a check-in | A request to Witnesses and Beneficiaries to look in on the Owner, and where the Owner's own email is |
+| Please confirm too | A Witness or Beneficiary confirming first | Who confirmed; asks the other side |
+| Release warning | Each confirmation, then days 0, 7, 14, 18, 20 | The date the notes go, and an "I am here" link that stops it |
+| Release stopped | The Owner stopping it | That the Owner is well |
+| The notes (one per PDF part) | Day 21 of the wait | The locked PDF, and **not** the code |
+| The code | Straight after that Beneficiary's PDFs | The 16-character code, and nothing else |
 
-The release notice says in plain words that the key is not enclosed and that
-we do not hold a copy, because the first thing a grieving relative will do is
-search that email for a password.
+The emails Witnesses and Beneficiaries get from the Owner, with their piece of
+the code, are not in this table: they come from the Owner's own mailbox.
 
 ### Sending at most once
 
@@ -578,9 +599,9 @@ limits, a lost phone, changing the password, the move to Argon2id and alerts.
 | :--- | :--- |
 | `auth` | no route answers without a session, a password alone cannot reach the notes, a new phone needs an emailed code, Face ID and PIN unlock, five wrong PINs lock, Google sign-up still asks for a password, both forgotten-password paths, the Owner's stop link, the Recovery Kit reminder |
 | `hardening` | this phone listed and unable to remove itself; changing the password needs the current one, and only the new one signs in afterwards |
-| `onboarding` | the welcome gate, sign-up, and that an invited Trusted Friend or a Beneficiary is never trapped by it |
+| `onboarding` | the welcome gate, sign-up, and that an invited Witness or a Beneficiary is never trapped by it |
 | `notes` | unlock, India vocabulary, write → save → decrypt, edit-in-place without duplicating, delete, recipient chooser |
-| `trusted-friends` | invite → accept in a second browser context → turns green, duplicate refusal, disable |
+| `witnesses` | name → send from the Owner's mail → the Witness checks their link in a second browser; duplicates and the two-Witness limit |
 | `backup` | export, **no plaintext in the file**, delete everything, restore, confirm it still decrypts |
 | `safety-and-settings` | plain-language safety screen, interval reaching the engine, the 6-month cap enforced server-side, pause and resume |
 | `handover` | release follows the owner's cycle rather than a hardcoded year |
@@ -606,17 +627,15 @@ the reset endpoint will 404.
 
 ## 🚧 Known gaps
 
-Two defects stand between this and a product you could honestly sell as
-zero-knowledge. They interact, so read both before fixing either. (A third,
-plaintext note titles, is fixed: see the end of this section.)
+The three defects that stood between this and a product you could honestly
+sell as zero-knowledge are fixed.
 
-**1 · A beneficiary cannot read the notes left to them.** `saveNote()` encrypts
-the payload with the *owner's* master key, then mints a chest key that encrypts
-nothing and seals that to the beneficiary. They end up holding a key that opens
-nothing. This predates the UI overhaul — the same shape is in the original
-`AddVaultItemModal`. The fix is to encrypt the payload with `K_chest` and wrap
-`K_chest` twice: once to the owner's `K_master`, once to the beneficiary's
-public key. Pinned by `handover.spec.ts` (`test.fixme`).
+**1 · Fixed in SCRUM-38: a Beneficiary could not read the notes left to them.**
+Notes were sealed with the Owner's key, and each Beneficiary was given a chest
+key that encrypted nothing. Notes now reach a Beneficiary as a PDF locked with
+the handover code, which they receive in a separate email at release (see
+[The handover code](#the-handover-code)). `handover.spec.ts` opens the
+delivered PDF with the delivered code.
 
 **2 · Fixed in SCRUM-39: note titles were stored in plaintext.** For this
 product a title ("Bank locker", "Will — Mr Sharma") is often as revealing as
@@ -626,23 +645,13 @@ before the change are re-encrypted on the Owner's next unlock
 (`lib/vault/notes.ts`). Backups are format version 2; restoring a version 1
 file seals its titles on the phone first. `security.spec.ts` checks it.
 
-**3 · The server holds every beneficiary's RSA private key.** `/beneficiaries`
-generates the key pair in the browser and posts **both halves** to
-`POST /api/beneficiaries`, which stores the private key and hands it back to any
-caller of `GET /api/beneficiaries`. The field is commented as demo convenience,
-The handover design in `docs/authentication.md` §7 removes beneficiary key
-pairs altogether (a password-protected PDF and a code rebuilt from a Witness
-and a Beneficiary piece), which is the planned fix.
-
-This one is not independent: **fixing defect 1 while this stands makes things
-worse, not better.** Once the payload is sealed to `K_chest` and `K_chest` is
-sealed to the beneficiary's public key, a server that also holds the matching
-private key can decrypt every released note — and the architecture would *look*
-sound while being fully readable server-side. The private key has to move to the
-beneficiary (shown once, never stored) in the same change, or ahead of it.
-
-Defects 1–3 all change the stored payload format, so they are best done as one
-piece of work.
+**3 · Fixed in SCRUM-40: the server held every Beneficiary's RSA private key.**
+There are no Beneficiary key pairs any more. Vaults saved before the change
+drop them, with every chest key and invite token, when they load
+(`fromSnapshot`), and the phone makes a handover code on its next visit to the
+Witnesses or Beneficiaries screen. `tests/unit/handover-release.test.ts`
+checks that no values Virasat stores make the code before both a Witness and a
+Beneficiary have confirmed.
 
 ### Not yet built
 
@@ -653,8 +662,6 @@ piece of work.
   open app screens are not built.
 - The real **Apple, Google and Facebook** drivers (phase 4 of
   `docs/authentication.md`).
-- **Handover by email** (phase 3b). Nothing delivers notes to a beneficiary
-  yet; `/claim` says how it will work.
 - **The store is in-memory** (`lib/state/mockDatabase.ts`, `lib/auth/store.ts`)
   and resets on restart, which now also signs everyone out. Persistence is the
   next step; both classes are the seam to put it behind.
@@ -697,7 +704,7 @@ Known blind spots, in rough order of what they would catch:
   Face ID button that only submitted it are gone.
 - `POST /api/scheduler` — an unauthenticated remote "release my vault now"
   button — is now gated behind `VIRASAT_E2E`.
-- Trusted-friend invite tokens came from two `Math.random()` draws. They are now
+- Witness invite tokens came from two `Math.random()` draws. They are now
   32 bytes from `node:crypto`.
 - The crypto modules logged the full salt and a 16-hex-character prefix of
   `K_master` to the console on every unlock, in production. All crypto logging
@@ -772,9 +779,9 @@ npm run db:mock -- --inbox you@gmail.com    # six Owners, one at each check-in s
 DATA_FILE=data/mock-db.json npm run dev     # sign in with the printed password
 ```
 
-Beneficiaries and Trusted Friends are plus-addresses of that inbox, so with
+Beneficiaries and Witnesses are plus-addresses of that inbox, so with
 `--send` and a real email driver every email lands in it. Details, and how to
-send through Resend's sandbox: `docs/runbook.md` §8.1.
+send to your own inbox: `docs/runbook.md` §8.1.
 
 ### Production: two builds from one repo
 
@@ -793,7 +800,7 @@ npm run build:api && npm run start                                  # the API ho
 - **The API host** serves `/api`, answers CORS for the native app's origins
   only (`capacitor://localhost`, `https://localhost`), and 404s the app's
   screens. It also serves the few pages a browser opens from an **email
-  link** — the Trusted Friend invitation and the Owner's recovery veto —
+  link** — the Witness invitation and the Owner's recovery veto —
   because the person opening them has no app, or is on a desktop. Set
   `APP_URL` to the API host so those links point there.
 - Sessions are bearer tokens, not cookies, so the cross-origin split needs no

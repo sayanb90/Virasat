@@ -25,6 +25,18 @@ export function noteHref(subcategoryId: string, noteId: string): string {
   return `/notes/view?sub=${encodeURIComponent(subcategoryId)}&id=${encodeURIComponent(noteId)}`;
 }
 
-export function inviteAcceptPath(token: string): string {
-  return `/trusted-friends/accept?token=${encodeURIComponent(token)}`;
+/**
+ * The link in the email the Owner sends a Witness or Beneficiary
+ * (docs/authentication.md §7). Everything travels after the `#`: browsers
+ * never send that part to a server, and mail providers' link scanners do
+ * not see it, so their piece of the code reaches nobody until they confirm.
+ */
+export function handoverPath(linkId: string, piece: string): string {
+  return `/handover#l=${encodeURIComponent(linkId)}&k=${encodeURIComponent(piece)}`;
+}
+
+/** Reads a handover link's `#` part back. */
+export function readHandoverHash(hash: string): { linkId: string; piece: string } {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  return { linkId: params.get("l") ?? "", piece: params.get("k") ?? "" };
 }

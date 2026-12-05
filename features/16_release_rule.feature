@@ -1,0 +1,82 @@
+Feature: Releasing an Owner's notes
+  As an Owner
+  I want my notes to reach my family only when someone outside the family
+  and someone inside it both say I have died, and I have had time to object
+  So that no single person, Virasat included, can make it happen
+
+  # The Owner's decisions of 5 December 2026 (docs/authentication.md §7):
+  # a Witness AND a Beneficiary confirm, then 21 days pass with the Owner
+  # warned throughout. The code that opens the PDFs is split three ways, so
+  # this is enforced by the cryptography as well as by these rules.
+
+  Background:
+    Given an Owner "ramesh@example.com" with Witnesses "priya, rahul" and Beneficiaries "anita, arjun"
+    And each Beneficiary has a family copy locked with the Owner's code
+
+  Scenario: Both Witnesses together are not enough
+    When Witness "priya" confirms the Owner has died
+    And Witness "rahul" confirms the Owner has died
+    And 40 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+    And Virasat should hold no Witness or Beneficiary piece
+
+  Scenario: Every Beneficiary together is not enough
+    When Beneficiary "anita" confirms the Owner has died
+    And Beneficiary "arjun" confirms the Owner has died
+    And 40 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+
+  Scenario: The first to confirm asks the other side
+    When Witness "priya" confirms the Owner has died
+    Then "anita@example.com" should have been asked to confirm too
+    And "arjun@example.com" should have been asked to confirm too
+    And "rahul@example.com" should not have been asked to confirm
+    And the Owner should have been warned 1 time
+
+  Scenario: A Witness and a Beneficiary, then 21 days, and the notes go out
+    When Witness "rahul" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And 20 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+    When 1 day goes by with the check-in job running daily
+    Then "anita@example.com" should have received the notes and then, separately, the code
+    And "arjun@example.com" should have received the notes and then, separately, the code
+    And "priya@example.com" should not have received the notes or the code
+    And Virasat should hold no Witness or Beneficiary piece, nor its own
+
+  Scenario: The Owner is warned throughout the 21 days, on every channel
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "arjun" confirms the Owner has died
+    And 20 days go by with the check-in job running daily
+    Then the Owner should have been warned on days 0, 7, 14, 18 and 20 of the wait
+
+  Scenario Outline: The Owner can stop it at any point before the notes go
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And <days> days go by with the check-in job running daily
+    And the Owner <stops it>
+    And 30 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+    And Virasat should hold no Witness or Beneficiary piece
+    And "priya@example.com" should have been told the Owner is well
+
+    Examples:
+      | days | stops it                          |
+      | 0    | checks in                         |
+      | 10   | taps "I am here" in the warning   |
+      | 20   | checks in                         |
+      | 20   | makes a new code                  |
+
+  Scenario: A confirmation needs the emailed code and the right piece
+    When Witness "priya" tries to confirm with a wrong emailed code
+    And Witness "priya" tries to confirm with the Beneficiaries' piece
+    And Beneficiary "anita" tries to confirm with a piece from an old email
+    Then no release should have started
+
+  Scenario: Too few people to release raises an alarm to the Owner
+    Given an Owner "joseph@example.com" with Witnesses "" and Beneficiaries "mary"
+    Then the Owner should be told a Witness is missing
+    When the Owner names Witness "imran" and sends them their email
+    Then the Owner should be told nothing is missing
+    When the Owner removes Witness "imran"
+    Then the Owner should be told a Witness is missing

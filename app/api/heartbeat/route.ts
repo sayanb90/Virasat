@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/auth/http";
 import { getPhaseFromElapsedDays, generateNotificationsForElapsedDays } from "@/lib/state/heartbeatMachine";
 import { dispatchDueEmails } from "@/lib/email/dispatch";
+import { stopForOwner } from "@/lib/handover/release";
 
 // GET /api/heartbeat - Current safety state, honouring the user's settings
 export async function GET(req: Request) {
@@ -51,6 +52,8 @@ export async function POST(req: Request) {
   const { checkInCycleDays } = db.getSettings();
 
   db.checkIn();
+  // Someone checking in is alive: a release in progress stops.
+  await stopForOwner(caller.user.id, db, "You checked in.");
 
   db.logAudit(
     "Heartbeat Check-In Recorded",

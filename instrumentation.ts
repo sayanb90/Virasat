@@ -10,10 +10,15 @@
  *   refused for a production server, which would lose every account at its
  *   next restart.
  *
- * Then it starts the check-in job, which sends the reminder ladder.
+ * Before that, a production server refuses to start if it cannot send email
+ * (lib/email, productionMailProblem). Then it starts the check-in job, which
+ * sends the reminder ladder.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { productionMailProblem } = await import("./lib/email");
+  const mailProblem = productionMailProblem();
+  if (mailProblem) throw new Error(mailProblem);
   await startStores();
   // The check-in ladder's job (lib/jobs/daily.ts). Off in the test harness,
   // where the tests move time themselves, and with CHECK_IN_JOB=off.
