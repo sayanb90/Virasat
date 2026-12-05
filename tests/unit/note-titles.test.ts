@@ -83,7 +83,6 @@ function legacyNote(id: string, title: string): VaultItemRecord {
     mimeType: "text/plain",
     ciphertextHex: "ab",
     ivHex: "cd",
-    encryptedChestKeyHex: "E_ben_demo_x",
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
     assignedBeneficiaryIds: ["ben-1"],
@@ -94,7 +93,7 @@ const stored = () => JSON.stringify(vaultFor(userId).toSnapshot());
 
 describe("note titles", () => {
   test("a saved note's title reaches the server only as ciphertext, and reads back on the device", async () => {
-    await saveNote({ title: "HDFC locker", subcategoryId: "banks.nominees", body: "Key with Ravi" }, vaultKey, []);
+    await saveNote({ title: "HDFC locker", subcategoryId: "banks.nominees", body: "Key with Ravi" }, vaultKey);
     assert.ok(!stored().includes("HDFC locker"), "the plaintext title reached the server");
     const [note] = await fetchNotes(vaultKey);
     assert.equal(note.title, "HDFC locker");
@@ -124,7 +123,6 @@ describe("note titles", () => {
     assert.equal(item.title, undefined);
     assert.equal(item.ciphertextHex, "ab");
     assert.deepEqual(item.assignedBeneficiaryIds, ["ben-1"]);
-    assert.equal(item.encryptedChestKeyHex, "E_ben_demo_x");
 
     // And the next unlock reads the encrypted title.
     assert.equal((await fetchNotes(vaultKey))[0].title.length > 0, true);
@@ -144,7 +142,7 @@ describe("note titles", () => {
   });
 
   test("a title that will not decrypt reads as untitled instead of breaking the list", async () => {
-    await saveNote({ title: "Mutual funds", subcategoryId: "assets.savings", body: "" }, vaultKey, []);
+    await saveNote({ title: "Mutual funds", subcategoryId: "assets.savings", body: "" }, vaultKey);
     const other = await generateVaultKey();
     assert.equal((await fetchNotes(other))[0].title, UNREADABLE_TITLE);
   });

@@ -1,7 +1,7 @@
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { categoryHref, inviteAcceptPath, newNoteHref, noteHref } from "@/lib/routes";
+import { categoryHref, handoverPath, newNoteHref, noteHref, readHandoverHash } from "@/lib/routes";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 
@@ -11,7 +11,7 @@ describe("app URLs (lib/routes.ts)", () => {
       categoryHref("banks.nominees"),
       newNoteHref("banks.nominees"),
       noteHref("banks.nominees", "note-1"),
-      inviteAcceptPath("tok_abc"),
+      handoverPath("link_abc", "00ff"),
     ];
     for (const href of hrefs) {
       const { pathname } = new URL(href, "capacitor://localhost");
@@ -21,7 +21,7 @@ describe("app URLs (lib/routes.ts)", () => {
     assert.equal(categoryHref("banks.nominees"), "/notes/category?sub=banks.nominees");
     assert.equal(newNoteHref("banks.nominees"), "/notes/new?sub=banks.nominees");
     assert.equal(noteHref("banks.nominees", "note-1"), "/notes/view?sub=banks.nominees&id=note-1");
-    assert.equal(inviteAcceptPath("tok_abc"), "/witnesses/accept?token=tok_abc");
+    assert.equal(handoverPath("link_abc", "00ff"), "/handover#l=link_abc&k=00ff");
   });
 
   test("values that would break a URL are encoded and come back intact", () => {
@@ -31,12 +31,15 @@ describe("app URLs (lib/routes.ts)", () => {
     assert.equal(url.searchParams.get("id"), odd);
     assert.equal(new URL(categoryHref(odd), "https://x.test").searchParams.get("sub"), odd);
     assert.equal(new URL(newNoteHref(odd), "https://x.test").searchParams.get("sub"), odd);
-    assert.equal(new URL(inviteAcceptPath(odd), "https://x.test").searchParams.get("token"), odd);
+    // The handover link's values are after the #, so they never reach a server.
+    const handover = new URL(handoverPath(odd, "0a1b"), "https://x.test");
+    assert.equal(handover.search, "");
+    assert.deepEqual(readHandoverHash(handover.hash), { linkId: odd, piece: "0a1b" });
   });
 
   test("every routing file those paths point at exists as a static page", async () => {
     const { existsSync } = await import("node:fs");
-    for (const route of ["notes/category", "notes/new", "notes/view", "witnesses/accept"]) {
+    for (const route of ["notes/category", "notes/new", "notes/view", "handover", "handover/stop"]) {
       assert.ok(existsSync(path.join(ROOT, "app", route, "page.tsx")), route);
     }
     assert.ok(!existsSync(path.join(ROOT, "app", "notes", "[subcategoryId]")), "no dynamic segment remains");
@@ -114,8 +117,10 @@ function loadNextConfig(env: Record<string, string | undefined>) {
 }
 
 describe("the three builds (next.config.ts)", () => {
-  test("combined has no special settings", () => {
-    assert.deepEqual(loadNextConfig({ BUILD_TARGET: undefined, NEXT_PUBLIC_NATIVE: undefined }), {});
+  test("combined accepts large uploads through the proxy, and nothing else", () => {
+    assert.deepEqual(loadNextConfig({ BUILD_TARGET: undefined, NEXT_PUBLIC_NATIVE: undefined }), {
+      experimental: { proxyClientMaxBodySize: "64mb" },
+    });
   });
 
   test("app is a static export with only .tsx routing files, so no route handler or proxy", () => {
@@ -126,7 +131,10 @@ describe("the three builds (next.config.ts)", () => {
   });
 
   test("api marks the build as API-only for proxy.ts", () => {
-    assert.deepEqual(loadNextConfig({ BUILD_TARGET: "api" }), { env: { VIRASAT_API_ONLY: "1" } });
+    assert.deepEqual(loadNextConfig({ BUILD_TARGET: "api" }), {
+      experimental: { proxyClientMaxBodySize: "64mb" },
+      env: { VIRASAT_API_ONLY: "1" },
+    });
   });
 
   test("the native build refuses to run without an API host", () => {

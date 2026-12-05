@@ -23,6 +23,9 @@ export function createConsoleDriver(): EmailDriver {
             `To:      ${message.to.name ? `${message.to.name} <${message.to.email}>` : message.to.email}`,
             `Subject: ${message.subject}`,
             `Key:     ${message.idempotencyKey}`,
+            ...(message.attachments ?? []).map(
+              (a) => `Attached: ${a.filename} (${Math.round((a.contentBase64.length * 3) / 4 / 1024)} KB, ${a.contentType})`
+            ),
             "",
             message.text,
             "──────────────────────────────────────────────────────────────────",

@@ -105,6 +105,18 @@ export function redirected(message: EmailMessage, to: string | undefined = proce
  * it — above all `/api/heartbeat`, which a user loads to tell us they are
  * alive. The result says what happened and the outbox records it.
  */
+// On globalThis: see lib/state/mockDatabase.ts.
+const mailG = globalThis as { __virasatSentForTesting?: EmailMessage[] };
+
+/**
+ * Every message handed to a driver, kept only when VIRASAT_E2E=1 so the
+ * end-to-end tests can read what a person would find in their inbox: the
+ * PDF and the code at release. Read through /api/test/mail.
+ */
+export function sentForTesting(): EmailMessage[] {
+  return (mailG.__virasatSentForTesting ??= []);
+}
+
 export async function sendEmail(message: EmailMessage): Promise<SendResult & { skipped?: boolean }> {
   const driver = resolveDriver();
   const from = parseFrom(process.env.EMAIL_FROM);
@@ -126,6 +138,12 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult & { s
       at: new Date().toISOString(),
     });
     return { ok: false, error };
+  }
+
+  if (process.env.VIRASAT_E2E === "1") {
+    const sent = sentForTesting();
+    sent.push(message);
+    if (sent.length > 200) sent.shift();
   }
 
   let result: SendResult;

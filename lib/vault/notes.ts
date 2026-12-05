@@ -2,20 +2,15 @@
  * Note read/write helpers.
  *
  * Centralises the client-side crypto choreography that the note screens need,
- * so the encryption order (encrypt title and body -> mint K_chest -> seal the
- * beneficiary envelope -> ship ciphertext only) lives in exactly one place.
+ * so the encryption order (encrypt title and body with the vault key -> ship
+ * ciphertext only) lives in exactly one place. Beneficiaries get their notes
+ * as a locked PDF at release (lib/handover), not through per-note keys.
  *
  * The title is encrypted separately from the body, with the same vault key,
  * so the note list can show titles without decrypting every attachment.
  */
 
-import {
-  generateChestKey,
-  exportKeyToHex,
-  encryptPayload,
-  decryptPayloadToString,
-} from "@/lib/crypto/aes-gcm";
-import { importPublicKeyFromPem, encryptChestKeyForBeneficiary } from "@/lib/crypto/asymmetric";
+import { encryptPayload, decryptPayloadToString } from "@/lib/crypto/aes-gcm";
 import {
   packAndEncryptSecretPayload,
   decryptAndUnpackSecretPayload,
@@ -163,14 +158,9 @@ export async function decryptNoteBody(
 }
 
 /**
- * Encrypts and persists a note. Only ciphertext, the IV and the sealed
- * envelope leave the device.
+ * Encrypts and persists a note. Only ciphertext and IVs leave the device.
  */
-export async function saveNote(
-  draft: NoteDraft,
-  vaultKey: CryptoKey,
-  beneficiaries: BeneficiaryRecord[]
-): Promise<Note> {
+export async function saveNote(draft: NoteDraft, vaultKey: CryptoKey): Promise<Note> {
   const mimeType = draft.file?.mimeType ?? "text/plain";
   const fileName = draft.file?.name ?? "";
 
@@ -183,21 +173,6 @@ export async function saveNote(
     vaultKey
   );
 
-  // Per-note chest key, sealed to the beneficiary's public key.
-  const chestKeyHex = await exportKeyToHex(await generateChestKey());
-
-  let envelopeHex = `E_ben_demo_${chestKeyHex}`;
-  const beneficiary = beneficiaries.find((b) => b.id === draft.beneficiaryId);
-  if (beneficiary?.publicKeyPem) {
-    try {
-      const pub = await importPublicKeyFromPem(beneficiary.publicKeyPem);
-      envelopeHex = await encryptChestKeyForBeneficiary(chestKeyHex, pub);
-    } catch {
-      // Demo keys are not always real PEM; fall back to the demo envelope
-      // rather than failing the user's save.
-    }
-  }
-
   const res = await apiFetch("/api/vault", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -209,7 +184,6 @@ export async function saveNote(
       mimeType,
       ciphertextHex: encrypted.ciphertextHex,
       ivHex: encrypted.ivHex,
-      encryptedChestKeyHex: envelopeHex,
       assignedBeneficiaryIds: draft.beneficiaryId ? [draft.beneficiaryId] : [],
     }),
   });

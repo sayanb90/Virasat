@@ -7,6 +7,7 @@ import { Eyebrow, PageTitle } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
 import type { PhaseInfo } from "@/lib/state/heartbeatMachine";
 import { apiFetch } from "@/lib/auth/client";
+import type { ReleaseSummary } from "@/lib/handover/familyCopy";
 
 interface SafetyState {
   simulatedElapsedDays: number;
@@ -39,9 +40,9 @@ function describe(state: SafetyState): {
   if (state.phaseInfo.isTriggered) {
     return {
       tone: "attention",
-      headline: "Your notes are being passed on",
+      headline: "We have asked your people to check on you",
       detail:
-        "We did not hear from you in time, so your Beneficiary is being given access. Check in now if you are alright.",
+        "We did not hear from you in time, so we have asked your Witnesses and Beneficiaries to look in on you. Nothing is sent unless one of each confirms and 21 more days pass. Check in now if you are alright.",
     };
   }
 
@@ -66,6 +67,8 @@ export default function SafetyCheckInPage() {
   const [saving, setSaving] = useState(false);
   const [justCheckedIn, setJustCheckedIn] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+  const [release, setRelease] = useState<ReleaseSummary | null>(null);
+  const [stopping, setStopping] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +77,8 @@ export default function SafetyCheckInPage() {
         const res = await apiFetch("/api/heartbeat");
         const data = await res.json();
         if (!cancelled && data.success) setState(data);
+        const handover = await (await apiFetch("/api/handover")).json();
+        if (!cancelled && handover.success) setRelease(handover.release);
       } catch (err) {
         console.error("Could not load safety state:", err);
       }
@@ -97,6 +102,21 @@ export default function SafetyCheckInPage() {
       setSaving(false);
     }
   }, []);
+
+  const stopRelease = async () => {
+    setStopping(true);
+    try {
+      const res = await apiFetch("/api/handover/stop", { method: "POST" });
+      if ((await res.json()).success) {
+        setJustCheckedIn(true);
+        setReloadToken((n) => n + 1);
+      }
+    } catch (err) {
+      console.error("Stopping the release failed:", err);
+    } finally {
+      setStopping(false);
+    }
+  };
 
   if (!state) {
     return <p className="py-14 text-center text-[17px] text-[var(--text-muted)]">Loading…</p>;
@@ -122,6 +142,23 @@ export default function SafetyCheckInPage() {
     <div className="pb-12">
       <Eyebrow>Safety check-in</Eyebrow>
       <PageTitle>Are you well?</PageTitle>
+
+      {release && release.state !== "delivered" && (
+        <div role="alert" className="mb-6 rounded-[18px] border-2 border-[var(--danger)] bg-white p-5">
+          <h2 className="text-[22px] font-bold leading-snug text-[var(--text)]">
+            Someone has told us you have passed away
+          </h2>
+          <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">
+            {release.confirmedBy.join(" and ")} {release.confirmedBy.length > 1 ? "have" : "has"} confirmed it.{" "}
+            {release.coolingOffEndsAt
+              ? `Your notes go to your family on ${new Date(release.coolingOffEndsAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })} unless you stop it.`
+              : "Nothing is sent until a Witness and a Beneficiary have both confirmed and 21 days have passed."}
+          </p>
+          <Button size="lg" variant="danger" onClick={stopRelease} disabled={stopping} className="mt-4 w-full">
+            {stopping ? "Stopping…" : "I am here — stop it"}
+          </Button>
+        </div>
+      )}
 
       <div
         className="rounded-[18px] p-5"

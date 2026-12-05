@@ -101,7 +101,7 @@ export interface RefreshRecord {
   usedAt: number | null;
 }
 
-export type CodePurpose = "signup" | "new-device" | "reset" | "recover";
+export type CodePurpose = "signup" | "new-device" | "reset" | "recover" | "confirm";
 
 export interface EmailCodeRecord {
   codeHash: string;

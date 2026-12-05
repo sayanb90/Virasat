@@ -26,7 +26,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const NATIVE_ORIGINS = ["capacitor://localhost", "https://localhost"];
 
 /** Pages reachable from an emailed link, served by the web host. */
-const EMAIL_LINK_PAGES = ["/witnesses/accept", "/welcome/recover/cancel"];
+const EMAIL_LINK_PAGES = ["/handover", "/welcome/recover/cancel"];
 
 function allowedOrigins(): Set<string> {
   const extra = (process.env.CORS_ALLOWED_ORIGINS ?? "")

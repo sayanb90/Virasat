@@ -42,6 +42,16 @@ export function createSendGridDriver(apiKey: string | undefined): EmailDriver {
               { type: "text/plain", value: message.text },
               ...(message.html ? [{ type: "text/html", value: message.html }] : []),
             ],
+            ...(message.attachments?.length
+              ? {
+                  attachments: message.attachments.map((a) => ({
+                    content: a.contentBase64,
+                    filename: a.filename,
+                    type: a.contentType,
+                    disposition: "attachment",
+                  })),
+                }
+              : {}),
           }),
         });
 
