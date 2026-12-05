@@ -81,6 +81,7 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/auth/recovery/kit/status": { POST: { rule: "public", because: "Needs the recovery's own token" } },
   "/api/auth/recovery/kit/complete": { POST: { rule: "public", because: "Needs the recovery token, after the 72-hour hold" } },
   "/api/auth/recovery/kit/cancel": { POST: { rule: "public", because: "Needs the emailed cancel token; it can only delay a recovery" } },
+  "/api/health": { GET: { rule: "public", because: "Says only whether the API and its database are up", answersAnyone: ["database"] } },
   "/api/billing/webhook": { POST: { rule: "public", because: "Checks the provider's signature" } },
   "/api/trusted-friends/accept": { POST: { rule: "public", because: "The friend has no account; needs the 32-byte invite token" } },
 

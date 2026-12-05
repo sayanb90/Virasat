@@ -7,20 +7,23 @@
  * touches it.
  */
 
-let offsetMs = 0;
+// On globalThis so every bundled copy of this module reads the same offset
+// (see lib/state/mockDatabase.ts).
+const g = globalThis as { __virasatClockOffsetMs?: number };
+const offset = () => g.__virasatClockOffsetMs ?? 0;
 
 export function now(): Date {
-  return new Date(Date.now() + offsetMs);
+  return new Date(Date.now() + offset());
 }
 
 export function nowMs(): number {
-  return Date.now() + offsetMs;
+  return Date.now() + offset();
 }
 
 export function advanceClockForTesting(ms: number): void {
-  offsetMs += ms;
+  g.__virasatClockOffsetMs = offset() + ms;
 }
 
 export function resetClockForTesting(): void {
-  offsetMs = 0;
+  g.__virasatClockOffsetMs = 0;
 }

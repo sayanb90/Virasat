@@ -1,6 +1,6 @@
 # Runbook: what is built, and how to take it live
 
-**Last updated:** 24 October 2026, at commit `4a03a72` on `authenticationEntitlements` (PR #6).
+**Last updated:** 4 December 2026, on `feat/SCRUM-37-postgres` (Postgres persistence).
 
 This file answers two questions:
 
@@ -68,7 +68,7 @@ Legend:
 | Static app build + separate API host | ✅ | `next.config.ts`, `proxy.ts` | |
 | CORS for the apps' origins only | ✅ | `proxy.ts` | |
 | Email (Resend / SendGrid) | 🟡 | `lib/email` | A provider account, a verified sending domain |
-| **Persistence** | 🟡 | `lib/persistence/snapshot.ts`, `instrumentation.ts` | With `DATA_FILE` set, every store is saved to one JSON file and loaded at start. For development and demos only: no database yet (§2, blocker 1) |
+| **Persistence** | 🟡 | `lib/persistence/postgres.ts`, `lib/persistence/rows.ts`, `instrumentation.ts` | Postgres with `DATABASE_URL`: one row per record, written after every API answer. Tested against a real database in CI; not yet run on the production host (SCRUM-229) |
 | Mock data | ✅ | `lib/dev/mockDb.ts`, `scripts/mock-db.ts` | `npm run db:mock` (§8.1) |
 | Tests and CI | ✅ | `tests/unit`, `features`, `e2e`, `.github/workflows` | |
 
@@ -79,21 +79,22 @@ Legend:
 None of these can be configured away. Each one is code to write first. Until
 all are done, run Virasat only with test data.
 
-1. **Persistence.** Accounts, sessions, vaults, the email outbox, billing and
-   push tokens live in memory. `DATA_FILE` saves them all to one JSON file
-   (every 2 seconds when something changed, and on shutdown) and loads it at
-   start, so a restart keeps everyone signed in. That is enough for
-   development and demos, not for users:
-   - one server process only; two would overwrite each other's file;
-   - the whole file is rewritten on every save;
-   - up to 2 seconds of changes are lost if the process is killed;
-   - no backups, and the file is readable by anyone with the disk.
-   The vaults themselves stay ciphertext in the file. Rate-limit counters are
-   not saved; a restart resets them.
-   The seams for a database are `lib/auth/store.ts`,
-   `lib/state/mockDatabase.ts`, `lib/email/outbox.ts` and
-   `lib/billing/ledger.ts`. Once it lands, set `AUTH_SERVER_SECRET` (§4.1) and
-   never change it.
+1. **Persistence.** Done in SCRUM-37: with `DATABASE_URL` set, every store
+   is kept in Postgres (`lib/persistence/postgres.ts`).
+   - The stores stay in memory as the working set. Each record (an account,
+     a session, a vault, an email sent) is one row in `records`, loaded at
+     start and written back when it changes: right after every API answer,
+     once a second as a backstop, and on SIGTERM. A write is one
+     transaction.
+   - **One API process per database.** Start-up takes an advisory lock and
+     refuses to run while another process holds it. More than one process
+     needs the stores to query Postgres directly, behind the same seams.
+   - Migrations (`lib/persistence/migrations.ts`) run at start, or with
+     `npm run db:migrate`.
+   - A production server without `DATABASE_URL` (or `DATA_FILE`) refuses to
+     start; so does one with a database and no `AUTH_SERVER_SECRET`.
+   - Rate-limit counters are not saved; a restart resets them.
+   - Still to do on the host (SCRUM-229): backups and a tested restore.
 2. **A real clock for the check-in ladder.**
    - `heartbeatMachine` and `dispatchDueEmails` work from
      `simulatedElapsedDays`, which only tests move.
@@ -158,6 +159,7 @@ release. Everything else is read by the API host at runtime.
 | Setting | Production value | Notes |
 | :--- | :--- | :--- |
 | `NODE_ENV` | `production` | Set by `next start`. Turns the stub sign-in driver off. |
+| `DATABASE_URL` | `postgres://…` | Required. One API process per database. Without it a production server refuses to start (`ALLOW_MEMORY_ONLY=1` overrides, for a throwaway demo only). |
 | `APP_URL` | `https://<api host>` | Links in emails. The API host is the only web server. |
 | `AUTH_SERVER_SECRET` | a long random value, fixed forever | Keys the fake salts for unknown emails. Changing it later reveals which emails had accounts. Set with persistence. |
 | `EMAIL_DRIVER` | `resend` or `sendgrid` | `console` (default) prints and sends nothing. |
@@ -181,8 +183,8 @@ release. Everything else is read by the API host at runtime.
 - `AUTH_PROVIDERS_DRIVER=stub`.
 
 **Development and staging only:**
-- `DATA_FILE` saves every store to this JSON file and loads it at start
-  (§2, blocker 1). Unset, everything is in memory. If others can reach the
+- `DATA_FILE` saves every store to this JSON file and loads it at start,
+  instead of a database. Ignored when `DATABASE_URL` is set. If others can reach the
   server, set `AUTH_SERVER_SECRET` too: otherwise the fake salts change on
   every restart, which tells an observer which addresses are real.
 - `EMAIL_REDIRECT_TO` delivers every email to this one address instead, with
@@ -224,8 +226,9 @@ plus the two pages a browser opens from an email:
 Every other app screen is a 404 there by design. The app itself ships inside
 the phone.
 
-1. **Prepare the host:** Node 22, HTTPS, the settings in §4.1 in its secret
-   store.
+1. **Prepare the host:** Node 22, Postgres 16, HTTPS, the settings in §4.1
+   in its secret store. `GET /api/health` answers 200 when the API and the
+   database are up, 503 when the database is not.
 2. **Build and start:**
    ```bash
    npm ci
@@ -241,8 +244,9 @@ the phone.
 6. **Once blocker 2 lands,** schedule the check-in job (at least daily).
 
 **To roll back:** redeploy the previous build. The apps keep working against
-an older API as long as no route they call was removed. Before persistence,
-any restart loses all data, so treat every deploy as a reset.
+an older API as long as no route they call was removed. Migrations only add,
+so an older build runs on a newer schema; take a backup before every deploy
+all the same.
 
 ---
 
@@ -412,8 +416,9 @@ printed password can open every seeded vault.
 | Command | What it runs |
 | :--- | :--- |
 | `npm run test:coverage` | Unit tests and Cucumber, under coverage, with the gate for code from phase 2 on (`.c8-new-code.json`) |
+| `tests/unit/persistence-postgres.test.ts` (in the above) | Against a real Postgres when `TEST_DATABASE_URL` is set (CI always sets it): an account and its notes survive a restart and sign in again, nothing is mailed twice, the database holds no plaintext body or password, a second server is refused |
 | `tests/unit/route-auth.test.ts` (in the above) | Every API route's rule: who may call it, 401/403 without the right session, no Owner reaching another's data. A new route fails it until it is given a rule |
-| `npm run build:e2e-split && npm run test:e2e:split` | Playwright against the static app and a separate API, as shipped |
+| `npm run build:e2e-split && npm run test:e2e:split` | Playwright against the static app and a separate API, as shipped. CI runs the API on Postgres (`DATABASE_URL`) |
 | `npm run test:e2e` | Playwright with app and API on one origin (development) |
 | `npm run db:mock` | Not a test: the mock data in §8.1, for trying the whole thing by hand |
 | CI: `.github/workflows/ci.yml` | All of the above, on every pull request |
@@ -428,6 +433,7 @@ deployed.
 
 | Date | Commit | Change |
 | :--- | :--- | :--- |
+| 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |
 | 2026-10-25 | `4dbd6a1` | Data file persistence and mock data. New settings: `DATA_FILE`, `EMAIL_REDIRECT_TO` (development and staging only); new: `npm run db:mock`. |
 | 2026-10-24 | `4a03a72` | Playwright for the Settings phones list and change password. |
