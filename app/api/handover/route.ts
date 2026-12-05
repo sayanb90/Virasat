@@ -5,7 +5,7 @@ import { readiness, replaceHandover, stateOf } from "@/lib/handover/release";
 import { requestPersist } from "@/lib/persistence/signal";
 
 /**
- * The Owner's handover code (docs/authentication.md §7), as the server
+ * The Owner's handover code (the Authentication design page (Notion) §7), as the server
  * sees it: Virasat's own piece, hashes of the other two, and a sealed copy
  * only the Owner's phone can open. Plus where a release stands.
  */

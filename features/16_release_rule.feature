@@ -4,7 +4,7 @@ Feature: Releasing an Owner's notes
   and someone inside it both say I have died, and I have had time to object
   So that no single person, Virasat included, can make it happen
 
-  # The Owner's decisions of 5 December 2026 (docs/authentication.md §7):
+  # The Owner's decisions of 5 December 2026 (the Authentication design page (Notion) §7):
   # a Witness AND a Beneficiary confirm, then 21 days pass with the Owner
   # warned throughout. The code that opens the PDFs is split three ways, so
   # this is enforced by the cryptography as well as by these rules.

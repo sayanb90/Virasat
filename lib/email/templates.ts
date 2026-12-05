@@ -7,7 +7,7 @@
  *   No email this app sends may contain key material, passphrase material,
  *   or any decrypted note content.
  *
- *   One exception, by design (docs/authentication.md §7): at release, each
+ *   One exception, by design (the Authentication design page (Notion) §7): at release, each
  *   Beneficiary gets the handover code that opens their PDF. It is sent only
  *   after a Witness and a Beneficiary have confirmed and the Owner's 21 days
  *   have passed, and always in its own email, never with the PDF.
@@ -266,7 +266,7 @@ export function passwordChanged(
 }
 
 /**
- * The Owner's veto on a Recovery Kit recovery (docs/authentication.md 3.6).
+ * The Owner's veto on a Recovery Kit recovery (the Authentication design page (Notion) 3.6).
  * One tap cancels it. Cancelling can only ever delay a recovery, never
  * expose anything, so the link alone is enough.
  */
@@ -302,7 +302,7 @@ export function recoveryStarted(
 }
 
 /* ---------------------------------------------------------------------- */
-/* Release (docs/authentication.md §7)                                    */
+/* Release (the Authentication design page (Notion) §7)                                    */
 /* ---------------------------------------------------------------------- */
 
 /** Plain text and HTML from the same paragraphs; HTML tags are dropped from the text. */

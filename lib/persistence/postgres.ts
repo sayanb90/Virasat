@@ -57,7 +57,7 @@ export async function startPostgresPersistence(
     const { rows: lock } = await lockClient.query<{ ok: boolean }>("SELECT pg_try_advisory_lock($1) AS ok", [LOCK_ID]);
     if (!lock[0]?.ok) {
       throw new Error(
-        "Another Virasat server is already using this database. Run one API process per database (docs/runbook.md §5)."
+        "Another Virasat server is already using this database. Run one API process per database (the Runbook (Notion) §5)."
       );
     }
     const applied = await migrate(lockClient);
@@ -189,7 +189,7 @@ export async function startPostgresPersistence(
     if (!process.env.NEXT_MANUAL_SIG_HANDLE) {
       log(
         "[data] WARNING: NEXT_MANUAL_SIG_HANDLE is not set, so stopping the server " +
-          "can lose changes made in its last second. Set NEXT_MANUAL_SIG_HANDLE=true (docs/runbook.md §5)."
+          "can lose changes made in its last second. Set NEXT_MANUAL_SIG_HANDLE=true (the Runbook (Notion) §5)."
       );
     }
   }

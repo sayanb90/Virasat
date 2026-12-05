@@ -5,7 +5,7 @@ import { MAX_WITNESSES } from "@/lib/state/mockDatabase";
 
 /**
  * The Owner's Witnesses: one or two people outside the family's interest
- * who confirm a death (docs/authentication.md §7). Naming one sends nothing;
+ * who confirm a death (the Authentication design page (Notion) §7). Naming one sends nothing;
  * the Owner's own mail app sends them their email.
  */
 export async function GET(req: Request) {

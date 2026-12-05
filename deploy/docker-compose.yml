@@ -48,7 +48,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # One API process per database: start-up refuses a second (docs/runbook.md §2).
+    # One API process per database: start-up refuses a second (the Runbook (Notion) §2).
     # Time for the last database write on shutdown.
     stop_grace_period: 30s
 

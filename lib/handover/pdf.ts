@@ -2,7 +2,7 @@
  * Virasat - A Beneficiary's family copy: their notes as a locked PDF.
  *
  * Built on the Owner's phone, because only the phone can read the notes
- * (docs/authentication.md §7). Locked with the handover code using the
+ * (the Authentication design page (Notion) §7). Locked with the handover code using the
  * standard PDF encryption (AES-256, ISO 32000-2), so it opens in any PDF
  * reader on any phone or computer, with no app and no account.
  *

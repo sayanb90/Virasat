@@ -1,5 +1,5 @@
 /**
- * Virasat - The handover code (docs/authentication.md §7).
+ * Virasat - The handover code (the Authentication design page (Notion) §7).
  *
  * One code per Owner opens every Beneficiary's PDF. It is never stored
  * whole. The Owner's phone makes three random pieces, one per role:

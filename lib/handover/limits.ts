@@ -1,5 +1,5 @@
 /**
- * Virasat - The numbers the release rule runs on (docs/authentication.md §7).
+ * Virasat - The numbers the release rule runs on (the Authentication design page (Notion) §7).
  * Kept apart from the store so the app's screens can show them without
  * pulling in server code.
  */

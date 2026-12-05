@@ -120,7 +120,7 @@ export function productionMailProblem(env: NodeJS.ProcessEnv = process.env): str
   if (forFiles) names.push(forFiles);
   for (const name of names) {
     if (name.toLowerCase() === "console") {
-      return "EMAIL_DRIVER is console, which sends nothing. Set EMAIL_DRIVER=brevo and BREVO_API_KEY (docs/runbook.md §5.1), or ALLOW_CONSOLE_EMAIL=1 for a throwaway server.";
+      return "EMAIL_DRIVER is console, which sends nothing. Set EMAIL_DRIVER=brevo and BREVO_API_KEY (the Runbook (Notion) §5.1), or ALLOW_CONSOLE_EMAIL=1 for a throwaway server.";
     }
     const driver = resolveDriver(env, name);
     if (!driver.ready) return driver.notReadyReason ?? `Email driver "${driver.name}" is not configured.`;

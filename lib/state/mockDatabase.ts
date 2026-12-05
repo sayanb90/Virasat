@@ -39,7 +39,7 @@ export interface VaultItemRecord {
 /**
  * What a Witness and a Beneficiary have in common: the Owner names them, the
  * Owner's own mail app sends them their piece of the handover code
- * (docs/authentication.md §7), and they reach Virasat only through the link
+ * (the Authentication design page (Notion) §7), and they reach Virasat only through the link
  * in that email.
  */
 interface HolderFields {
@@ -109,7 +109,7 @@ export interface ReleaseConfirmation {
 }
 
 /**
- * A release in progress (docs/release-and-entitlement.md §5, with the Owner's
+ * A release in progress (the Release, entitlement and billing plan page (Notion) §5, with the Owner's
  * decisions of 5 Dec 2026): one Witness and one Beneficiary confirm, then 21
  * days pass with the Owner able to stop it, then the notes are delivered.
  */

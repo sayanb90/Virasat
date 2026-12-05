@@ -33,9 +33,9 @@ async function startStores() {
   if (process.env.DATABASE_URL) {
     // Accounts now outlive the process, so the key behind the fake salts for
     // unknown emails must too: a new one at each restart would show an
-    // observer which addresses are real (docs/authentication.md).
+    // observer which addresses are real (the Authentication design page (Notion)).
     if (process.env.NODE_ENV === "production" && !process.env.AUTH_SERVER_SECRET) {
-      throw new Error("AUTH_SERVER_SECRET is not set. With a database it is required, and must never change (docs/runbook.md §5).");
+      throw new Error("AUTH_SERVER_SECRET is not set. With a database it is required, and must never change (the Runbook (Notion) §5).");
     }
     const { startPostgresPersistence } = await import("./lib/persistence/postgres");
     await startPostgresPersistence(process.env.DATABASE_URL);
@@ -49,7 +49,7 @@ async function startStores() {
   if (process.env.NODE_ENV === "production" && process.env.VIRASAT_E2E !== "1" && process.env.ALLOW_MEMORY_ONLY !== "1") {
     throw new Error(
       "DATABASE_URL is not set. A production server without a database loses every account when it restarts. " +
-        "Set DATABASE_URL (docs/runbook.md §5), or ALLOW_MEMORY_ONLY=1 for a throwaway server."
+        "Set DATABASE_URL (the Runbook (Notion) §5), or ALLOW_MEMORY_ONLY=1 for a throwaway server."
     );
   }
 }
