@@ -346,7 +346,7 @@ export default function SettingsPage() {
       <h2 className="mb-1 mt-9 text-[15px] font-semibold text-[var(--text-faint)]">Your account</h2>
       <ul className="divide-y divide-[var(--border)]">
         <li><SettingsRow href="/beneficiaries" label="Beneficiary" /></li>
-        <li><SettingsRow href="/trusted-friends" label="Trusted Friends" /></li>
+        <li><SettingsRow href="/witnesses" label="Witnesses" /></li>
         <li><SettingsRow href="/audit" label="Security log" /></li>
         <li><SettingsRow href="/help" label="Get support" /></li>
       </ul>

@@ -17,7 +17,7 @@ Feature: Email delivery
 
     Examples:
       | template          |
-      | trusted-friend    |
+      | witness    |
       | gentle            |
       | urgent            |
       | critical          |
@@ -36,8 +36,8 @@ Feature: Email delivery
     Given an email built from the "critical" template
     Then the message should avoid the words "dead man's switch, escalation, cryptographic, payload, ciphertext"
 
-  Scenario: An invitation carries a link the friend can actually open
-    Given an email built from the "trusted-friend" template
+  Scenario: An invitation carries a link the witness can actually open
+    Given an email built from the "witness" template
     Then the message should contain a link to the invite acceptance page
 
   # The ladder is recomputed from elapsed days on every read of the heartbeat,

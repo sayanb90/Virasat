@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/auth/http";
-import { TrustedFriendRecord } from "@/lib/state/mockDatabase";
+import { WitnessRecord } from "@/lib/state/mockDatabase";
 import { sendEmail, templateContext } from "@/lib/email";
-import { trustedFriendInvite } from "@/lib/email/templates";
+import { witnessInvite } from "@/lib/email/templates";
 
 export async function GET(req: Request) {
   const caller = requireSession(req);
@@ -11,8 +11,8 @@ export async function GET(req: Request) {
   const db = caller.vault;
   return NextResponse.json({
     success: true,
-    friends: db.getTrustedFriends(),
-    enabled: db.getSettings().trustedFriendsEnabled,
+    witnesses: db.getWitnesses(),
+    enabled: db.getSettings().witnessesEnabled,
   });
 }
 
@@ -32,15 +32,15 @@ export async function POST(req: Request) {
       );
     }
 
-    if (db.getTrustedFriends().some((f) => f.email.toLowerCase() === email.toLowerCase())) {
+    if (db.getWitnesses().some((f) => f.email.toLowerCase() === email.toLowerCase())) {
       return NextResponse.json(
         { success: false, error: "You have already invited that person." },
         { status: 409 }
       );
     }
 
-    const friend: TrustedFriendRecord = {
-      id: `tf-${Date.now()}-${randomBytes(3).toString("hex")}`,
+    const witness: WitnessRecord = {
+      id: `wit-${Date.now()}-${randomBytes(3).toString("hex")}`,
       name: name || email.split("@")[0],
       email,
       status: "Invited",
@@ -48,23 +48,23 @@ export async function POST(req: Request) {
       createdAt: new Date().toISOString(),
     };
 
-    db.addTrustedFriend(friend);
+    db.addWitness(witness);
 
     // Until now the token was minted, stored, and never sent — the invite
     // link had to be copy-pasted by hand. A failed send does not fail the
     // invite: the record exists, and the link is still shown in the UI.
     const delivery = await sendEmail(
-      trustedFriendInvite(templateContext(), {
-        friendName: friend.name,
-        friendEmail: friend.email,
+      witnessInvite(templateContext(), {
+        witnessName: witness.name,
+        witnessEmail: witness.email,
         ownerName: caller.user.name,
-        inviteToken: friend.inviteToken,
+        inviteToken: witness.inviteToken,
       })
     );
 
     return NextResponse.json({
       success: true,
-      friend,
+      witness,
       emailed: delivery.ok,
       ...(delivery.ok ? {} : { emailError: delivery.error }),
     });
@@ -83,5 +83,5 @@ export async function DELETE(req: Request) {
   if (!id) {
     return NextResponse.json({ success: false, error: "Missing id." }, { status: 400 });
   }
-  return NextResponse.json({ success: db.deleteTrustedFriend(id) });
+  return NextResponse.json({ success: db.deleteWitness(id) });
 }

@@ -39,7 +39,7 @@ Legend:
 | :--- | :--- | :--- | :--- |
 | Encrypted notes, attachments, categories (India + international) | ✅ | `lib/vault`, `lib/crypto`, `lib/taxonomy` | |
 | Backup export and restore | ✅ | `lib/vault/backup.ts` | |
-| Trusted Friends (invite, accept, disable) | ✅ | `app/trusted-friends` | The rename to Witness (`release-and-entitlement.md` §3) |
+| Witnesses (invite, accept, disable) | ✅ | `app/witnesses` | Renamed from Trusted Friends (SCRUM-81). Their release role, confirming a death, comes with the handover (SCRUM-38) |
 | Check-in ladder and escalation emails | 🟡 | `lib/state/heartbeatMachine.ts`, `lib/email/dispatch.ts`, `lib/jobs/daily.ts` | On the real clock, with the hourly check-in job (§2, blocker 2). Not yet run against a real inbox (SCRUM-230) |
 | Release to Beneficiaries (handover by email) | ❌ | | Phase 3b. Nothing delivers notes to anyone yet |
 | Entitlement (what a lapsed subscription does) | ❌ | `release-and-entitlement.md` | Billing events are not yet applied to accounts |
@@ -225,7 +225,7 @@ Until `FACEBOOK_APP_ID` is set, the Facebook SDK never starts.
 
 The same repository builds the API host (`BUILD_TARGET=api`). It serves `/api`,
 plus the two pages a browser opens from an email:
-- `/trusted-friends/accept`
+- `/witnesses/accept`
 - `/welcome/recover/cancel`
 
 Every other app screen is a 404 there by design. The app itself ships inside
@@ -299,7 +299,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X OPTIONS "$API/api/auth/login" \
   -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: POST'    # 403
 # App screens are not served here; the email-link pages are.
 curl -s -o /dev/null -w '%{http_code}\n' "$API/notes"                            # 404
-curl -s -o /dev/null -w '%{http_code}\n' "$API/trusted-friends/accept?token=x"   # 200
+curl -s -o /dev/null -w '%{http_code}\n' "$API/witnesses/accept?token=x"   # 200
 # The test routes are closed.
 curl -s -o /dev/null -w '%{http_code}\n' -X POST "$API/api/test/reset"           # 404
 curl -s -o /dev/null -w '%{http_code}\n' -X POST "$API/api/scheduler"            # 404
@@ -381,14 +381,14 @@ real crypto, so their notes really decrypt, and saves them to a data file:
 
 | Owner | Stage | What it shows |
 | :--- | :--- | :--- |
-| the inbox itself | healthy | Six notes, two Beneficiaries, one accepted Trusted Friend and one invited, a Recovery Kit |
+| the inbox itself | healthy | Six notes, two Beneficiaries, one accepted Witness and one invited, a Recovery Kit |
 | `+owner.gentle` | gentle reminder | |
 | `+owner.urgent` | urgent reminder | |
 | `+owner.critical` | final warning | |
 | `+owner.released` | released | Release notices to its Beneficiary |
 | `+owner.vacation` | on vacation | Nothing is sent |
 
-Every Beneficiary and Trusted Friend is a plus-address of the same inbox
+Every Beneficiary and Witness is a plus-address of the same inbox
 (`you+meera@gmail.com`), so all of it lands in one place. Every account has
 the same password, printed at the end with the Recovery Kit code and the
 invitation links.
@@ -439,6 +439,7 @@ deployed.
 | Date | Commit | Change |
 | :--- | :--- | :--- |
 | 2026-12-04 | SCRUM-39 | Note titles are encrypted on the device; `POST /api/vault` refuses a plaintext title. Existing titles are re-encrypted on each Owner's next unlock. Backup files are version 2 (version 1 files still restore). |
+| 2026-12-05 | SCRUM-81 | "Trusted Friend" is now "Witness" in the UI, routes (`/witnesses`, `/api/witnesses`), types, emails and tests. Data saved under the old names still loads. |
 | 2026-12-04 | SCRUM-227 | The check-in ladder runs on the real clock, sent by a job inside the API process; only the latest due step is sent. New setting: `CHECK_IN_JOB=off`. Reminder emails are keyed per Owner and cycle (they were shared by every Owner). |
 | 2026-12-04 | SCRUM-37 | Postgres persistence. New settings: `DATABASE_URL` (required in production), `ALLOW_MEMORY_ONLY`; `AUTH_SERVER_SECRET` now required with a database. New: `GET /api/health`, `npm run db:migrate`. |
 | 2026-10-30 | `985bc3e` | SCRUM-36: every API route has a tested rule. `GET /api/email` and `GET /api/billing` no longer list other accounts' mail and payments outside the test harness. |

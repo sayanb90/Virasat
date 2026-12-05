@@ -30,7 +30,7 @@ export const PUBLIC_ROUTES: Record<string, string> = {
   "auth/recovery/kit/status": "Carries its own recovery token.",
   "auth/recovery/kit/complete": "Carries its own recovery token.",
   "auth/recovery/kit/cancel": "The Owner's veto, by emailed link. Can only delay.",
-  "trusted-friends/accept": "Opened by someone who is not a Virasat user; carries its own token.",
+  "witnesses/accept": "Opened by someone who is not a Virasat user; carries its own token.",
   health: "Only whether the API and its database are up; nothing about any account",
   "billing/webhook": "Called by the payment provider; verified by its signature.",
   "test/reset": "Test harness only; 404 unless VIRASAT_E2E=1.",

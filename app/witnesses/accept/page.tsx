@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import AcceptInvite from "./AcceptInvite";
 
 /**
- * /trusted-friends/accept?token=…
+ * /witnesses/accept?token=…
  *
  * Opened from an emailed invitation, in a browser, by someone who is not a
  * Virasat user — so in the split deployment this page is served by the web

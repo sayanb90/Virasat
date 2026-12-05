@@ -26,5 +26,5 @@ export function noteHref(subcategoryId: string, noteId: string): string {
 }
 
 export function inviteAcceptPath(token: string): string {
-  return `/trusted-friends/accept?token=${encodeURIComponent(token)}`;
+  return `/witnesses/accept?token=${encodeURIComponent(token)}`;
 }

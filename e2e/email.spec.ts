@@ -27,8 +27,8 @@ test.describe("Email delivery", () => {
     expect(serialised.toLowerCase()).not.toContain("api_key");
   });
 
-  test("inviting a Trusted Friend actually sends them the invitation", async ({ page, api }) => {
-    await gotoUnlocked(page, "/trusted-friends");
+  test("inviting a Witness actually sends them the invitation", async ({ page, api }) => {
+    await gotoUnlocked(page, "/witnesses");
     await page.getByRole("button", { name: /Invite someone/i }).click();
     await page.getByLabel("Their name").fill("Meera");
     await page.getByLabel("Their email address").fill("meera@example.com");
@@ -45,7 +45,7 @@ test.describe("Email delivery", () => {
     const invite = outbox.find((e) => e.to === "meera@example.com");
     expect(invite, `No invitation was sent. Outbox: ${JSON.stringify(outbox)}`).toBeTruthy();
     expect(invite!.status).toBe("sent");
-    expect(invite!.subject).toMatch(/Trusted Friend/i);
+    expect(invite!.subject).toMatch(/Witness/i);
   });
 
   test("the ladder is sent once, however many times the safety screen is read", async ({

@@ -2,7 +2,7 @@ import { Given, When, Then } from "@cucumber/cucumber";
 import assert from "assert";
 
 import {
-  trustedFriendInvite,
+  witnessInvite,
   safetyCheckIn,
   beneficiaryRelease,
   verificationCode,
@@ -34,10 +34,10 @@ let lastDriverName = "";
 
 function build(template: string): EmailMessage {
   switch (template) {
-    case "trusted-friend":
-      return trustedFriendInvite(CTX, {
-        friendName: "Meera",
-        friendEmail: "meera@example.com",
+    case "witness":
+      return witnessInvite(CTX, {
+        witnessName: "Meera",
+        witnessEmail: "meera@example.com",
         ownerName: "Mr Sharma",
         inviteToken: "tok_abc123",
       });
@@ -187,7 +187,7 @@ Then("the message should avoid the words {string}", function (list: string) {
 
 Then("the message should contain a link to the invite acceptance page", function () {
   assert.ok(
-    message.text.includes("https://virasat.test/trusted-friends/accept?token=tok_abc123"),
+    message.text.includes("https://virasat.test/witnesses/accept?token=tok_abc123"),
     `The invite had no acceptance link. Text was:\n${message.text}`
   );
 });

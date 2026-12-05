@@ -15,19 +15,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: "Missing invite token." }, { status: 400 });
     }
 
-    let friend = null;
+    let witness = null;
     for (const { vault } of allVaults()) {
-      friend = vault.acceptTrustedFriend(String(token));
-      if (friend) break;
+      witness = vault.acceptWitness(String(token));
+      if (witness) break;
     }
-    if (!friend) {
+    if (!witness) {
       return NextResponse.json(
         { success: false, error: "That invitation link is not valid, or it has been withdrawn." },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({ success: true, friend });
+    return NextResponse.json({ success: true, witness });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Internal Server Error";
     return NextResponse.json({ success: false, error: message }, { status: 500 });

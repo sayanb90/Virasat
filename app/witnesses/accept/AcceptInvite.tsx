@@ -18,7 +18,7 @@ export default function AcceptInvite() {
   const accept = async () => {
     setState("working");
     try {
-      const res = await apiFetch("/api/trusted-friends/accept", {
+      const res = await apiFetch("/api/witnesses/accept", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
@@ -46,7 +46,7 @@ export default function AcceptInvite() {
         />
         <h1 className="text-[28px] font-bold leading-tight text-[var(--text)]">Thank you</h1>
         <p className="mx-auto mt-3 max-w-[36ch] text-[17px] leading-relaxed text-[var(--text-muted)]">
-          You are now a Trusted Friend. If they ever stop answering our check-ins, we will contact
+          You are now a Witness. If they ever stop answering our check-ins, we will contact
           you to ask whether they are alright. There is nothing else for you to do.
         </p>
       </div>
@@ -55,7 +55,7 @@ export default function AcceptInvite() {
 
   return (
     <div className="pb-12">
-      <Eyebrow>Trusted Friends</Eyebrow>
+      <Eyebrow>Witnesses</Eyebrow>
       <PageTitle>You have been asked to help</PageTitle>
 
       <div className="mb-7 flex justify-center">
@@ -67,7 +67,7 @@ export default function AcceptInvite() {
       </div>
 
       <p className="text-[17px] leading-relaxed text-[var(--text-muted)]">
-        Someone using Virasat has asked you to be one of their Trusted Friends. It is a small
+        Someone using Virasat has asked you to be one of their Witnesses. It is a small
         thing to agree to: if they ever stop answering our check-in messages, we will contact you
         and ask whether they are alright.
       </p>

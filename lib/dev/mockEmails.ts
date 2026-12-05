@@ -3,15 +3,15 @@
  *
  * For each seeded Owner: whatever the check-in ladder says is due (gentle,
  * urgent or final reminders; release notices to Beneficiaries once
- * released), and the invitation to any Trusted Friend who has not accepted.
+ * released), and the invitation to any Witness who has not accepted.
  * The same code paths the server uses (lib/email/dispatch.ts, the
- * invitation in app/api/trusted-friends), through the configured driver,
+ * invitation in app/api/witnesses), through the configured driver,
  * at most once each (the outbox remembers).
  */
 
 import { sendEmail, templateContext, listOutbox } from "../email";
 import { dispatchDueEmails } from "../email/dispatch";
-import { trustedFriendInvite } from "../email/templates";
+import { witnessInvite } from "../email/templates";
 import { vaultFor } from "../state/mockDatabase";
 import type { SeededAccount } from "./mockDb";
 
@@ -30,11 +30,11 @@ export async function sendMockEmails(accounts: SeededAccount[]): Promise<SentRow
     const vault = vaultFor(a.userId);
     await dispatchDueEmails(vault, { name: a.name, email: a.email });
 
-    for (const f of vault.getTrustedFriends().filter((x) => x.status !== "Accepted")) {
+    for (const f of vault.getWitnesses().filter((x) => x.status !== "Accepted")) {
       await sendEmail(
-        trustedFriendInvite(templateContext(), {
-          friendName: f.name,
-          friendEmail: f.email,
+        witnessInvite(templateContext(), {
+          witnessName: f.name,
+          witnessEmail: f.email,
           ownerName: a.name,
           inviteToken: f.inviteToken,
         })

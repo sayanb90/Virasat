@@ -60,8 +60,8 @@ async function main() {
   }
   const main = result.accounts[0];
   console.log(`\n  Recovery Kit code for ${main.email}: ${main.recoveryCode}`);
-  const invited = result.accounts.flatMap((a) => a.trustedFriends.filter((f) => !f.accepted));
-  for (const f of invited) console.log(`  Trusted Friend invitation for ${f.email}: /trusted-friends/accept?token=${f.inviteToken}`);
+  const invited = result.accounts.flatMap((a) => a.witnesses.filter((f) => !f.accepted));
+  for (const f of invited) console.log(`  Witness invitation for ${f.email}: /witnesses/accept?token=${f.inviteToken}`);
 
   if (values.send) {
     const status = mailerStatus();

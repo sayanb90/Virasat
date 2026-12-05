@@ -52,7 +52,7 @@ export interface BeneficiaryEnvelopeRecord {
   createdAt: string;
 }
 
-export interface TrustedFriendRecord {
+export interface WitnessRecord {
   id: string;
   name: string;
   email: string;
@@ -76,7 +76,7 @@ export interface AccountSettings {
   vacationUntil: string | null;
   /** When the current hold began, so the paused time can be credited back. */
   vacationStartedAt: string | null;
-  trustedFriendsEnabled: boolean;
+  witnessesEnabled: boolean;
 }
 
 export interface AuditLogRecord {
@@ -98,12 +98,12 @@ export class MockZeroKnowledgeDatabase {
   private beneficiaries: Map<string, BeneficiaryRecord> = new Map();
   private envelopes: Map<string, BeneficiaryEnvelopeRecord> = new Map();
   private auditLogs: AuditLogRecord[] = [];
-  private trustedFriends: Map<string, TrustedFriendRecord> = new Map();
+  private witnesses: Map<string, WitnessRecord> = new Map();
   private settings: AccountSettings = {
     checkInCycleDays: 365,
     vacationUntil: null,
     vacationStartedAt: null,
-    trustedFriendsEnabled: true,
+    witnessesEnabled: true,
   };
   /** When the Owner last checked in. The one source of truth for the ladder's clock. */
   public lastCheckInDate: string = clockNow().toISOString();
@@ -342,45 +342,45 @@ export class MockZeroKnowledgeDatabase {
     }
   }
 
-  // Trusted Friends
-  public getTrustedFriends(): TrustedFriendRecord[] {
-    return Array.from(this.trustedFriends.values());
+  // Witnesses
+  public getWitnesses(): WitnessRecord[] {
+    return Array.from(this.witnesses.values());
   }
 
-  public addTrustedFriend(friend: TrustedFriendRecord): TrustedFriendRecord {
-    this.trustedFriends.set(friend.id, friend);
+  public addWitness(witness: WitnessRecord): WitnessRecord {
+    this.witnesses.set(witness.id, witness);
     this.logAudit(
-      "Trusted Friend Invited",
+      "Witness Invited",
       "Heartbeat",
-      `Invited ${friend.email} to vouch for this account.`
+      `Invited ${witness.email} to vouch for this account.`
     );
-    return friend;
+    return witness;
   }
 
-  public acceptTrustedFriend(inviteToken: string): TrustedFriendRecord | null {
-    const friend = this.getTrustedFriends().find((f) => f.inviteToken === inviteToken);
-    if (!friend) return null;
-    if (friend.status === "Accepted") return friend;
+  public acceptWitness(inviteToken: string): WitnessRecord | null {
+    const witness = this.getWitnesses().find((f) => f.inviteToken === inviteToken);
+    if (!witness) return null;
+    if (witness.status === "Accepted") return witness;
 
-    const accepted: TrustedFriendRecord = {
-      ...friend,
+    const accepted: WitnessRecord = {
+      ...witness,
       status: "Accepted",
       acceptedAt: new Date().toISOString(),
     };
-    this.trustedFriends.set(accepted.id, accepted);
+    this.witnesses.set(accepted.id, accepted);
     this.logAudit(
-      "Trusted Friend Accepted",
+      "Witness Accepted",
       "Heartbeat",
       `${accepted.email} accepted and can now confirm your wellbeing.`
     );
     return accepted;
   }
 
-  public deleteTrustedFriend(id: string): boolean {
-    const friend = this.trustedFriends.get(id);
-    if (!friend) return false;
-    this.trustedFriends.delete(id);
-    this.logAudit("Trusted Friend Removed", "Heartbeat", `Removed ${friend.email}.`);
+  public deleteWitness(id: string): boolean {
+    const witness = this.witnesses.get(id);
+    if (!witness) return false;
+    this.witnesses.delete(id);
+    this.logAudit("Witness Removed", "Heartbeat", `Removed ${witness.email}.`);
     return true;
   }
 
@@ -395,13 +395,13 @@ export class MockZeroKnowledgeDatabase {
     this.vaultItems.clear();
     this.beneficiaries.clear();
     this.envelopes.clear();
-    this.trustedFriends.clear();
+    this.witnesses.clear();
     this.auditLogs = [];
     this.settings = {
       checkInCycleDays: 365,
       vacationUntil: null,
       vacationStartedAt: null,
-      trustedFriendsEnabled: true,
+      witnessesEnabled: true,
     };
     this.checkIn();
     this.seedInitialData();
@@ -418,7 +418,7 @@ export class MockZeroKnowledgeDatabase {
       vaultItems: [...this.vaultItems.values()],
       beneficiaries: [...this.beneficiaries.values()],
       envelopes: [...this.envelopes.values()],
-      trustedFriends: [...this.trustedFriends.values()],
+      witnesses: [...this.witnesses.values()],
       auditLogs: [...this.auditLogs],
       settings: { ...this.settings },
       simulatedElapsedDays: this.simulatedElapsedDays,
@@ -433,9 +433,11 @@ export class MockZeroKnowledgeDatabase {
     db.vaultItems = new Map(snap.vaultItems.map((x) => [x.id, x]));
     db.beneficiaries = new Map(snap.beneficiaries.map((x) => [x.id, x]));
     db.envelopes = new Map(snap.envelopes.map((x) => [x.id, x]));
-    db.trustedFriends = new Map(snap.trustedFriends.map((x) => [x.id, x]));
+    // Data saved before the rename to Witness kept them as trustedFriends.
+    db.witnesses = new Map((snap.witnesses ?? snap.trustedFriends ?? []).map((x) => [x.id, x]));
     db.auditLogs = snap.auditLogs.map(withoutNoteTitle);
-    db.settings = { ...snap.settings };
+    const { trustedFriendsEnabled, ...settings } = snap.settings as AccountSettings & { trustedFriendsEnabled?: boolean };
+    db.settings = { ...settings, witnessesEnabled: settings.witnessesEnabled ?? trustedFriendsEnabled ?? true };
     // simulatedElapsedDays in a snapshot is only a record of the day it was
     // taken; the clock is lastCheckInDate.
     db.lastCheckInDate = snap.lastCheckInDate;
@@ -460,7 +462,9 @@ export interface VaultSnapshot {
   vaultItems: VaultItemRecord[];
   beneficiaries: BeneficiaryRecord[];
   envelopes: BeneficiaryEnvelopeRecord[];
-  trustedFriends: TrustedFriendRecord[];
+  witnesses: WitnessRecord[];
+  /** The same list, as data saved before the rename to Witness named it. */
+  trustedFriends?: WitnessRecord[];
   auditLogs: AuditLogRecord[];
   settings: AccountSettings;
   simulatedElapsedDays: number;
