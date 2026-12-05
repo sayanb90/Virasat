@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { authStore } from "@/lib/auth/store";
-import { vaultFor, resetVaultsForTesting, allVaults } from "@/lib/state/mockDatabase";
+import { MockZeroKnowledgeDatabase, vaultFor, resetVaultsForTesting, allVaults, type VaultSnapshot } from "@/lib/state/mockDatabase";
 import { listOutbox, record as recordEmail, resetOutbox, alreadySent } from "@/lib/email/outbox";
 import { alreadyApplied, listLedger, record as recordLedger, resetLedger } from "@/lib/billing/ledger";
 import {
@@ -196,5 +196,39 @@ describe("the data file", () => {
     });
     assert.equal(code, 0);
     assert.deepEqual(loadSnapshotFile(file).vaults.map((v) => v.userId), ["user-sigterm"]);
+  });
+});
+
+describe("data saved before the rename to Witness", () => {
+  test("loads its Trusted Friends as Witnesses, and keeps the on/off setting", () => {
+    const vault = vaultFor("user-1");
+    vault.addWitness({
+      id: "tf-1",
+      name: "Anil",
+      email: "anil@example.com",
+      status: "Accepted",
+      inviteToken: "t",
+      createdAt: "2026-10-24T00:00:00.000Z",
+    });
+    vault.updateSettings({ witnessesEnabled: false });
+    // Rewrite the snapshot the way the old code wrote it.
+    const { witnesses, settings, ...rest } = vault.toSnapshot();
+    const { witnessesEnabled, ...oldSettings } = settings;
+    const old = { ...rest, trustedFriends: witnesses, settings: { ...oldSettings, trustedFriendsEnabled: witnessesEnabled } };
+
+    const loaded = MockZeroKnowledgeDatabase.fromSnapshot(old as unknown as VaultSnapshot);
+    assert.deepEqual(loaded.getWitnesses().map((w) => w.email), ["anil@example.com"]);
+    assert.equal(loaded.getSettings().witnessesEnabled, false);
+    assert.equal("trustedFriendsEnabled" in loaded.getSettings(), false);
+  });
+
+  test("a vault with neither list loads with no Witnesses, switched on", () => {
+    const snap: Partial<VaultSnapshot> = vaultFor("user-2").toSnapshot();
+    delete snap.witnesses;
+    const settings: Partial<VaultSnapshot["settings"]> = { ...snap.settings };
+    delete settings.witnessesEnabled;
+    const loaded = MockZeroKnowledgeDatabase.fromSnapshot({ ...snap, settings } as VaultSnapshot);
+    assert.deepEqual(loaded.getWitnesses(), []);
+    assert.equal(loaded.getSettings().witnessesEnabled, true);
   });
 });
