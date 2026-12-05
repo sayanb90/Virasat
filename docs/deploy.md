@@ -108,6 +108,7 @@ one proxy in front of it, which is what `TRUSTED_PROXY_HOPS=1` means.
 
 ```bash
 cd ~/virasat
+sudo mkdir -p /var/www/legacrypt && sudo cp -r site/. /var/www/legacrypt/
 sudo cp deploy/nginx/virasat.conf /etc/nginx/sites-available/legacrypt.tensortlabs.com
 sudo ln -s /etc/nginx/sites-available/legacrypt.tensortlabs.com /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
@@ -117,6 +118,13 @@ sudo certbot --nginx -d legacrypt.tensortlabs.com --redirect
 If `certbot` is missing: `sudo apt install certbot python3-certbot-nginx`.
 It adds the HTTPS block and the redirect to that file, and renews the
 certificate on its own, as it does for the server's other sites.
+
+The same host also serves the public website, the static pages in `site/`
+(plain HTML and CSS, no scripts), from `/var/www/legacrypt`. The file sends
+`/api`, `/handover`, `/welcome`, `/_next` and `/fonts` to the API and gives
+anything else to the website first, then to the API. To change the website,
+`git pull` and copy `site/.` over `/var/www/legacrypt` again; nginx needs no
+reload for that.
 
 `deploy/nginx/virasat.conf` raises nginx's request limit to 64 MB, because a
 Beneficiary's family copy is uploaded in one request and nginx refuses
