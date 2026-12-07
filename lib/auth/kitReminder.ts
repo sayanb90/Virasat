@@ -11,7 +11,7 @@
 
 import { useSyncExternalStore } from "react";
 
-const KEY = "virasat.kitPending";
+const KEY = "legacrypt.kitPending";
 const listeners = new Set<() => void>();
 
 function read(): boolean {

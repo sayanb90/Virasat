@@ -1,5 +1,5 @@
 /**
- * Virasat - Every store, kept in Postgres.
+ * legaCrypt - Every store, kept in Postgres.
  *
  * The stores (lib/auth/store.ts, lib/state/mockDatabase.ts, the email outbox
  * and the billing ledger) stay in memory as the working set. This module
@@ -23,7 +23,7 @@ import { diffRows, rowsToSnapshot, snapshotToRows, type Row } from "./rows";
 import { migrate } from "./migrations";
 import { onPersistRequest } from "./signal";
 
-/** Any fixed number; it only has to be the same in every Virasat process. */
+/** Any fixed number; it only has to be the same in every legaCrypt process. */
 const LOCK_ID = 0x56495241; // "VIRA"
 
 export interface PostgresPersistence {
@@ -57,7 +57,7 @@ export async function startPostgresPersistence(
     const { rows: lock } = await lockClient.query<{ ok: boolean }>("SELECT pg_try_advisory_lock($1) AS ok", [LOCK_ID]);
     if (!lock[0]?.ok) {
       throw new Error(
-        "Another Virasat server is already using this database. Run one API process per database (the Runbook (Notion) §5)."
+        "Another legaCrypt server is already using this database. Run one API process per database (the Runbook (Notion) §5)."
       );
     }
     const applied = await migrate(lockClient);

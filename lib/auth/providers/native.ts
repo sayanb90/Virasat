@@ -1,5 +1,5 @@
 /**
- * Virasat - Apple, Google and Facebook, checked by our server.
+ * legaCrypt - Apple, Google and Facebook, checked by our server.
  *
  * The app's native sheet hands back a token; this driver decides whether to
  * believe it. Nothing the app says about the person is trusted on its own.

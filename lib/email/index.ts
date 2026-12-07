@@ -1,5 +1,5 @@
 /**
- * Virasat - Mailer.
+ * legaCrypt - Mailer.
  *
  * Driver is chosen by environment, defaulting to `console`: a deployment that
  * forgot to configure email prints to the log rather than silently dropping a
@@ -11,7 +11,7 @@
  *                    optional, same choices: carries the messages that have
  *                    files (a Beneficiary's PDF at release) instead of
  *                    EMAIL_DRIVER, for when its provider limits file size
- *   EMAIL_FROM       e.g. "Virasat <no-reply@legacrypt.tensortlabs.com>"   (required for real sends)
+ *   EMAIL_FROM       e.g. "legaCrypt <no-reply@legacrypt.tensortlabs.com>"   (required for real sends)
  *   APP_URL          e.g. "https://legacrypt.tensortlabs.com"              (links in emails)
  *   BREVO_API_KEY    when a driver is brevo
  *   RESEND_API_KEY   when a driver is resend
@@ -32,7 +32,7 @@ import { claim, record } from "./outbox";
 import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "./types";
 import type { TemplateContext } from "./templates";
 
-const DEFAULT_FROM: EmailAddress = { email: "hello@virasat.local", name: "Virasat" };
+const DEFAULT_FROM: EmailAddress = { email: "hello@legacrypt.local", name: "legaCrypt" };
 const DEFAULT_APP_URL = "http://localhost:3000";
 
 /** Parses `Name <addr@host>` or a bare address. */
@@ -108,13 +108,13 @@ export function mailerStatus(): MailerStatus {
  *
  * Codes, reminders and the release itself all travel by email, so a server
  * that cannot send them is broken, however healthy it looks: sign-up would
- * wait for a code that never comes. Only the test harness (VIRASAT_E2E=1),
+ * wait for a code that never comes. Only the test harness (LEGACRYPT_E2E=1),
  * which reads the outbox instead, and a throwaway server that says so
  * (ALLOW_CONSOLE_EMAIL=1, for the restore drill in docs/deploy.md) run
  * without a provider.
  */
 export function productionMailProblem(env: NodeJS.ProcessEnv = process.env): string | null {
-  if (env.NODE_ENV !== "production" || env.VIRASAT_E2E === "1" || env.ALLOW_CONSOLE_EMAIL === "1") return null;
+  if (env.NODE_ENV !== "production" || env.LEGACRYPT_E2E === "1" || env.ALLOW_CONSOLE_EMAIL === "1") return null;
   const names = [env.EMAIL_DRIVER ?? "console"];
   const forFiles = env.EMAIL_ATTACHMENT_DRIVER?.trim();
   if (forFiles) names.push(forFiles);
@@ -155,15 +155,15 @@ export function redirected(message: EmailMessage, to: string | undefined = proce
  * alive. The result says what happened and the outbox records it.
  */
 // On globalThis: see lib/state/mockDatabase.ts.
-const mailG = globalThis as { __virasatSentForTesting?: EmailMessage[] };
+const mailG = globalThis as { __legacryptSentForTesting?: EmailMessage[] };
 
 /**
- * Every message handed to a driver, kept only when VIRASAT_E2E=1 so the
+ * Every message handed to a driver, kept only when LEGACRYPT_E2E=1 so the
  * end-to-end tests can read what a person would find in their inbox: the
  * PDF and the code at release. Read through /api/test/mail.
  */
 export function sentForTesting(): EmailMessage[] {
-  return (mailG.__virasatSentForTesting ??= []);
+  return (mailG.__legacryptSentForTesting ??= []);
 }
 
 export async function sendEmail(message: EmailMessage): Promise<SendResult & { skipped?: boolean }> {
@@ -189,7 +189,7 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult & { s
     return { ok: false, error };
   }
 
-  if (process.env.VIRASAT_E2E === "1") {
+  if (process.env.LEGACRYPT_E2E === "1") {
     const sent = sentForTesting();
     sent.push(message);
     if (sent.length > 200) sent.shift();

@@ -1,5 +1,5 @@
 /**
- * Virasat - Billing.
+ * legaCrypt - Billing.
  *
  * Driver is chosen by environment, defaulting to `stub`: a deployment that
  * has not been configured moves no money rather than half-configuring itself

@@ -1,6 +1,6 @@
 name: Native app builds
 
-# Compiles the iOS and Android shells, including the VirasatDevice plugin
+# Compiles the iOS and Android shells, including the LegacryptDevice plugin
 # (Swift and Java). Nothing here runs on a phone: it proves the native code
 # builds against the real SDKs. Behaviour on a device is checked by hand
 # (the Development plan page (Notion), phase 3 checklist).
@@ -32,7 +32,7 @@ on:
 env:
   # Baked into the bundle; the build refuses to run without one. Nothing
   # calls it here.
-  NEXT_PUBLIC_API_BASE: https://api.virasat.invalid
+  NEXT_PUBLIC_API_BASE: https://api.legacrypt.invalid
 
 jobs:
   android:

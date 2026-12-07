@@ -185,7 +185,7 @@ describe("the build's settings and the shared sheets", () => {
   test("outside the app there are no sheets, and asking for one says where they are", async () => {
     const sheets = await socialSheets();
     assert.deepEqual(sheets.available(), []);
-    await assert.rejects(sheets.signIn("apple", "n"), /only in the Virasat app/);
+    await assert.rejects(sheets.signIn("apple", "n"), /only in the legaCrypt app/);
     assert.equal(await socialSheets(), sheets, "shared");
   });
 });
@@ -206,7 +206,7 @@ describe("continueWithProviderSheet, end to end with the real server", () => {
     google = { privateKey: privateKey as CryptoKey, jwk: { ...(await exportJWK(publicKey)), kid: "g1", alg: "RS256" } };
     setIdentityDriverForTesting(
       createNativeIdentityDriver(
-        { apple: { clientIds: ["com.virasat.app"] }, google: { clientIds: ["web.apps.googleusercontent.com"] }, facebook: null },
+        { apple: { clientIds: ["com.tensortlabs.legacrypt"] }, google: { clientIds: ["web.apps.googleusercontent.com"] }, facebook: null },
         {
           keySet: () => createLocalJWKSet({ keys: [google.jwk] }),
           fetch,
@@ -260,7 +260,7 @@ describe("continueWithProviderSheet, end to end with the real server", () => {
           const idToken = await new SignJWT({ nonce, email: "x@privaterelay.appleid.com", email_verified: "true" })
             .setProtectedHeader({ alg: "RS256", kid: "g1" })
             .setIssuer(OIDC_ISSUERS.apple.issuers[0])
-            .setAudience("com.virasat.app")
+            .setAudience("com.tensortlabs.legacrypt")
             .setSubject("apple-sub-1")
             .setIssuedAt()
             .setExpirationTime("10m")

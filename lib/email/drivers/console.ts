@@ -18,7 +18,7 @@ export function createConsoleDriver(): EmailDriver {
         console.log(
           [
             "",
-            "──────────── Virasat email (not sent: console driver) ────────────",
+            "──────────── legaCrypt email (not sent: console driver) ────────────",
             `From:    ${from.name ? `${from.name} <${from.email}>` : from.email}`,
             `To:      ${message.to.name ? `${message.to.name} <${message.to.email}>` : message.to.email}`,
             `Subject: ${message.subject}`,

@@ -17,7 +17,7 @@ export default function BeneficiaryPage() {
       </p>
       <p className="mb-6 text-[17px] leading-relaxed text-[var(--text-muted)]">
         Send each person their email from your own mail. Without it they cannot ask for your notes,
-        and nobody else, Virasat included, can open them.
+        and nobody else, legaCrypt included, can open them.
       </p>
 
       <HolderList role="beneficiary" />

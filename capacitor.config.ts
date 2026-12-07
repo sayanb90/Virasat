@@ -10,8 +10,8 @@ import type { CapacitorConfig } from "@capacitor/cli";
  */
 const config: CapacitorConfig = {
   // The store identity. It cannot change once the app is published.
-  appId: "com.virasat.app",
-  appName: "Virasat",
+  appId: "com.tensortlabs.legacrypt",
+  appName: "legaCrypt",
   webDir: "out",
   ios: {
     // The page draws under the status bar itself (viewport-fit=cover).

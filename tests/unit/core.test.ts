@@ -39,7 +39,7 @@ describe("enrolment", () => {
     const b = await prepareEnrolment(true, ops);
     const aliases = [...keysOf(a), ...keysOf(b)].map((k) => (k as { alias: string }).alias);
     assert.equal(new Set(aliases).size, 6);
-    for (const alias of aliases) assert.match(alias, /^virasat\.[0-9a-f]{16}\.(signing|biometric|wrap)$/);
+    for (const alias of aliases) assert.match(alias, /^legacrypt\.[0-9a-f]{16}\.(signing|biometric|wrap)$/);
     assert.equal(plugin.keys.size, 6);
     assert.equal(plugin.keys.get(aliases[0])!.biometric, false, "the signing key has no biometric gate");
     assert.equal(plugin.keys.get(aliases[1])!.biometric, true);

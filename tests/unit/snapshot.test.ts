@@ -23,7 +23,7 @@ beforeEach(() => {
   resetVaultsForTesting();
   resetOutbox();
   resetLedger();
-  dir = mkdtempSync(path.join(tmpdir(), "virasat-data-"));
+  dir = mkdtempSync(path.join(tmpdir(), "legacrypt-data-"));
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -109,7 +109,7 @@ describe("a snapshot", () => {
   });
 
   test("refuses a file that is not ours, or from another version", () => {
-    assert.throws(() => restoreSnapshot({ format: "something-else" } as never), /not a Virasat data file/);
+    assert.throws(() => restoreSnapshot({ format: "something-else" } as never), /not a legaCrypt data file/);
     assert.throws(() => restoreSnapshot({ ...takeSnapshot(), version: 99 }), /version 99; this build reads version 1/);
   });
 });

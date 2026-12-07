@@ -42,7 +42,7 @@ function loadWith<T>(file: string, env: Record<string, string | undefined>): T {
 function req(pathname: string, origin?: string, method = "GET"): NextRequest {
   const headers = new Headers();
   if (origin) headers.set("origin", origin);
-  return new NextRequest(new URL(pathname, "https://api.virasat.example"), { method, headers });
+  return new NextRequest(new URL(pathname, "https://api.legacrypt.example"), { method, headers });
 }
 
 /** Every subcategory id in every locale pack. */
@@ -60,7 +60,7 @@ Given("the API host is configured to allow {string}", function (origin: string) 
 });
 
 Given("the API host is running on its own", function () {
-  process.env.VIRASAT_API_ONLY = "1";
+  process.env.LEGACRYPT_API_ONLY = "1";
 });
 
 When("a request to {string} arrives from {string}", function (pathname: string, origin: string) {
@@ -90,7 +90,7 @@ Then("no cookie or credential is allowed across origins", function () {
 
 When("a browser opens {string} on the API host", function (pathname: string) {
   response = proxy(req(pathname));
-  delete process.env.VIRASAT_API_ONLY;
+  delete process.env.LEGACRYPT_API_ONLY;
 });
 
 Then("the API host answers 404", function () {

@@ -1,5 +1,5 @@
 /**
- * Virasat Taxonomy — types
+ * legaCrypt Taxonomy — types
  *
  * The category tree is split into two layers:
  *

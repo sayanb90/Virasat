@@ -27,9 +27,9 @@ test.describe("Email delivery", () => {
     expect(serialised.toLowerCase()).not.toContain("api_key");
   });
 
-  test("naming a Witness sends them nothing from Virasat: their email comes from the Owner", async ({ api }) => {
-    // The email holds their piece of the handover code. If Virasat sent it,
-    // Virasat would hold every piece (the Authentication design page (Notion) §7).
+  test("naming a Witness sends them nothing from legaCrypt: their email comes from the Owner", async ({ api }) => {
+    // The email holds their piece of the handover code. If legaCrypt sent it,
+    // legaCrypt would hold every piece (the Authentication design page (Notion) §7).
     const created = await api.post("/api/witnesses", { data: { name: "Meera", email: "meera@example.com" } });
     expect((await created.json()).success).toBe(true);
     const outbox = (await (await api.get("/api/email")).json()).outbox as Array<{ to: string }>;
@@ -61,7 +61,7 @@ test.describe("Email delivery", () => {
       idempotencyKey: string;
     }>).filter((e) => e.idempotencyKey.startsWith("ladder:"));
     expect(outbox.length).toBe(first.emails.sent);
-    expect(outbox.every((e) => e.to === "owner@virasat.test")).toBe(true);
+    expect(outbox.every((e) => e.to === "owner@legacrypt.test")).toBe(true);
   });
 
   test("a paused account is not chased", async ({ api }) => {

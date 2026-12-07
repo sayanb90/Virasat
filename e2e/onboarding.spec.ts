@@ -28,7 +28,7 @@ test.describe("Onboarding", () => {
     await cont.click();
 
     await page.waitForURL(/welcome\/sign-in/);
-    await page.getByRole("button", { name: "I am new to Virasat" }).click();
+    await page.getByRole("button", { name: "I am new to legaCrypt" }).click();
     const send = page.getByRole("button", { name: "Send me a code" });
     await expect(send).toBeDisabled();
 
@@ -54,7 +54,7 @@ test.describe("Onboarding", () => {
 
   test("a Witness opening the Owner's email is NOT trapped by the gate", async ({ page, browser }) => {
     // The single most important moment in the product: the person opening the
-    // link is not a Virasat user and must never be asked to sign in.
+    // link is not a legaCrypt user and must never be asked to sign in.
     await signUp(page);
     await gotoUnlocked(page, "/witnesses");
     await page.getByRole("button", { name: /Name a Witness/i }).click();

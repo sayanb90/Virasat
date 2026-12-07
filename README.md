@@ -1,6 +1,6 @@
-# Virasat — a zero-knowledge vault for the things your family will need
+# legaCrypt — a zero-knowledge vault for the things your family will need
 
-**Virasat** is a digital estate vault with an automated check-in cycle, built for senior
+**legaCrypt** is a digital estate vault with an automated check-in cycle, built for senior
 citizens and their families. A person writes down what their family would otherwise have to
 hunt for (policy numbers, where the locker key is, who the nominee is) and it is encrypted
 on their own device before it goes anywhere. If they stop confirming they are well, the vault
@@ -15,7 +15,7 @@ HKDF, Argon2id), Capacitor 8 for the iOS and Android apps.
 
 ## Documentation
 
-All documentation lives in Notion (Virasat → Runbook, and Plan, research and engineering):
+All documentation lives in Notion (legaCrypt → Runbook, and Plan, research and engineering):
 the Developer guide (architecture, crypto, features, routes, tests, known gaps), the
 Authentication design, the Release, entitlement and billing plan, the Development plan, and
 the Runbook for going live. The repository keeps this README and the agent files

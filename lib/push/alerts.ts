@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Virasat - Alerts on this phone: asking for permission and keeping the
+ * legaCrypt - Alerts on this phone: asking for permission and keeping the
  * server's copy of the push token current.
  *
  * Inside the iOS and Android apps only (@capacitor/push-notifications, loaded

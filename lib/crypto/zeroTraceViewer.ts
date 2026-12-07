@@ -1,5 +1,5 @@
 /**
- * Virasat - In-Memory Zero-Trace Document & Media Viewer Engine
+ * legaCrypt - In-Memory Zero-Trace Document & Media Viewer Engine
  * Decrypts ciphertext blobs directly into volatile RAM memory buffers (ArrayBuffer/Uint8Array).
  * Renders decrypted image & PDF content strictly in memory using Canvas/SVG streams.
  * Prevents disk caching, revokes object URLs immediately, and provides screenshot/blur overlay state.
@@ -32,7 +32,7 @@ export async function loadZeroTracePayload(
   key: CryptoKey
 ): Promise<DecryptedMemoryItem> {
   cryptoLog(
-    "[Virasat ZeroTrace] [Load Start] Item ID:", id,
+    "[legaCrypt ZeroTrace] [Load Start] Item ID:", id,
     "| Title:", title,
     "| MimeType:", mimeType,
     "| Ciphertext len:", ciphertextHex?.length,
@@ -42,7 +42,7 @@ export async function loadZeroTracePayload(
   if (mimeType.startsWith("text/") || mimeType === "application/json") {
     try {
       const textContent = await decryptPayloadToString(ciphertextHex, ivHex, key);
-      cryptoLog("[Virasat ZeroTrace] [Text Decrypted Success] Decrypted char length:", textContent.length);
+      cryptoLog("[legaCrypt ZeroTrace] [Text Decrypted Success] Decrypted char length:", textContent.length);
       return {
         id,
         title,
@@ -52,7 +52,7 @@ export async function loadZeroTracePayload(
         byteSize: new TextEncoder().encode(textContent).length,
       };
     } catch (err) {
-      console.error("[Virasat ZeroTrace] [Text Decrypt Failed] Item:", id, err);
+      console.error("[legaCrypt ZeroTrace] [Text Decrypt Failed] Item:", id, err);
       throw err;
     }
   }
@@ -63,7 +63,7 @@ export async function loadZeroTracePayload(
     const blob = new Blob([rawBuffer], { type: mimeType });
     const objectUrl = URL.createObjectURL(blob);
 
-    cryptoLog("[Virasat ZeroTrace] [Binary Decrypted Success] ByteSize:", rawBuffer.byteLength, "| Blob ObjectURL generated");
+    cryptoLog("[legaCrypt ZeroTrace] [Binary Decrypted Success] ByteSize:", rawBuffer.byteLength, "| Blob ObjectURL generated");
 
     return {
       id,
@@ -74,7 +74,7 @@ export async function loadZeroTracePayload(
       byteSize: rawBuffer.byteLength,
     };
   } catch (err) {
-    console.error("[Virasat ZeroTrace] [Binary Decrypt Failed] Item:", id, err);
+    console.error("[legaCrypt ZeroTrace] [Binary Decrypt Failed] Item:", id, err);
     throw err;
   }
 }
@@ -83,7 +83,7 @@ export async function loadZeroTracePayload(
  * Cleans up and purges volatile in-memory object URL buffers immediately upon closing viewer modal.
  */
 export function purgeZeroTraceMemory(item: DecryptedMemoryItem): void {
-  cryptoLog("[Virasat ZeroTrace] [Purge Memory] Purging volatile memory for item:", item.id);
+  cryptoLog("[legaCrypt ZeroTrace] [Purge Memory] Purging volatile memory for item:", item.id);
   if (item.objectUrl) {
     URL.revokeObjectURL(item.objectUrl);
     item.objectUrl = undefined;

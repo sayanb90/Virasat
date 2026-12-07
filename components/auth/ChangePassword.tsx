@@ -25,7 +25,7 @@ export function ChangePassword({ onDone }: { onDone?: () => void }) {
   if (done) {
     return (
       <p role="status" className="text-[17px] leading-relaxed text-[var(--text)]">
-        Your password is changed. Any other phone signed in to Virasat has been signed out, and we have sent you an
+        Your password is changed. Any other phone signed in to legaCrypt has been signed out, and we have sent you an
         email to say so.
       </p>
     );

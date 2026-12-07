@@ -82,7 +82,7 @@ function str(v: unknown): string | undefined {
 /** Pulls our own reference back out of Razorpay's notes bag. */
 function referenceFrom(entity: RazorpayEntity | undefined): string | undefined {
   const notes = asRecord(entity?.notes);
-  return str(notes?.virasat_reference);
+  return str(notes?.legacrypt_reference);
 }
 
 export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
@@ -137,7 +137,7 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
           // Razorpay's own idempotency handle: the same receipt will not
           // create a second order.
           receipt: req.reference,
-          notes: { virasat_reference: req.reference },
+          notes: { legacrypt_reference: req.reference },
         },
       });
       if (!result.ok || !result.data) return { ok: false, error: result.error };
@@ -165,7 +165,7 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
           customer_notify: 1,
           ...(req.totalCycles ? { total_count: req.totalCycles } : {}),
           ...(req.startAt ? { start_at: req.startAt } : {}),
-          notes: { virasat_reference: req.reference },
+          notes: { legacrypt_reference: req.reference },
         },
       });
       if (!result.ok || !result.data) return { ok: false, error: result.error };

@@ -1,5 +1,5 @@
 /**
- * Virasat - The one place a route learns who is calling.
+ * legaCrypt - The one place a route learns who is calling.
  *
  * Every route under app/api/ either calls `requireSession` first, or is on
  * the public allow-list below. `e2e/auth.spec.ts` walks the route tree and
@@ -37,11 +37,11 @@ export const PUBLIC_ROUTES: Record<string, string> = {
   "handover/stop": "The Owner's veto, by emailed link (or their session). Can only delay.",
   health: "Only whether the API and its database are up; nothing about any account",
   "billing/webhook": "Called by the payment provider; verified by its signature.",
-  "test/reset": "Test harness only; 404 unless VIRASAT_E2E=1.",
-  "test/codes": "Test harness only; 404 unless VIRASAT_E2E=1.",
-  "test/clock": "Test harness only; 404 unless VIRASAT_E2E=1.",
-  "test/mail": "Test harness only; 404 unless VIRASAT_E2E=1.",
-  "test/job": "Test harness only; 404 unless VIRASAT_E2E=1.",
+  "test/reset": "Test harness only; 404 unless LEGACRYPT_E2E=1.",
+  "test/codes": "Test harness only; 404 unless LEGACRYPT_E2E=1.",
+  "test/clock": "Test harness only; 404 unless LEGACRYPT_E2E=1.",
+  "test/mail": "Test harness only; 404 unless LEGACRYPT_E2E=1.",
+  "test/job": "Test harness only; 404 unless LEGACRYPT_E2E=1.",
 };
 
 export function bearer(req: Request): string | null {
@@ -79,7 +79,7 @@ export function requireSession(
     return NextResponse.json(
       {
         success: false,
-        error: "Please finish unlocking Virasat first.",
+        error: "Please finish unlocking legaCrypt first.",
         code: "locked",
         needs: session.needs,
       },

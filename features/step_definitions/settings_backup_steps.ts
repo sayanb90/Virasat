@@ -102,5 +102,5 @@ When("a file that is not a backup is read back", function () {
 Then("reading it should fail with a clear message", function () {
   assert.ok(readError, "a non-backup file was accepted");
   assert.ok(readError instanceof BackupFormatError, "wrong error type");
-  assert.match(readError.message, /not a Virasat backup/);
+  assert.match(readError.message, /not a legaCrypt backup/);
 });

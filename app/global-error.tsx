@@ -30,7 +30,7 @@ export default function GlobalError({
       >
         <div style={{ maxWidth: "34ch", textAlign: "center" }}>
           <h1 style={{ fontSize: "24px", lineHeight: 1.3, margin: "0 0 12px" }}>
-            Virasat could not start
+            legaCrypt could not start
           </h1>
           <p style={{ fontSize: "17px", lineHeight: 1.6, color: "#5b6472", margin: "0 0 28px" }}>
             Nothing has been lost. Your notes stay encrypted on this device and

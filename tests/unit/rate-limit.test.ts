@@ -5,7 +5,7 @@ import { advanceClockForTesting, resetClockForTesting } from "@/lib/auth/clock";
 import { authStore } from "@/lib/auth/store";
 import { quietConsole, resetServer, serveApiInProcess } from "./harness";
 
-const req = (headers: Record<string, string> = {}) => new Request("https://api.virasat.test/api/auth/login", { headers });
+const req = (headers: Record<string, string> = {}) => new Request("https://api.legacrypt.test/api/auth/login", { headers });
 
 beforeEach(() => {
   resetRateLimitsForTesting();

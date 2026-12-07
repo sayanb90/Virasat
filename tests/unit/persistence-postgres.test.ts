@@ -178,7 +178,7 @@ describe("postgres persistence", { skip: !URL && "TEST_DATABASE_URL is not set" 
 
   test("a second server on the same database refuses to start", async () => {
     running = await startPostgresPersistence(URL!, quiet);
-    await assert.rejects(startPostgresPersistence(URL!, quiet), /Another Virasat server/);
+    await assert.rejects(startPostgresPersistence(URL!, quiet), /Another legaCrypt server/);
   });
 
   test("health: reachable, and not reachable", async () => {

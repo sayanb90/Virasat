@@ -1,5 +1,5 @@
 /**
- * Virasat - Keeping each Beneficiary's family copy up to date, on the
+ * legaCrypt - Keeping each Beneficiary's family copy up to date, on the
  * Owner's phone (the Authentication design page (Notion) §7, "Where the PDF comes from").
  *
  * Whenever a note is added, changed or deleted, and whenever the code is
@@ -124,7 +124,7 @@ export function loadBundledFonts(): Promise<PdfFonts> {
 
 function savedCountry(): CountryCode {
   try {
-    const stored = globalThis.localStorage?.getItem("virasat.country");
+    const stored = globalThis.localStorage?.getItem("legacrypt.country");
     return isCountryCode(stored) ? stored : DEFAULT_COUNTRY;
   } catch {
     return DEFAULT_COUNTRY;

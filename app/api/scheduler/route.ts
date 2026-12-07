@@ -9,12 +9,12 @@ import { getPhaseFromElapsedDays, generateNotificationsForElapsedDays } from "@/
  * which releases the vault to beneficiaries. Nothing in the UI calls it, so
  * leaving it reachable would hand any unauthenticated caller a remote
  * "release my vault now" button. Gated exactly like /api/test/reset: it 404s
- * unless VIRASAT_E2E=1, which only the Playwright config sets.
+ * unless LEGACRYPT_E2E=1, which only the Playwright config sets.
  */
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  if (process.env.VIRASAT_E2E !== "1") {
+  if (process.env.LEGACRYPT_E2E !== "1") {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   const caller = requireSession(req);

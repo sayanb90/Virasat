@@ -14,7 +14,7 @@ import { phoneAlerts } from "@/lib/push/alerts";
 /** Routes that render without the app chrome, or outside the sign-in gate. */
 // Pages for people without the app (Witnesses, Beneficiaries) carry no menu.
 const BARE_PREFIXES = ["/welcome", "/handover"];
-// An invited Witness is not a Virasat user, so the welcome flow must
+// An invited Witness is not a legaCrypt user, so the welcome flow must
 // not stand between them and the invitation they were sent.
 const PUBLIC_PREFIXES = ["/welcome", "/handover", "/claim"];
 

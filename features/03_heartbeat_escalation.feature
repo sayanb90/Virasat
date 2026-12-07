@@ -1,5 +1,5 @@
 Feature: Heartbeat & 5-Phase Escalation Engine
-  As a Virasat user
+  As a legaCrypt user
   I want an automated state machine that operates silently for most of my chosen cycle
   And progressively escalates through gentle reminders, SMS/Email alerts, daily countdowns, and vault release if I do not check in
   And I want the same escalation shape whichever check-in interval I pick

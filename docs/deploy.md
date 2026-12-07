@@ -1,6 +1,6 @@
 # Deploying the API host on a VPS
 
-How to run Virasat's API host on one Linux server (for example a Hostinger
+How to run legaCrypt's API host on one Linux server (for example a Hostinger
 VPS), from a clean machine to serving HTTPS, and how to upgrade, roll back,
 back up and restore it. The app itself ships inside the phone. This server
 is what the app talks to, and what the links in emails open.
@@ -25,10 +25,10 @@ Any Ubuntu 22.04 or 24.04 VPS with 2 GB of memory or more. As root:
 
 ```bash
 # A user to run things as, and SSH keys only.
-adduser --disabled-password --gecos "" virasat
-usermod -aG sudo virasat
-mkdir -p /home/virasat/.ssh && cp ~/.ssh/authorized_keys /home/virasat/.ssh/
-chown -R virasat:virasat /home/virasat/.ssh
+adduser --disabled-password --gecos "" legacrypt
+usermod -aG sudo legacrypt
+mkdir -p /home/legacrypt/.ssh && cp ~/.ssh/authorized_keys /home/legacrypt/.ssh/
+chown -R legacrypt:legacrypt /home/legacrypt/.ssh
 sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/' /etc/ssh/sshd_config
 systemctl restart ssh
 
@@ -38,7 +38,7 @@ ufw --force enable
 
 # Docker, from Docker's own repository.
 curl -fsSL https://get.docker.com | sh
-usermod -aG docker virasat
+usermod -aG docker legacrypt
 
 # Security updates install themselves.
 apt-get install -y unattended-upgrades
@@ -49,7 +49,7 @@ four ports there.
 
 ## 2. DNS
 
-For Virasat this is done: `legacrypt.tensortlabs.com` points at the
+For legaCrypt this is done: `legacrypt.tensortlabs.com` points at the
 Hostinger VPS (201.18.200.86), in Hostinger's DNS for `tensortlabs.com`.
 
 At your domain's DNS provider, add an **A record** for the API's name (for
@@ -60,11 +60,11 @@ cannot get a certificate before that.
 
 ## 3. First deploy
 
-As `virasat`:
+As `legacrypt`:
 
 ```bash
-git clone https://github.com/<owner>/Virasat.git ~/virasat
-cd ~/virasat/deploy
+git clone https://github.com/<owner>/Virasat.git ~/legacrypt
+cd ~/legacrypt/deploy
 cp .env.example .env
 chmod 600 .env
 ```
@@ -107,9 +107,9 @@ does. Caddy stays off, and the API listens on `127.0.0.1:3100` only
 one proxy in front of it, which is what `TRUSTED_PROXY_HOPS=1` means.
 
 ```bash
-cd ~/virasat
+cd ~/legacrypt
 sudo mkdir -p /var/www/legacrypt && sudo cp -r site/. /var/www/legacrypt/
-sudo cp deploy/nginx/virasat.conf /etc/nginx/sites-available/legacrypt.tensortlabs.com
+sudo cp deploy/nginx/legacrypt.conf /etc/nginx/sites-available/legacrypt.tensortlabs.com
 sudo ln -s /etc/nginx/sites-available/legacrypt.tensortlabs.com /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d legacrypt.tensortlabs.com --redirect
@@ -126,7 +126,7 @@ anything else to the website first, then to the API. To change the website,
 `git pull` and copy `site/.` over `/var/www/legacrypt` again; nginx needs no
 reload for that.
 
-`deploy/nginx/virasat.conf` raises nginx's request limit to 64 MB, because a
+`deploy/nginx/legacrypt.conf` raises nginx's request limit to 64 MB, because a
 Beneficiary's family copy is uploaded in one request and nginx refuses
 anything over 1 MB by default. If you change `API_LOCAL_PORT`, change the
 `proxy_pass` port in the file to match.
@@ -136,7 +136,7 @@ Then, from §3: `docker compose up -d --build` and the health check.
 ## 4. Upgrading
 
 ```bash
-cd ~/virasat && git pull
+cd ~/legacrypt && git pull
 cd deploy
 docker compose exec backup sh -c 'pg_dump -Fc > /backups/pre-upgrade-$(date -u +%Y%m%dT%H%M%SZ).dump'
 docker compose up -d --build api
@@ -153,7 +153,7 @@ build still runs on a newer schema.
 ## 5. Rolling back
 
 ```bash
-cd ~/virasat && git checkout <the previous release tag or commit>
+cd ~/legacrypt && git checkout <the previous release tag or commit>
 cd deploy && docker compose up -d --build api
 ```
 
@@ -174,14 +174,14 @@ unreachable.
 
 ## 7. Backups and restore
 
-`backup` writes `backups/virasat-<time>.dump` when it starts and every night
+`backup` writes `backups/legacrypt-<time>.dump` when it starts and every night
 at `BACKUP_HOUR_UTC`, and deletes dumps older than `BACKUP_KEEP_DAYS`.
 
 **Copy them off the server.** A backup on the same disk does not survive the
 server. For example, nightly from another machine:
 
 ```bash
-rsync -a virasat@<server>:virasat/deploy/backups/ ~/virasat-backups/
+rsync -a legacrypt@<server>:legacrypt/deploy/backups/ ~/legacrypt-backups/
 ```
 
 The dumps hold what the database holds: password hashes, wrapped keys and
@@ -191,8 +191,8 @@ vault ciphertext, never a password or a vault key. They are still sensitive
 To restore one (this replaces everything in the database):
 
 ```bash
-cd ~/virasat/deploy
-./restore.sh backups/virasat-2026-12-04T210000Z.dump
+cd ~/legacrypt/deploy
+./restore.sh backups/legacrypt-2026-12-04T210000Z.dump
 curl -s https://api.yourdomain.com/api/health
 ```
 

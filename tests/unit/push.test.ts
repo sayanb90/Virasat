@@ -13,8 +13,8 @@ const ec = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const pem = (k: KeyObject, type: "pkcs8" | "spki") => String(k.export({ type, format: "pem" }));
 
-const APNS: ApnsConfig = { keyP8: pem(ec.privateKey, "pkcs8"), keyId: "KEY123", teamId: "TEAM456", topic: "com.virasat.app", sandbox: false };
-const FCM: FcmConfig = { projectId: "virasat-test", clientEmail: "push@virasat-test.iam.gserviceaccount.com", privateKey: pem(rsa.privateKey, "pkcs8") };
+const APNS: ApnsConfig = { keyP8: pem(ec.privateKey, "pkcs8"), keyId: "KEY123", teamId: "TEAM456", topic: "com.tensortlabs.legacrypt", sandbox: false };
+const FCM: FcmConfig = { projectId: "legacrypt-test", clientEmail: "push@legacrypt-test.iam.gserviceaccount.com", privateKey: pem(rsa.privateKey, "pkcs8") };
 const MSG: PushMessage = { token: "a1b2c3d4e5f6a1b2c3d4e5f6", platform: "ios", title: "T", body: "B", data: { kind: "recovery-started" } };
 
 function recordingTransport(answers: Array<{ status: number; body?: string } | Error>) {
@@ -35,7 +35,7 @@ describe("APNs", () => {
     const [call] = calls;
     assert.equal(call.origin, "https://api.push.apple.com");
     assert.equal(call.path, `/3/device/${MSG.token}`);
-    assert.equal(call.headers["apns-topic"], "com.virasat.app");
+    assert.equal(call.headers["apns-topic"], "com.tensortlabs.legacrypt");
     assert.equal(call.headers["apns-push-type"], "alert");
     assert.deepEqual(JSON.parse(call.body), { aps: { alert: { title: "T", body: "B" }, sound: "default" }, kind: "recovery-started" });
     const jwt = call.headers.authorization.replace(/^bearer /, "");
@@ -96,8 +96,8 @@ describe("APNs", () => {
   });
 
   test("configuration: all four settings, with escaped newlines allowed in the key", () => {
-    const env = { APNS_KEY_P8: "-----BEGIN\\nX", APNS_KEY_ID: "K", APNS_TEAM_ID: "T", APNS_TOPIC: "com.virasat.app" };
-    assert.deepEqual(apnsConfigFromEnv(env), { keyP8: "-----BEGIN\nX", keyId: "K", teamId: "T", topic: "com.virasat.app", sandbox: false });
+    const env = { APNS_KEY_P8: "-----BEGIN\\nX", APNS_KEY_ID: "K", APNS_TEAM_ID: "T", APNS_TOPIC: "com.tensortlabs.legacrypt" };
+    assert.deepEqual(apnsConfigFromEnv(env), { keyP8: "-----BEGIN\nX", keyId: "K", teamId: "T", topic: "com.tensortlabs.legacrypt", sandbox: false });
     assert.equal(apnsConfigFromEnv({ ...env, APNS_SANDBOX: "1" })!.sandbox, true);
     assert.equal(apnsConfigFromEnv({ ...env, APNS_TOPIC: undefined }), null);
   });
@@ -154,7 +154,7 @@ describe("FCM", () => {
     assert.equal(payload.iss, FCM.clientEmail);
     assert.equal(payload.aud, "https://oauth2.googleapis.com/token");
     assert.equal(payload.scope, "https://www.googleapis.com/auth/firebase.messaging");
-    assert.equal(send.url, "https://fcm.googleapis.com/v1/projects/virasat-test/messages:send");
+    assert.equal(send.url, "https://fcm.googleapis.com/v1/projects/legacrypt-test/messages:send");
     assert.equal((send.init.headers as Record<string, string>).Authorization, "Bearer at-1");
     assert.deepEqual(JSON.parse(String(send.init.body)), {
       message: { token: ANDROID.token, notification: { title: "T", body: "B" }, data: { kind: "recovery-started" }, android: { priority: "HIGH" } },
@@ -246,7 +246,7 @@ describe("choosing and using a driver", () => {
       APNS_KEY_P8: APNS.keyP8,
       APNS_KEY_ID: "K",
       APNS_TEAM_ID: "T",
-      APNS_TOPIC: "com.virasat.app",
+      APNS_TOPIC: "com.tensortlabs.legacrypt",
       FCM_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: "p", client_email: "e", private_key: FCM.privateKey }),
     });
     assert.equal(configured.name, "native");

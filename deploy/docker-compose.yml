@@ -1,4 +1,4 @@
-# The Virasat API host on one machine: the API, Postgres, HTTPS, backups.
+# The legaCrypt API host on one machine: the API, Postgres, HTTPS, backups.
 # Everything is set in deploy/.env (copy deploy/.env.example). docs/deploy.md
 # walks through it.
 #
@@ -9,22 +9,22 @@
 #   nothing else on ports 80 and 443.
 # - The server's own nginx, on a server that already runs websites
 #   (COMPOSE_PROFILES unset). nginx proxies to the API on 127.0.0.1 with
-#   deploy/nginx/virasat.conf; docs/deploy.md §3b.
+#   deploy/nginx/legacrypt.conf; docs/deploy.md §3b.
 
-name: virasat
+name: legacrypt
 
 services:
   db:
     image: postgres:16
     restart: unless-stopped
     environment:
-      POSTGRES_USER: virasat
+      POSTGRES_USER: legacrypt
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
-      POSTGRES_DB: virasat
+      POSTGRES_DB: legacrypt
     volumes:
       - db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U virasat -d virasat"]
+      test: ["CMD-SHELL", "pg_isready -U legacrypt -d legacrypt"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -34,11 +34,11 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: virasat-api:latest
+    image: legacrypt-api:latest
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgres://virasat:${POSTGRES_PASSWORD}@db:5432/virasat
+      DATABASE_URL: postgres://legacrypt:${POSTGRES_PASSWORD}@db:5432/legacrypt
       # One proxy in front of the API: Caddy or the server's nginx.
       TRUSTED_PROXY_HOPS: "1"
     # On this machine only, never the internet: for the server's own nginx.
@@ -75,9 +75,9 @@ services:
     restart: unless-stopped
     environment:
       PGHOST: db
-      PGUSER: virasat
+      PGUSER: legacrypt
       PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: virasat
+      PGDATABASE: legacrypt
       KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
       BACKUP_HOUR: ${BACKUP_HOUR_UTC:-21}
     volumes:

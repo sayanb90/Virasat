@@ -53,7 +53,7 @@ async function call(route: string, body?: unknown, token?: string): Promise<Json
 /** The code in the newest console-driver email to `email`. */
 function lastCode(email: string): string {
   const logs = execSync("docker compose logs api --no-log-prefix", { cwd: DEPLOY, encoding: "utf8" });
-  const emails = logs.split("──────────── Virasat email").filter((b) => b.includes(`To:      ${email}`));
+  const emails = logs.split("──────────── legaCrypt email").filter((b) => b.includes(`To:      ${email}`));
   const m = emails.at(-1)?.match(/^\s+(\d{3}) ?(\d{3})\s*$/m);
   if (!m) throw new Error(`No code emailed to ${email}. Is EMAIL_DRIVER=console?`);
   return m[1] + m[2];

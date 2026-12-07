@@ -1,5 +1,5 @@
 /**
- * Virasat - Processed-webhook ledger.
+ * legaCrypt - Processed-webhook ledger.
  *
  * Providers retry. A delivery that times out on our side is sent again, and
  * the same `subscription.charged` arriving twice must not extend a
@@ -24,8 +24,8 @@ export interface LedgerEntry {
 }
 
 // On globalThis: see lib/state/mockDatabase.ts.
-const g = globalThis as { __virasatLedger?: { entries: LedgerEntry[]; applied: Set<string> } };
-const { entries, applied } = (g.__virasatLedger ??= { entries: [], applied: new Set<string>() });
+const g = globalThis as { __legacryptLedger?: { entries: LedgerEntry[]; applied: Set<string> } };
+const { entries, applied } = (g.__legacryptLedger ??= { entries: [], applied: new Set<string>() });
 
 export function alreadyApplied(eventId: string): boolean {
   return applied.has(eventId);

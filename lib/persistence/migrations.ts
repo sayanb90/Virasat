@@ -1,5 +1,5 @@
 /**
- * Virasat - Database migrations.
+ * legaCrypt - Database migrations.
  *
  * Append only. Each migration runs once, in order, inside a transaction, and
  * is recorded in `schema_migrations`. Never edit one that has shipped: add

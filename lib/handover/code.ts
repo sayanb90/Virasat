@@ -1,16 +1,16 @@
 /**
- * Virasat - The handover code (the Authentication design page (Notion) §7).
+ * legaCrypt - The handover code (the Authentication design page (Notion) §7).
  *
  * One code per Owner opens every Beneficiary's PDF. It is never stored
  * whole. The Owner's phone makes three random pieces, one per role:
  *
  *   handover_code = KDF( server_piece ‖ witness_piece ‖ beneficiary_piece )
  *
- *   server       held by Virasat, released only when the release rule is met
+ *   server       held by legaCrypt, released only when the release rule is met
  *   witness      in the email the Owner sent each Witness (the same piece)
  *   beneficiary  in the email the Owner sent each Beneficiary (the same piece)
  *
- * So no single party, Virasat included, can derive the code, and neither can
+ * So no single party, legaCrypt included, can derive the code, and neither can
  * the Witnesses together or the Beneficiaries together.
  *
  * Runs unchanged on the phone (to build the PDFs) and on the server (to send
@@ -28,7 +28,7 @@ export const CODE_LENGTH = 16;
 /** Crockford's base32: no I, L, O or U, so nothing reads as another letter. */
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-const SALT = new TextEncoder().encode("virasat/handover/v1");
+const SALT = new TextEncoder().encode("legacrypt/handover/v1");
 const INFO = new TextEncoder().encode("pdf-password");
 
 function subtle(): SubtleCrypto {
@@ -55,11 +55,11 @@ export function newPiece(): string {
 }
 
 /**
- * What Virasat stores to recognise a piece without holding it. The role is
+ * What legaCrypt stores to recognise a piece without holding it. The role is
  * part of the input, so a Witness piece can never pass as a Beneficiary's.
  */
 export async function pieceHash(role: HolderRole, piece: string): Promise<string> {
-  const data = new TextEncoder().encode(`virasat/handover/piece/v1:${role}:${piece}`);
+  const data = new TextEncoder().encode(`legacrypt/handover/piece/v1:${role}:${piece}`);
   return toHex(new Uint8Array(await subtle().digest("SHA-256", data)));
 }
 

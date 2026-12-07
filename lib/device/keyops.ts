@@ -1,5 +1,5 @@
 /**
- * Virasat - What a phone can DO with its keys.
+ * legaCrypt - What a phone can DO with its keys.
  *
  * Storage is not enough. On a real phone the biometric keys live in the
  * Secure Enclave (iOS) or Keystore (Android) and their private halves never
@@ -47,7 +47,7 @@ export function isNativeKey(key: DeviceKey): key is NativeKeyRef {
 export class BiometricsChangedError extends Error {
   constructor() {
     super(
-      "Your Face ID or fingerprint settings have changed, so Virasat needs your PIN this time. " +
+      "Your Face ID or fingerprint settings have changed, so legaCrypt needs your PIN this time. " +
         "You can turn Face ID back on in Settings."
     );
     this.name = "BiometricsChangedError";

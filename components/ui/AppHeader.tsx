@@ -19,7 +19,7 @@ function isNested(pathname: string): boolean {
  * - **The spine, not a wave.** The old header dissolved into a two-crest wave,
  *   which was the most recognisable borrowed element in the layout. A vertical
  *   edge block is a different device entirely, and it costs no height.
- * - **A serif wordmark.** "Virasat" means inheritance. Every app in this
+ * - **A serif wordmark.** "legaCrypt" means inheritance. Every app in this
  *   category sets its name in the same geometric sans next to a shield; a serif
  *   reads as something kept rather than something installed.
  * - **Status in words.** For a 65+ reader "All well" is legible at a glance
@@ -73,11 +73,11 @@ export function AppHeader({
 
           <Link
             href="/notes"
-            aria-label="Virasat home"
+            aria-label="legaCrypt home"
             className="flex min-w-0 flex-col rounded-lg py-1 transition-opacity hover:opacity-90"
           >
             <span className="font-serif text-[27px] font-semibold leading-none tracking-[0.005em] text-white">
-              Virasat
+              legaCrypt
             </span>
             <span className="mt-[6px] truncate text-[10.5px] font-semibold uppercase leading-none tracking-[0.16em] text-[var(--marigold)]">
               Your legacy, kept safe

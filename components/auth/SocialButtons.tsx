@@ -88,7 +88,7 @@ export function SocialButtons({ onResult }: { onResult: (r: SocialResult) => voi
         )}
       </div>
       <p className="mt-4 text-center text-[15px] leading-relaxed text-[var(--text-muted)]">
-        We only take your name and email from these. You will still choose a Virasat password.
+        We only take your name and email from these. You will still choose a legaCrypt password.
       </p>
     </>
   );
@@ -138,7 +138,7 @@ function TestProviderSheet({
       <div className="w-full max-w-[520px] rounded-t-[22px] bg-white p-6 sm:rounded-[22px]">
         <h2 className="text-[22px] font-bold text-[var(--text)]">Test {name} sign-in</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
-          This build has no real {name} sign-in yet. Enter what {name} would share with Virasat:
+          This build has no real {name} sign-in yet. Enter what {name} would share with legaCrypt:
           only a name and an email.
         </p>
         <div className="mt-5 space-y-4">

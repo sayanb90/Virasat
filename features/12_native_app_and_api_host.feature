@@ -1,6 +1,6 @@
 Feature: The app ships inside the phone, and the API lives on its own host
   As an Owner using the iOS or Android app
-  I want the app to reach Virasat's server, and nothing else to reach it as me
+  I want the app to reach legaCrypt's server, and nothing else to reach it as me
   And I want every link and every screen to keep working inside the app
 
   # The app is a static export carried in the native bundle (next.config.ts);
@@ -62,9 +62,9 @@ Feature: The app ships inside the phone, and the API lives on its own host
       | /welcome/recover/cancel?token=tok_2  |
 
   Scenario: A handover link the Owner emails opens on the web host, with the piece after the #
-    Given the app's API host is "https://api.virasat.example"
+    Given the app's API host is "https://api.legacrypt.example"
     When the app builds the handover link "link_abc" with piece "0a1b"
-    Then the link is "https://api.virasat.example/handover#l=link_abc&k=0a1b"
+    Then the link is "https://api.legacrypt.example/handover#l=link_abc&k=0a1b"
 
   # ── Screens that survive the native shell ─────────────────────────────
 

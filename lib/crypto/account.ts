@@ -1,5 +1,5 @@
 /**
- * Virasat - The device-side half of sign-up, sign-in and recovery.
+ * legaCrypt - The device-side half of sign-up, sign-in and recovery.
  *
  * Each function returns exactly what the server is allowed to see, plus what
  * stays on the device. Keeping that split in one place is the point: a

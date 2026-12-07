@@ -1,5 +1,5 @@
 /**
- * Virasat - Per-network limits on the routes someone could hammer.
+ * legaCrypt - Per-network limits on the routes someone could hammer.
  *
  * The flows already limit per account (five wrong passwords lock the
  * address) and per phone (five wrong PINs delete the server's half of the
@@ -50,8 +50,8 @@ interface Window {
 // On globalThis, like every store (see lib/state/mockDatabase.ts): Next can
 // load this module more than once (the routes, and instrumentation-node.ts via the
 // auth store), and a reset must clear the copy the routes count in.
-const g = globalThis as { __virasatRateLimits?: Map<string, Window> };
-const windows = (g.__virasatRateLimits ??= new Map<string, Window>());
+const g = globalThis as { __legacryptRateLimits?: Map<string, Window> };
+const windows = (g.__legacryptRateLimits ??= new Map<string, Window>());
 /** Beyond this many tracked keys, expired windows are swept on the next hit. */
 const SWEEP_AT = 10_000;
 

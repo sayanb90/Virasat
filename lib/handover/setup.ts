@@ -1,5 +1,5 @@
 /**
- * Virasat - Making the handover code, on the Owner's phone.
+ * legaCrypt - Making the handover code, on the Owner's phone.
  *
  * The phone makes the three pieces and the code (lib/handover/code.ts),
  * gives the server only its own piece and hashes of the other two, and

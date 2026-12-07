@@ -1,5 +1,5 @@
 /**
- * Virasat - What a phone holds, and how tier two uses it (the Authentication design page (Notion) §4).
+ * legaCrypt - What a phone holds, and how tier two uses it (the Authentication design page (Notion) §4).
  *
  * Pure crypto, no storage and no screens. The platform decides where the keys
  * live and what stands in front of them, through KeyOps (./keyops.ts):
@@ -57,7 +57,7 @@ export interface PreparedEnrolment {
  * old ones are discarded once the new enrolment is saved.
  */
 function newAliasPrefix(): string {
-  return `virasat.${randomSecretHex(8)}`;
+  return `legacrypt.${randomSecretHex(8)}`;
 }
 
 /** Step one: make this phone's keys. The public halves go to the server. */

@@ -32,7 +32,7 @@ test.describe("Backup", () => {
     expect(file).toBeTruthy();
 
     const backup = JSON.parse(readFileSync(file as string, "utf8"));
-    expect(backup.format).toBe("virasat-backup");
+    expect(backup.format).toBe("legacrypt-backup");
     expect(backup.notes).toHaveLength(1);
 
     // The whole point: a file safe to leave on someone else's cloud.
@@ -45,7 +45,7 @@ test.describe("Backup", () => {
     expect(backup.notes[0].ciphertextHex.length).toBeGreaterThan(0);
     expect(backup.notes[0].ivHex.length).toBeGreaterThan(0);
 
-    await expect(page.getByText(/Saved 1 note to virasat-backup-/)).toBeVisible();
+    await expect(page.getByText(/Saved 1 note to legacrypt-backup-/)).toBeVisible();
 
     // Lose everything, then restore from the file.
     const { items } = await (await api.get("/api/vault")).json();
@@ -72,7 +72,7 @@ test.describe("Backup", () => {
 
     // A version 1 file, as older apps wrote it: the title in plaintext.
     const legacy = {
-      format: "virasat-backup",
+      format: "legacrypt-backup",
       version: 1,
       createdAt: new Date().toISOString(),
       noteCount: 1,
@@ -88,7 +88,7 @@ test.describe("Backup", () => {
     await gotoUnlocked(page, "/notes");
     await navigateViaMenu(page, "Backup", /\/backup$/);
     await page.setInputFiles('input[type="file"]', {
-      name: "virasat-backup-old.json",
+      name: "legacrypt-backup-old.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(legacy)),
     });
@@ -105,7 +105,7 @@ test.describe("Backup", () => {
     await expect(page.getByText(/Nominee is Meera/)).toBeVisible();
   });
 
-  test("a file that is not a Virasat backup is refused", async ({ page }) => {
+  test("a file that is not a legaCrypt backup is refused", async ({ page }) => {
     await gotoUnlocked(page, "/notes");
     await navigateViaMenu(page, "Backup", /\/backup$/);
 
@@ -115,6 +115,6 @@ test.describe("Backup", () => {
       buffer: Buffer.from(JSON.stringify({ hello: "world" })),
     });
 
-    await expect(page.getByText(/not a Virasat backup/i)).toBeVisible();
+    await expect(page.getByText(/not a legaCrypt backup/i)).toBeVisible();
   });
 });

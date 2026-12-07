@@ -49,8 +49,8 @@ export function SetUpPhone({ onDone }: { onDone?: () => void }) {
   return (
     <div>
       <Heading
-        title="Lock Virasat on this phone"
-        body="Each time you open Virasat, it will ask for your face or your PIN, so nobody else can read your notes."
+        title="Lock legaCrypt on this phone"
+        body="Each time you open legaCrypt, it will ask for your face or your PIN, so nobody else can read your notes."
       />
 
       <div className="space-y-6">

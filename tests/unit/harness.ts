@@ -21,7 +21,7 @@ export const requests: string[] = [];
 
 export function serveApiInProcess(): void {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), "http://virasat.test");
+    const url = new URL(String(input), "http://legacrypt.test");
     const method = (init?.method ?? "GET").toUpperCase();
     requests.push(`${method} ${url.pathname}`);
     // eslint-disable-next-line @typescript-eslint/no-require-imports
