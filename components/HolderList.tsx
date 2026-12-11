@@ -3,7 +3,7 @@
 /**
  * The Witnesses and Beneficiaries screens. Both work the same way: name the
  * person here, then send them their email from your own mail app. The email
- * holds their piece of the handover code (docs/authentication.md §7), which
+ * holds their piece of the handover code (the Authentication design page (Notion) §7), which
  * is why Virasat never sends it.
  */
 

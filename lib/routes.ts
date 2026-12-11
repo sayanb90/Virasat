@@ -27,7 +27,7 @@ export function noteHref(subcategoryId: string, noteId: string): string {
 
 /**
  * The link in the email the Owner sends a Witness or Beneficiary
- * (docs/authentication.md §7). Everything travels after the `#`: browsers
+ * (the Authentication design page (Notion) §7). Everything travels after the `#`: browsers
  * never send that part to a server, and mail providers' link scanners do
  * not see it, so their piece of the code reaches nobody until they confirm.
  */

@@ -1,6 +1,6 @@
 /**
  * Virasat - Keeping each Beneficiary's family copy up to date, on the
- * Owner's phone (docs/authentication.md §7, "Where the PDF comes from").
+ * Owner's phone (the Authentication design page (Notion) §7, "Where the PDF comes from").
  *
  * Whenever a note is added, changed or deleted, and whenever the code is
  * made again, the phone rebuilds the PDFs that changed, locks them with the

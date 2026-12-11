@@ -33,7 +33,7 @@ export function htmlFromText(text: string): string {
  * in a message's headers. A retry that Brevo recognises comes back as a
  * `duplicate_request` error, which means the first try was accepted, so it
  * counts as sent. How Brevo applies the key has not been confirmed against
- * the live API yet (docs/runbook.md §5.1 lists it among the checks).
+ * the live API yet (the Runbook (Notion) §5.1 lists it among the checks).
  *
  * Brevo's help centre says an attachment should stay under 4 MB and a whole
  * message under 20 MB. The API reference states no limit, so this driver

@@ -10,7 +10,7 @@ import { readHandoverHash } from "@/lib/routes";
 
 /**
  * The page a Witness or Beneficiary opens from the Owner's email
- * (docs/authentication.md §7).
+ * (the Authentication design page (Notion) §7).
  *
  * Their piece of the handover code is after the `#`, so the browser never
  * sends it anywhere by itself and a mail provider's link scanner never sees

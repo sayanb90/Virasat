@@ -4,7 +4,7 @@ import { addHolder, markSent, removeHolder } from "@/lib/handover/holders";
 
 /**
  * The people the Owner's notes go to. Each receives, at release, a
- * password-protected PDF and the code to open it (docs/authentication.md
+ * password-protected PDF and the code to open it (the Authentication design page (Notion)
  * §7). Nobody holds a key pair: the server never generates, stores or sees
  * a private key for anyone.
  */

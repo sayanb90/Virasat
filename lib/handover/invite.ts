@@ -2,7 +2,7 @@
  * Virasat - The email the Owner sends each Witness and Beneficiary.
  *
  * It goes from the Owner's own mailbox, never from Virasat
- * (docs/authentication.md §7). The person's piece of the handover code is
+ * (the Authentication design page (Notion) §7). The person's piece of the handover code is
  * inside the link, after the `#`. If Virasat sent these emails, it would
  * hold every piece and could make the code whenever it liked.
  */

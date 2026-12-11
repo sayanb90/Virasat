@@ -1,5 +1,5 @@
 /**
- * Virasat - Releasing an Owner's notes (docs/authentication.md §7, and the
+ * Virasat - Releasing an Owner's notes (the Authentication design page (Notion) §7, and the
  * Owner's decisions of 5 December 2026).
  *
  * The rule:

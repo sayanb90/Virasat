@@ -29,7 +29,7 @@ test.describe("Email delivery", () => {
 
   test("naming a Witness sends them nothing from Virasat: their email comes from the Owner", async ({ api }) => {
     // The email holds their piece of the handover code. If Virasat sent it,
-    // Virasat would hold every piece (docs/authentication.md §7).
+    // Virasat would hold every piece (the Authentication design page (Notion) §7).
     const created = await api.post("/api/witnesses", { data: { name: "Meera", email: "meera@example.com" } });
     expect((await created.json()).success).toBe(true);
     const outbox = (await (await api.get("/api/email")).json()).outbox as Array<{ to: string }>;
