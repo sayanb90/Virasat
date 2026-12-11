@@ -1,5 +1,5 @@
 /**
- * Virasat - Turning escalation state into actual email.
+ * legaCrypt - Turning escalation state into actual email.
  *
  * The ladder is a pure function of elapsed days, recomputed on every read.
  * This module is the only place that decides a computed notification should

@@ -4,7 +4,7 @@
  * The Witnesses and Beneficiaries screens. Both work the same way: name the
  * person here, then send them their email from your own mail app. The email
  * holds their piece of the handover code (the Authentication design page (Notion) §7), which
- * is why Virasat never sends it.
+ * is why legaCrypt never sends it.
  */
 
 import React, { useCallback, useEffect, useState } from "react";

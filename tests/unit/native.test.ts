@@ -6,7 +6,7 @@ import {
   createNativeBridgeWith,
   createNativeKeyOps,
   pointToJwk,
-  type VirasatDevicePlugin,
+  type LegacryptDevicePlugin,
 } from "@/lib/device/native";
 import { BiometricsChangedError } from "@/lib/device/keyops";
 import { base64ToBytes } from "@/lib/device/der";
@@ -14,11 +14,11 @@ import type { DeviceState } from "@/lib/device/core";
 import { FakeDevicePlugin } from "../../features/support/fake_device_plugin";
 
 /** A plugin whose every method fails, with some overridden. */
-function pluginWith(overrides: Partial<VirasatDevicePlugin>): VirasatDevicePlugin {
+function pluginWith(overrides: Partial<LegacryptDevicePlugin>): LegacryptDevicePlugin {
   const fail = async () => {
     throw new Error("not in this test");
   };
-  return new Proxy(overrides as VirasatDevicePlugin, {
+  return new Proxy(overrides as LegacryptDevicePlugin, {
     get: (target, prop: string) => (target as unknown as Record<string, unknown>)[prop] ?? fail,
   });
 }
@@ -26,9 +26,9 @@ function pluginWith(overrides: Partial<VirasatDevicePlugin>): VirasatDevicePlugi
 const STATE: DeviceState = {
   deviceId: "dev-1",
   email: "meera@example.com",
-  signingKey: { alias: "virasat.aa.signing" },
-  biometricSigningKey: { alias: "virasat.aa.biometric" },
-  biometricWrapKey: { alias: "virasat.aa.wrap" },
+  signingKey: { alias: "legacrypt.aa.signing" },
+  biometricSigningKey: { alias: "legacrypt.aa.biometric" },
+  biometricWrapKey: { alias: "legacrypt.aa.wrap" },
   deviceSecretHex: "00".repeat(32),
   pinCopy: { ivHex: "01".repeat(12), ciphertextHex: "02".repeat(48) },
   biometricCopy: { ivHex: "", ciphertextHex: "03".repeat(256) },
@@ -55,8 +55,8 @@ describe("createNativeKeyOps", () => {
   test("signatures come back DER and leave as raw r‖s that verify", async () => {
     const plugin = new FakeDevicePlugin();
     const ops = createNativeKeyOps(plugin);
-    const { key, publicJwk } = await ops.createSigningKey("virasat.t.signing", false);
-    assert.deepEqual(key, { alias: "virasat.t.signing" });
+    const { key, publicJwk } = await ops.createSigningKey("legacrypt.t.signing", false);
+    assert.deepEqual(key, { alias: "legacrypt.t.signing" });
     const signature = await ops.sign(key, "नमस्ते challenge");
     const pub = createPublicKey({ key: publicJwk, format: "jwk" });
     assert.equal(base64ToBytes(signature).length, 64);
@@ -268,7 +268,7 @@ describe("createNativeBridge", () => {
 
   test("binds the plugin inside the app", () => {
     g.androidBridge = {};
-    g.Capacitor.PluginHeaders = [{ name: "VirasatDevice", methods: [] }];
+    g.Capacitor.PluginHeaders = [{ name: "LegacryptDevice", methods: [] }];
     const bridge = createNativeBridge();
     assert.equal(bridge.platform, "android");
   });

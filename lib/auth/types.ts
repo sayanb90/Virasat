@@ -1,5 +1,5 @@
 /**
- * Virasat - Sign-in records.
+ * legaCrypt - Sign-in records.
  *
  * See the Authentication design page (Notion) §5. None of these hold a password, a vault key
  * or a PIN: only slow hashes, hashes of random tokens, and blobs the server

@@ -1,5 +1,5 @@
 /**
- * Virasat - A snapshot of every store, as database rows, and back.
+ * legaCrypt - A snapshot of every store, as database rows, and back.
  *
  * Each record is one row: (store, key, value). A change to one account,
  * vault or email touches one row, not the whole data set. The stores keep

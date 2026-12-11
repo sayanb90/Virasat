@@ -1,5 +1,5 @@
 /**
- * A stand-in for the VirasatDevice plugin, for Cucumber.
+ * A stand-in for the LegacryptDevice plugin, for Cucumber.
  *
  * It returns exactly the formats the real plugins do — DER signatures, an
  * uncompressed P-256 point, an opaque wrap blob, standard base64 — using
@@ -7,8 +7,8 @@
  * rather than against itself. It also models what the hardware decides:
  * a cancelled prompt, and biometric keys invalidated by a new face.
  *
- * The real plugins live in ios/App/App/VirasatDevicePlugin.swift and
- * android/app/src/main/java/com/virasat/app/VirasatDevicePlugin.java.
+ * The real plugins live in ios/App/App/LegacryptDevicePlugin.swift and
+ * android/app/src/main/java/com/tensortlabs/legacrypt/LegacryptDevicePlugin.java.
  */
 
 import {
@@ -19,7 +19,7 @@ import {
   sign as nodeSign,
   type KeyObject,
 } from "node:crypto";
-import type { VirasatDevicePlugin } from "../../lib/device/native";
+import type { LegacryptDevicePlugin } from "../../lib/device/native";
 
 interface HardwareKey {
   purpose: "sign" | "wrap";
@@ -43,7 +43,7 @@ function rejection(message: string, code: string): Error {
   return Object.assign(new Error(message), { code });
 }
 
-export class FakeDevicePlugin implements VirasatDevicePlugin {
+export class FakeDevicePlugin implements LegacryptDevicePlugin {
   readonly keys = new Map<string, HardwareKey>();
   readonly items = new Map<string, string>();
   /** How many signatures the hardware has made. */

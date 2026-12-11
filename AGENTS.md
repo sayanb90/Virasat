@@ -13,7 +13,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 How planning agents and humans track work in this repo. Shared tooling (`/plan-work`, `/ship`, the nightly reconciler) lives in the private `dev-kit` repo.
 
-- **Project:** Virasat · Jira `SCRUM` · epic `SCRUM-9` · label `virasat`
+- **Project:** legaCrypt · Jira `SCRUM` · epic `SCRUM-9` · label `virasat` (the tracking label, unchanged: dev-kit and the Jira tickets key on it)
 - **Ticket keys:** every unit of work has a `SCRUM-<n>` ticket. Branch `<type>/SCRUM-<n>-<slug>`, PR title `SCRUM-<n>: ...`, commits mention the key. No ticket yet? Run `/plan-work` first.
 - **Status map:** first commit on a branch → In Progress · PR opened → In Review · PR merged → Done. An epic is In Progress when any child is, Done when all are.
 - **Runbook:** [Notion](https://app.notion.com/p/40a23f85984081edaf57e65462c939f2). Documentation lives in Notion, not in this repository. Humans own the prose; agents update it only through `/sync-docs`.

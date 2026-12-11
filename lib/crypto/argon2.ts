@@ -1,5 +1,5 @@
 /**
- * Virasat - Key Derivation & Fast Hex Codec Module
+ * legaCrypt - Key Derivation & Fast Hex Codec Module
  * Handles client-side derivation of K_master from user passphrase + salt
  * Memory-safe lookup table hex encoder/decoder for large file ciphertexts (PDFs/Images).
  * Zero-Knowledge Guarantee: Passphrase & Master Key NEVER leave the client.
@@ -119,7 +119,7 @@ export async function deriveMasterKey(
       keyRawHex,
     };
   } catch (err) {
-    console.error("[Virasat Crypto] [KDF Error] Failed to derive master key:", err);
+    console.error("[legaCrypt Crypto] [KDF Error] Failed to derive master key:", err);
     throw err;
   }
 }

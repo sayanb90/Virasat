@@ -1,9 +1,9 @@
 /**
- * Virasat - The email the Owner sends each Witness and Beneficiary.
+ * legaCrypt - The email the Owner sends each Witness and Beneficiary.
  *
- * It goes from the Owner's own mailbox, never from Virasat
+ * It goes from the Owner's own mailbox, never from legaCrypt
  * (the Authentication design page (Notion) §7). The person's piece of the handover code is
- * inside the link, after the `#`. If Virasat sent these emails, it would
+ * inside the link, after the `#`. If legaCrypt sent these emails, it would
  * hold every piece and could make the code whenever it liked.
  */
 
@@ -36,11 +36,11 @@ export function holderEmail(args: {
       ? [
           `Dear ${first},`,
           "",
-          `I have named you as a Witness in Virasat, which looks after my important papers for the family.`,
+          `I have named you as a Witness in legaCrypt, which looks after my important papers for the family.`,
           "",
           `Please keep this email. If anything happens to me, you will be asked to confirm it by opening the link below. You will never be sent my papers, and nothing happens on your word alone.`,
           "",
-          `Confirm with Virasat:`,
+          `Confirm with legaCrypt:`,
           link,
           "",
           `If you would like to check now that the link works, open it and choose "Check it works". That tells nobody anything.`,
@@ -51,11 +51,11 @@ export function holderEmail(args: {
       : [
           `Dear ${first},`,
           "",
-          `I use Virasat to keep my important papers safe for the family. If anything happens to me, you will receive my papers by email.`,
+          `I use legaCrypt to keep my important papers safe for the family. If anything happens to me, you will receive my papers by email.`,
           "",
-          `Please keep this email. If anything happens to me, open the link below to let Virasat know. Your papers will then reach you, after someone else has confirmed it too and a waiting period has passed.`,
+          `Please keep this email. If anything happens to me, open the link below to let legaCrypt know. Your papers will then reach you, after someone else has confirmed it too and a waiting period has passed.`,
           "",
-          `Confirm with Virasat:`,
+          `Confirm with legaCrypt:`,
           link,
           "",
           `If you would like to check now that the link works, open it and choose "Check it works". That tells nobody anything.`,

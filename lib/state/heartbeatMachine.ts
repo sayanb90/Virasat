@@ -1,5 +1,5 @@
 /**
- * Virasat - Heartbeat & Safety State Machine (1-Year Cycle)
+ * legaCrypt - Heartbeat & Safety State Machine (1-Year Cycle)
  * Manages the automated 12-month lifecycle per user:
  * Phase 0: Month 0 -> 9   | Silent Period (Zero communications)
  * Phase 1: Month 9 -> 11  | Gentle Reminders (5 Emails, spaced 12-14 days apart)
@@ -211,13 +211,13 @@ export function generateNotificationsForElapsedDays(
         id: `notif-p1-${index + 1}`,
         phase: 1,
         phaseName: "Phase 1: Gentle Reminder",
-        title: `Virasat Safety Check-In Reminder #${index + 1}`,
+        title: `legaCrypt Safety Check-In Reminder #${index + 1}`,
         channel: "Email",
-        recipient: "owner@virasat.vault",
+        recipient: "owner@legacrypt.vault",
         sentAtSimulatedDay: day,
         timestamp: timestampFor(day),
         status: "Delivered",
-        previewText: `Friendly reminder: Please confirm your safety status on Virasat. Your silent period ends in ${daysLeft(day)} days.`,
+        previewText: `Friendly reminder: Please confirm your safety status on legaCrypt. Your silent period ends in ${daysLeft(day)} days.`,
       });
     }
   });
@@ -229,13 +229,13 @@ export function generateNotificationsForElapsedDays(
         id: `notif-p2-${index + 1}`,
         phase: 2,
         phaseName: "Phase 2: Escalation Notice",
-        title: `URGENT: Virasat Safety Escalation #${index + 1}`,
+        title: `URGENT: legaCrypt Safety Escalation #${index + 1}`,
         channel: "Email",
-        recipient: "owner@virasat.vault",
+        recipient: "owner@legacrypt.vault",
         sentAtSimulatedDay: day,
         timestamp: timestampFor(day),
         status: "Delivered",
-        previewText: `Action required: Virasat safety escalation activated. Vault payload will be made accessible to designated beneficiaries in ${daysLeft(day)} days.`,
+        previewText: `Action required: legaCrypt safety escalation activated. Vault payload will be made accessible to designated beneficiaries in ${daysLeft(day)} days.`,
       });
     }
   });
@@ -251,11 +251,11 @@ export function generateNotificationsForElapsedDays(
       phaseName: "Phase 3: Critical Countdown",
       title: `CRITICAL COUNTDOWN: ${daysLeft(day)} Days to Vault Release`,
       channel: "Email",
-      recipient: "owner@virasat.vault",
+      recipient: "owner@legacrypt.vault",
       sentAtSimulatedDay: day,
       timestamp: timestampFor(day),
       status: "Delivered",
-      previewText: `FINAL WARNING: ${daysLeft(day)} days remaining. Tap 'I AM SAFE & WELL' in Virasat to reset your check-in timer before beneficiary envelopes are released.`,
+      previewText: `FINAL WARNING: ${daysLeft(day)} days remaining. Tap 'I AM SAFE & WELL' in legaCrypt to reset your check-in timer before beneficiary envelopes are released.`,
     });
 
     notifications.push({
@@ -268,7 +268,7 @@ export function generateNotificationsForElapsedDays(
       sentAtSimulatedDay: day,
       timestamp: timestampFor(day),
       status: "Delivered",
-      previewText: `[Virasat] Critical Safety Alert: ${daysLeft(day)} days until digital vault release. Open app to confirm safety.`,
+      previewText: `[legaCrypt] Critical Safety Alert: ${daysLeft(day)} days until digital vault release. Open app to confirm safety.`,
     });
   });
 
@@ -280,7 +280,7 @@ export function generateNotificationsForElapsedDays(
       phaseName: "Phase 4: Vault Release",
       title: "DIGITAL ESTATE RELEASED: Beneficiary Envelopes Unlocked",
       channel: "Email",
-      recipient: "beneficiaries@virasat.vault",
+      recipient: "beneficiaries@legacrypt.vault",
       sentAtSimulatedDay: bounds.total,
       timestamp: new Date().toLocaleString(),
       status: "Delivered",

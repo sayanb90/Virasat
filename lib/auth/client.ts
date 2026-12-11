@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Virasat - The app's side of signing in.
+ * legaCrypt - The app's side of signing in.
  *
  * One external store for "who is signed in, and is the vault open", read with
  * useSyncExternalStore. The access token and K_vault live in this module's
@@ -388,7 +388,7 @@ export async function setUpThisPhone(args: { pin: string; useBiometrics: boolean
   const bridge = deviceBridge();
   const biometrics = await bridge.biometrics();
   const withBiometrics = args.useBiometrics && biometrics.available;
-  if (withBiometrics && !(await bridge.promptBiometrics(`Turn on ${biometrics.label} for Virasat`))) {
+  if (withBiometrics && !(await bridge.promptBiometrics(`Turn on ${biometrics.label} for legaCrypt`))) {
     throw new Error(`${capitalise(biometrics.label)} was not turned on. You can use your PIN instead.`);
   }
   const previous = await loadDevice();
@@ -423,7 +423,7 @@ export async function setUpThisPhone(args: { pin: string; useBiometrics: boolean
  * caller then shows SetUpPhone, which finishes through setUpThisPhone.
  */
 export function prepareToSetUpAgain(): void {
-  if (state.status !== "unlocked" || !state.vaultKeyHex) throw new Error("Please unlock Virasat first.");
+  if (state.status !== "unlocked" || !state.vaultKeyHex) throw new Error("Please unlock legaCrypt first.");
   pendingVaultBytes = hexToBuffer(state.vaultKeyHex);
 }
 
@@ -466,7 +466,7 @@ export async function signInWithPassword(email: string, password: string, linkTi
  * Every other phone and session is signed out.
  */
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  if (state.status !== "unlocked" || !state.vaultKeyHex || !state.user) throw new Error("Please unlock Virasat first.");
+  if (state.status !== "unlocked" || !state.vaultKeyHex || !state.user) throw new Error("Please unlock legaCrypt first.");
   const kdf = await prelogin(state.user.email);
   const { authKeyHex: currentAuthKeyHex } = await loginProof(currentPassword, kdf);
   const next = await wrapWithPassword(newPassword, hexToBuffer(state.vaultKeyHex));
@@ -586,7 +586,7 @@ async function submitSocial(
 /** Path A. Face ID / PIN, then the email code, then a new password. */
 export async function startResetOnThisPhone(email: string): Promise<void> {
   const device = await loadDevice();
-  if (!device) throw new Error("This phone is not set up for Virasat.");
+  if (!device) throw new Error("This phone is not set up for legaCrypt.");
   const grant = await call<Grant>("/api/auth/recovery/device/start", { email, deviceId: device.deviceId });
   await applyGrant(grant);
   set({ needs: grant.needs, user: { name: "", email } });
@@ -668,7 +668,7 @@ export async function cancelRecoveryByLink(cancelToken: string): Promise<void> {
 
 /** A new Recovery Kit, replacing the old one. Returns the code to show. */
 export async function makeNewRecoveryKit(): Promise<{ recoveryCode: string }> {
-  if (!state.vaultKey) throw new Error("Please unlock Virasat first.");
+  if (!state.vaultKey) throw new Error("Please unlock legaCrypt first.");
   const bytes = new Uint8Array(await globalThis.crypto.subtle.exportKey("raw", state.vaultKey));
   const kit = await buildRecoveryKit(bytes);
   await call("/api/auth/recovery-kit", kit.send, "PUT");

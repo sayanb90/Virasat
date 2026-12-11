@@ -1,5 +1,5 @@
 /**
- * Virasat - In-Memory Zero-Knowledge Database Engine
+ * legaCrypt - In-Memory Zero-Knowledge Database Engine
  * Simulates Supabase PostgreSQL + S3 Blob Storage.
  * Security Contract: Stores ONLY base64/hex ciphertext blobs, salt, IVs, and
  * password-protected family PDFs. Server has ZERO ACCESS to plaintext data,
@@ -39,7 +39,7 @@ export interface VaultItemRecord {
 /**
  * What a Witness and a Beneficiary have in common: the Owner names them, the
  * Owner's own mail app sends them their piece of the handover code
- * (the Authentication design page (Notion) §7), and they reach Virasat only through the link
+ * (the Authentication design page (Notion) §7), and they reach legaCrypt only through the link
  * in that email.
  */
 interface HolderFields {
@@ -66,13 +66,13 @@ export type WitnessRecord = HolderFields;
 export { MAX_WITNESSES, COOLING_OFF_DAYS, LONE_CONFIRMATION_DAYS } from "../handover/limits";
 
 /**
- * The Owner's handover code, as the server holds it: Virasat's own piece,
+ * The Owner's handover code, as the server holds it: legaCrypt's own piece,
  * and enough to recognise the other two pieces without holding them.
  */
 export interface HandoverRecord {
   /** Goes up by one each time the code is made again. */
   version: number;
-  /** Virasat's piece. Useless without a Witness piece and a Beneficiary piece. */
+  /** legaCrypt's piece. Useless without a Witness piece and a Beneficiary piece. */
   serverPiece: string;
   witnessPieceHash: string;
   beneficiaryPieceHash: string;
@@ -458,7 +458,7 @@ export class MockZeroKnowledgeDatabase {
       for (const [id, holder] of map) map.set(id, { ...holder, sentAt: undefined, checkedAt: undefined });
     }
     if (this.release && !this.release.deliveredAt) this.stopRelease("The Owner made a new handover code.");
-    this.logAudit("Handover Code Made", "Crypto", `Handover code version ${version}. Virasat holds one of its three pieces.`);
+    this.logAudit("Handover Code Made", "Crypto", `Handover code version ${version}. legaCrypt holds one of its three pieces.`);
     return this.getHandover()!;
   }
 
@@ -682,8 +682,8 @@ export interface VaultSnapshot {
 // On globalThis, not module scope: Next may bundle a module more than once
 // (the routes, and instrumentation-node.ts that loads a snapshot at start-up),
 // and every copy must see the same vaults.
-const g = globalThis as { __virasatVaults?: Map<string, MockZeroKnowledgeDatabase> };
-const vaults = (g.__virasatVaults ??= new Map<string, MockZeroKnowledgeDatabase>());
+const g = globalThis as { __legacryptVaults?: Map<string, MockZeroKnowledgeDatabase> };
+const vaults = (g.__legacryptVaults ??= new Map<string, MockZeroKnowledgeDatabase>());
 
 /** The vault of the signed-in user. Created on first use. */
 export function vaultFor(userId: string): MockZeroKnowledgeDatabase {
@@ -698,7 +698,7 @@ export function vaultFor(userId: string): MockZeroKnowledgeDatabase {
 /**
  * Every vault, with its owner. Only for lookups that arrive without a
  * session by design — an invitation link opened by someone who is not a
- * Virasat user.
+ * legaCrypt user.
  */
 export function allVaults(): Array<{ userId: string; vault: MockZeroKnowledgeDatabase }> {
   return [...vaults.entries()].map(([userId, vault]) => ({ userId, vault }));

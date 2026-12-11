@@ -20,7 +20,7 @@ test.describe("Hardening in Settings", () => {
 
   test("this phone is listed, and cannot remove itself", async ({ page }) => {
     await openSigningIn(page);
-    const phones = page.getByRole("list", { name: "Phones signed in to Virasat" });
+    const phones = page.getByRole("list", { name: "Phones signed in to legaCrypt" });
     await expect(phones.getByRole("listitem")).toHaveCount(1);
     await expect(phones).toContainText("This browser");
     await expect(phones).toContainText("(this phone)");

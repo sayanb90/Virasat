@@ -1,4 +1,4 @@
-package com.virasat.app;
+package com.tensortlabs.legacrypt;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -46,7 +46,7 @@ import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
 
 /**
- * Virasat - This phone's keys, behind Android Keystore (lib/device/native.ts is
+ * legaCrypt - This phone's keys, behind Android Keystore (lib/device/native.ts is
  * the JavaScript side, and documents the formats).
  *
  * Three kinds of key, all generated inside Keystore (StrongBox when the phone
@@ -62,19 +62,19 @@ import javax.crypto.spec.PSource;
  * prompt is shown without one. A successful BIOMETRIC_STRONG prompt unlocks
  * every such key for AUTH_VALIDITY_SECONDS. Biometric enrolment needs Android
  * 11 (API 30): before it, a time-bound key also opens with the screen lock and
- * survives a new fingerprint, which is not the guarantee Virasat makes. Older
+ * survives a new fingerprint, which is not the guarantee legaCrypt makes. Older
  * phones use the PIN.
  *
  * Adding a fingerprint or face invalidates the biometric keys, and Keystore
  * throws KeyPermanentlyInvalidatedException. That is reported as
  * BIOMETRICS_CHANGED, and the app falls back to the PIN.
  */
-@CapacitorPlugin(name = "VirasatDevice")
-public class VirasatDevicePlugin extends Plugin {
+@CapacitorPlugin(name = "LegacryptDevice")
+public class LegacryptDevicePlugin extends Plugin {
 
     private static final String KEYSTORE = "AndroidKeyStore";
-    private static final String PREFS = "virasat.device";
-    private static final String STORAGE_KEY_ALIAS = "virasat.storage";
+    private static final String PREFS = "legacrypt.device";
+    private static final String STORAGE_KEY_ALIAS = "legacrypt.storage";
     private static final int AUTH_VALIDITY_SECONDS = 10;
     private static final int GCM_IV_BYTES = 12;
     private static final int GCM_TAG_BITS = 128;
@@ -120,7 +120,7 @@ public class VirasatDevicePlugin extends Plugin {
     private void prompt(PluginCall call, String reason, PromptOutcome outcome) {
         getActivity().runOnUiThread(() -> {
             BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Virasat")
+                .setTitle("legaCrypt")
                 .setSubtitle(reason)
                 .setNegativeButtonText("Use PIN")
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
@@ -263,7 +263,7 @@ public class VirasatDevicePlugin extends Plugin {
             return;
         }
         if (biometric && !canUseBiometrics()) {
-            call.reject("This phone cannot use biometrics for Virasat.", "BIOMETRY_UNAVAILABLE");
+            call.reject("This phone cannot use biometrics for legaCrypt.", "BIOMETRY_UNAVAILABLE");
             return;
         }
         try {

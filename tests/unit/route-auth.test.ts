@@ -33,7 +33,7 @@ const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
  * reset    a password reset or Recovery Kit recovery in progress
  * session  any session at all (reading it, ending it)
  * public   no session by design; each says what it checks instead
- * test     the test harness only: 404 unless VIRASAT_E2E=1
+ * test     the test harness only: 404 unless LEGACRYPT_E2E=1
  */
 type Rule = "owner" | "pending" | "reset" | "session" | "public" | "test";
 /** `answersAnyone`: needs nothing at all, and answers with nothing about anyone. */
@@ -127,7 +127,7 @@ function call(handler: Handler, route: string, method: string, token?: string, b
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (token) headers.authorization = `Bearer ${token}`;
   return handler(
-    new Request(`http://virasat.test${route}?id=someone-elses`, {
+    new Request(`http://legacrypt.test${route}?id=someone-elses`, {
       method,
       headers,
       ...(method === "GET" ? {} : { body: JSON.stringify(body) }),
@@ -172,10 +172,10 @@ beforeEach(() => {
   resetServer();
   resetVaultsForTesting();
   resetLedger();
-  delete process.env.VIRASAT_E2E;
+  delete process.env.LEGACRYPT_E2E;
 });
 afterEach(() => {
-  delete process.env.VIRASAT_E2E;
+  delete process.env.LEGACRYPT_E2E;
   restore();
 });
 
@@ -304,12 +304,12 @@ describe("one Owner, another Owner's data", () => {
     (require(path.join(ROOT, "app", route, "route.ts")) as Record<string, Handler>)[method];
 
   async function get(route: string, token: string) {
-    return (await handler(route, "GET")(new Request(`http://virasat.test${route}`, { headers: { authorization: `Bearer ${token}` } }))).json();
+    return (await handler(route, "GET")(new Request(`http://legacrypt.test${route}`, { headers: { authorization: `Bearer ${token}` } }))).json();
   }
 
   async function del(route: string, id: string, token: string) {
     const res = await handler(route, "DELETE")(
-      new Request(`http://virasat.test${route}?id=${id}`, { method: "DELETE", headers: { authorization: `Bearer ${token}` } })
+      new Request(`http://legacrypt.test${route}?id=${id}`, { method: "DELETE", headers: { authorization: `Bearer ${token}` } })
     );
     return res.json();
   }
@@ -344,7 +344,7 @@ describe("one Owner, another Owner's data", () => {
     assert.ok(email.status && !("outbox" in email), JSON.stringify(email));
     assert.ok(billing.status && !("ledger" in billing), JSON.stringify(billing));
 
-    process.env.VIRASAT_E2E = "1";
+    process.env.LEGACRYPT_E2E = "1";
     const outbox = (await get("/api/email", arjun.token)).outbox as Array<{ subject: string }>;
     assert.ok(outbox.some((m) => m.subject === "Meera left something for you"), "the test harness still reads them");
     assert.equal((await get("/api/billing", arjun.token)).ledger.length, 1);

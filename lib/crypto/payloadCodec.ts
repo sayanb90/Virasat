@@ -1,5 +1,5 @@
 /**
- * Virasat - Structured Vault Secret Payload Codec
+ * legaCrypt - Structured Vault Secret Payload Codec
  * Serializes text notes + file attachments into a unified zero-knowledge AES-256-GCM payload.
  */
 

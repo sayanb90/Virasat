@@ -40,7 +40,7 @@ const MESSAGE: EmailMessage = {
   idempotencyKey: "handover-pdf:rel_1:ben_1:0",
   attachments: [{ filename: "File 1.pdf", contentType: "application/pdf", contentBase64: "JVBERi0=" }],
 };
-const FROM = { email: "no-reply@legacrypt.tensortlabs.com", name: "Virasat" };
+const FROM = { email: "no-reply@legacrypt.tensortlabs.com", name: "legaCrypt" };
 
 describe("the Resend adapter", () => {
   test("sends one authenticated POST carrying the message, its attachment and an idempotency key", async () => {
@@ -55,7 +55,7 @@ describe("the Resend adapter", () => {
     assert.equal(headers.Authorization, "Bearer re_test_key");
     assert.equal(headers["Idempotency-Key"], MESSAGE.idempotencyKey);
     assert.deepEqual(JSON.parse(init.body as string), {
-      from: "Virasat <no-reply@legacrypt.tensortlabs.com>",
+      from: "legaCrypt <no-reply@legacrypt.tensortlabs.com>",
       to: ["Anita <anita@example.com>"],
       subject: MESSAGE.subject,
       text: "Hello",
@@ -137,7 +137,7 @@ describe("message shapes", () => {
     assert.equal(full.calls[0].url, "https://api.sendgrid.com/v3/mail/send");
     assert.deepEqual(JSON.parse(full.calls[0].init.body as string), {
       personalizations: [{ to: [{ email: "anita@example.com", name: "Anita" }], custom_args: { idempotency_key: MESSAGE.idempotencyKey } }],
-      from: { email: FROM.email, name: "Virasat" },
+      from: { email: FROM.email, name: "legaCrypt" },
       subject: MESSAGE.subject,
       content: [
         { type: "text/plain", value: "Hello" },
@@ -205,7 +205,7 @@ describe("the Brevo adapter", () => {
     assert.equal(headers["api-key"], "xkeysib-test");
     assert.equal(headers.Authorization, undefined);
     assert.deepEqual(JSON.parse(init.body as string), {
-      sender: { email: FROM.email, name: "Virasat" },
+      sender: { email: FROM.email, name: "legaCrypt" },
       to: [{ email: "anita@example.com", name: "Anita" }],
       subject: MESSAGE.subject,
       textContent: "Hello",
@@ -327,7 +327,7 @@ describe("a production server and its email (SCRUM-230)", () => {
     NODE_ENV: "production",
     EMAIL_DRIVER: "resend",
     RESEND_API_KEY: "re_x",
-    EMAIL_FROM: "Virasat <no-reply@legacrypt.tensortlabs.com>",
+    EMAIL_FROM: "legaCrypt <no-reply@legacrypt.tensortlabs.com>",
     APP_URL: "https://legacrypt.tensortlabs.com",
   } as NodeJS.ProcessEnv;
 
@@ -360,7 +360,7 @@ describe("a production server and its email (SCRUM-230)", () => {
 
   test("the test harness, a declared throwaway server and development start without a provider", () => {
     const bare = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
-    assert.equal(productionMailProblem({ ...bare, VIRASAT_E2E: "1" }), null);
+    assert.equal(productionMailProblem({ ...bare, LEGACRYPT_E2E: "1" }), null);
     assert.equal(productionMailProblem({ ...bare, ALLOW_CONSOLE_EMAIL: "1" }), null);
     assert.equal(productionMailProblem({ NODE_ENV: "development" } as NodeJS.ProcessEnv), null);
   });
@@ -374,7 +374,7 @@ describe("a send that fails", () => {
 
   beforeEach(() => {
     resetOutbox();
-    Object.assign(process.env, { EMAIL_DRIVER: "resend", RESEND_API_KEY: "re_x", EMAIL_FROM: "Virasat <no-reply@legacrypt.tensortlabs.com>" });
+    Object.assign(process.env, { EMAIL_DRIVER: "resend", RESEND_API_KEY: "re_x", EMAIL_FROM: "legaCrypt <no-reply@legacrypt.tensortlabs.com>" });
     console.warn = (line: string) => void warnings.push(line);
   });
   afterEach(() => {

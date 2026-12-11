@@ -9,7 +9,7 @@ import {
   type CountryCode,
 } from "@/lib/taxonomy";
 
-const STORAGE_KEY = "virasat.country";
+const STORAGE_KEY = "legacrypt.country";
 
 /**
  * The stored country is external state, so it is read through

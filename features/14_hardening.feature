@@ -1,5 +1,5 @@
 Feature: Hardening: limits, lost phones, passwords, stronger keys and alerts
-  As an Owner who keeps everything my family will need in Virasat
+  As an Owner who keeps everything my family will need in legaCrypt
   I want strangers slowed down, lost phones cut off, and my account to warn me in time
   And I want my password to stay mine to change, and harder to guess as the years go by
 
@@ -39,7 +39,7 @@ Feature: Hardening: limits, lost phones, passwords, stronger keys and alerts
   Scenario: Changing the password keeps the same vault, and says so by email
     Given "meera@example.com" has signed up on a phone with password "Mango-Tree-Rain-42"
     When she changes her password from "Mango-Tree-Rain-42" to "Brand-New-Password-7"
-    Then a "Your Virasat password was changed" email was sent to "meera@example.com"
+    Then a "Your legaCrypt password was changed" email was sent to "meera@example.com"
     And she can sign in with "Brand-New-Password-7" and open the same vault
     And she cannot sign in with "Mango-Tree-Rain-42"
 
@@ -63,7 +63,7 @@ Feature: Hardening: limits, lost phones, passwords, stronger keys and alerts
     And the app moves her account to the new settings
     Then her account uses Argon2id with 64 MiB
     And she can sign in with "Mango-Tree-Rain-42" and open the same vault
-    And no "Your Virasat password was changed" email was sent
+    And no "Your legaCrypt password was changed" email was sent
 
   Scenario: Someone with only the password cannot replace her keys
     Given "meera@example.com" has signed up on a phone with password "Mango-Tree-Rain-42"
@@ -75,7 +75,7 @@ Feature: Hardening: limits, lost phones, passwords, stronger keys and alerts
 
   # ── Alerts ────────────────────────────────────────────────────────────
 
-  Scenario: Her phone is alerted when someone starts a recovery, without saying what Virasat holds
+  Scenario: Her phone is alerted when someone starts a recovery, without saying what legaCrypt holds
     Given "meera@example.com" has signed up on a phone with password "Mango-Tree-Rain-42"
     And her phone has alerts turned on
     When someone starts a recovery for "meera@example.com" with her Recovery Kit

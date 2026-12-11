@@ -21,12 +21,12 @@ process.env.E2E_API_ORIGIN = API_ORIGIN;
 
 const apiServerEnv = {
   // Unlocks /api/test/reset and /api/scheduler for this run only.
-  VIRASAT_E2E: "1",
+  LEGACRYPT_E2E: "1",
   // Email: the console driver sends nothing, so nothing leaves the
   // machine. The ladder goes to the signed-in account, which the specs
-  // create as owner@virasat.test (e2e/support/app.ts).
+  // create as owner@legacrypt.test (e2e/support/app.ts).
   EMAIL_DRIVER: "console",
-  EMAIL_FROM: "Virasat <hello@virasat.test>",
+  EMAIL_FROM: "legaCrypt <hello@legacrypt.test>",
   // Emailed links open in a browser, so they point at the web host — which
   // in the split topology is the API host.
   APP_URL: API_ORIGIN,

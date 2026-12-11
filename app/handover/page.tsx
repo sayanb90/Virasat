@@ -182,8 +182,8 @@ export default function HandoverPage() {
         title={`Hello ${first}`}
         body={
           view.role === "witness"
-            ? `${view.ownerName} named you as a Witness in Virasat, which keeps their important papers for the family.`
-            : `${view.ownerName} uses Virasat to keep their important papers for you and the family.`
+            ? `${view.ownerName} named you as a Witness in legaCrypt, which keeps their important papers for the family.`
+            : `${view.ownerName} uses legaCrypt to keep their important papers for you and the family.`
         }
       />
 

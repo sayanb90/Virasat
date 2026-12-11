@@ -33,7 +33,7 @@ export function RecoveryKit({
       />
 
       <div className="recovery-kit rounded-[18px] border-2 border-[var(--marigold)] bg-white p-6 text-center">
-        <p className="text-[15px] font-semibold text-[var(--text-muted)]">Virasat Recovery Kit for</p>
+        <p className="text-[15px] font-semibold text-[var(--text-muted)]">legaCrypt Recovery Kit for</p>
         <p className="mt-1 text-[17px] font-semibold text-[var(--text)]">{email}</p>
         <p
           className="mt-5 break-all font-mono text-[26px] font-bold leading-snug tracking-[0.06em] text-[var(--text)]"

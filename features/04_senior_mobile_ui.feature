@@ -4,7 +4,7 @@ Feature: Senior Accessibility & Drawer Navigation
   So that I can reach my notes, my Beneficiary and my settings without hunting
 
   Scenario: Slide-out drawer lists every destination
-    Given a user on the Virasat notes screen
+    Given a user on the legaCrypt notes screen
     When the user opens the main menu
     Then the drawer should list "My notes", "Safety check-in", "Beneficiary", and "Settings"
     And the drawer should also offer "Witnesses", "Backup", and "Inherited notes"

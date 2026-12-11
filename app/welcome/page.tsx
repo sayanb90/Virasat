@@ -11,11 +11,11 @@ import { COUNTRY_OPTIONS, type CountryCode } from "@/lib/taxonomy";
 const STEPS = [
   {
     title: "Tell us where you live",
-    body: "This decides which categories and examples Virasat shows you. You can change it later.",
+    body: "This decides which categories and examples legaCrypt shows you. You can change it later.",
   },
   {
     title: "Sign in, then unlock with your face",
-    body: "Sign in with your email, or with Apple, Google or Facebook. After that, Virasat opens with Face ID or a PIN, so nobody else can read your notes.",
+    body: "Sign in with your email, or with Apple, Google or Facebook. After that, legaCrypt opens with Face ID or a PIN, so nobody else can read your notes.",
   },
   {
     title: "Your notes are encrypted",
@@ -98,7 +98,7 @@ export default function WelcomePage() {
                         className="mt-1 h-6 w-6 shrink-0 accent-[var(--action)]"
                       />
                       <span className="text-[17px] leading-relaxed text-[var(--text)]">
-                        I accept Virasat&apos;s terms and conditions
+                        I accept legaCrypt&apos;s terms and conditions
                       </span>
                     </label>
                   </div>

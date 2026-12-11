@@ -4,7 +4,7 @@ import LocalAuthentication
 import Security
 import UIKit
 
-/// Virasat - This phone's keys, in the Secure Enclave (lib/device/native.ts is
+/// legaCrypt - This phone's keys, in the Secure Enclave (lib/device/native.ts is
 /// the JavaScript side, and documents the formats).
 ///
 /// Every key is a P-256 key generated inside the Secure Enclave, so its
@@ -26,10 +26,10 @@ import UIKit
 /// Everything else (this phone's saved state, the refresh token) is a
 /// Keychain item readable only while the phone is unlocked, and never synced
 /// or restored to another device.
-@objc(VirasatDevicePlugin)
-public class VirasatDevicePlugin: CAPPlugin, CAPBridgedPlugin {
-    public let identifier = "VirasatDevicePlugin"
-    public let jsName = "VirasatDevice"
+@objc(LegacryptDevicePlugin)
+public class LegacryptDevicePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "LegacryptDevicePlugin"
+    public let jsName = "LegacryptDevice"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "biometry", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
@@ -44,13 +44,13 @@ public class VirasatDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "deviceName", returnType: CAPPluginReturnPromise)
     ]
 
-    private static let service = "com.virasat.app.device"
-    private static let tagPrefix = "com.virasat.app.key."
-    private static let installedFlag = "virasat.installed"
+    private static let service = "com.tensortlabs.legacrypt.device"
+    private static let tagPrefix = "com.tensortlabs.legacrypt.key."
+    private static let installedFlag = "legacrypt.installed"
     private static let wrapAlgorithm = SecKeyAlgorithm.eciesEncryptionCofactorVariableIVX963SHA256AESGCM
     private static let signAlgorithm = SecKeyAlgorithm.ecdsaSignatureMessageX962SHA256
 
-    private let queue = DispatchQueue(label: "com.virasat.app.device", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "com.tensortlabs.legacrypt.device", qos: .userInitiated)
 
     override public func load() {
         // Keychain items and Secure Enclave keys outlive an uninstall;

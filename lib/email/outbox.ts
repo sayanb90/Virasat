@@ -1,5 +1,5 @@
 /**
- * Virasat - Send ledger.
+ * legaCrypt - Send ledger.
  *
  * Two jobs:
  *
@@ -38,12 +38,12 @@ export interface OutboxEntry {
 
 // On globalThis: see lib/state/mockDatabase.ts.
 const g = globalThis as {
-  __virasatOutbox?: { entries: OutboxEntry[]; seen: Set<string> };
-  __virasatOutboxInFlight?: Set<string>;
+  __legacryptOutbox?: { entries: OutboxEntry[]; seen: Set<string> };
+  __legacryptOutboxInFlight?: Set<string>;
 };
-const { entries, seen } = (g.__virasatOutbox ??= { entries: [], seen: new Set<string>() });
+const { entries, seen } = (g.__legacryptOutbox ??= { entries: [], seen: new Set<string>() });
 /** Keys being sent right now. Not saved: a restart mid-send retries it. */
-const inFlight = (g.__virasatOutboxInFlight ??= new Set<string>());
+const inFlight = (g.__legacryptOutboxInFlight ??= new Set<string>());
 
 /**
  * Claims a key for sending. False if it was already sent or another send of

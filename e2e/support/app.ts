@@ -28,7 +28,7 @@ export function savedNoteUrl(subcategoryId: string): RegExp {
 /** The account most specs act as. The ladder specs expect mail to this address. */
 export const OWNER = {
   name: "Test Owner",
-  email: "owner@virasat.test",
+  email: "owner@legacrypt.test",
   password: "Mango-Tree-Rain-42",
   pin: "482915",
 };
@@ -42,7 +42,7 @@ export type Owner = typeof OWNER;
  */
 export async function resetServer(request: APIRequestContext): Promise<void> {
   const res = await request.post(`${API_ORIGIN}/api/test/reset`);
-  expect(res.ok(), "test reset route should be reachable (VIRASAT_E2E=1)").toBeTruthy();
+  expect(res.ok(), "test reset route should be reachable (LEGACRYPT_E2E=1)").toBeTruthy();
 }
 
 /** The last code emailed to an address. Tests cannot read an inbox. */
@@ -68,7 +68,7 @@ export async function signUp(
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.waitForURL(/welcome\/sign-in/);
 
-  await page.getByRole("button", { name: "I am new to Virasat" }).click();
+  await page.getByRole("button", { name: "I am new to legaCrypt" }).click();
   await page.getByLabel("Email address").fill(owner.email);
   await page.getByRole("button", { name: "Send me a code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
@@ -269,7 +269,7 @@ export async function sendHolderEmail(page: Page, personName: string): Promise<s
   return link!;
 }
 
-/** Every message sent to an address, attachments included (VIRASAT_E2E only). */
+/** Every message sent to an address, attachments included (LEGACRYPT_E2E only). */
 export async function inbox(
   request: APIRequestContext,
   email: string

@@ -14,7 +14,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const sourceSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif" });
 
 export const metadata: Metadata = {
-  title: "Virasat | Your legacy, kept safe",
+  title: "legaCrypt | Your legacy, kept safe",
   description:
     "A private, encrypted place to record what your family will need to know — and a gentle check-in that passes it on only when the time comes.",
 };

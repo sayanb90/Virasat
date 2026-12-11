@@ -171,13 +171,13 @@ Then("nobody should have received the Owner's notes", function () {
   assert.deepEqual(delivered.map((e) => e.to), []);
 });
 
-Then("Virasat should hold no Witness or Beneficiary piece", function () {
+Then("legaCrypt should hold no Witness or Beneficiary piece", function () {
   const stored = JSON.stringify(vault.toSnapshot());
   assert.ok(!stored.includes(secrets.witnessPiece), "the Witness piece is still stored");
   assert.ok(!stored.includes(secrets.beneficiaryPiece), "the Beneficiary piece is still stored");
 });
 
-Then("Virasat should hold no Witness or Beneficiary piece, nor its own", function () {
+Then("legaCrypt should hold no Witness or Beneficiary piece, nor its own", function () {
   const stored = JSON.stringify(vault.toSnapshot());
   assert.ok(!stored.includes(secrets.witnessPiece));
   assert.ok(!stored.includes(secrets.beneficiaryPiece));

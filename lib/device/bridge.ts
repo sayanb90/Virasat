@@ -1,5 +1,5 @@
 /**
- * Virasat - Where this phone keeps its keys and its remembered sign-in.
+ * legaCrypt - Where this phone keeps its keys and its remembered sign-in.
  *
  * One interface, two implementations:
  *
@@ -52,7 +52,7 @@ export interface DeviceBridge {
   defaultDeviceName(): Promise<string>;
 }
 
-const DB_NAME = "virasat-device";
+const DB_NAME = "legacrypt-device";
 const STORE = "keys";
 
 function openDb(): Promise<IDBDatabase> {

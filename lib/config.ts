@@ -1,5 +1,5 @@
 /**
- * Virasat - Where the app finds its API, and where browser links point.
+ * legaCrypt - Where the app finds its API, and where browser links point.
  *
  * Two deployments come out of one repo (see next.config.ts):
  *

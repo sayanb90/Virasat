@@ -23,7 +23,7 @@ export async function startNodeServer(): Promise<void> {
   await startStores();
   // The check-in ladder's job (lib/jobs/daily.ts). Off in the test harness,
   // where the tests move time themselves, and with CHECK_IN_JOB=off.
-  if (process.env.VIRASAT_E2E !== "1" && process.env.CHECK_IN_JOB !== "off") {
+  if (process.env.LEGACRYPT_E2E !== "1" && process.env.CHECK_IN_JOB !== "off") {
     const { startCheckInJob } = await import("./lib/jobs/daily");
     startCheckInJob();
   }
@@ -46,7 +46,7 @@ async function startStores() {
     startFilePersistence(process.env.DATA_FILE);
     return;
   }
-  if (process.env.NODE_ENV === "production" && process.env.VIRASAT_E2E !== "1" && process.env.ALLOW_MEMORY_ONLY !== "1") {
+  if (process.env.NODE_ENV === "production" && process.env.LEGACRYPT_E2E !== "1" && process.env.ALLOW_MEMORY_ONLY !== "1") {
     throw new Error(
       "DATABASE_URL is not set. A production server without a database loses every account when it restarts. " +
         "Set DATABASE_URL (the Runbook (Notion) §5), or ALLOW_MEMORY_ONLY=1 for a throwaway server."

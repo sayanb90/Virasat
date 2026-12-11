@@ -5,7 +5,7 @@ import { NAV_ITEMS } from "../../lib/nav";
 let drawerOpen = false;
 let visibleLabels: string[] = [];
 
-Given("a user on the Virasat notes screen", function () {
+Given("a user on the legaCrypt notes screen", function () {
   drawerOpen = false;
   visibleLabels = [];
 });

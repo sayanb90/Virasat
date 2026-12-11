@@ -1,12 +1,12 @@
 /**
  * lib/auth/client.ts on a phone: the app's own sign-in code, over the native
- * bridge (lib/device/native.ts) and a fake VirasatDevice plugin, against the
+ * bridge (lib/device/native.ts) and a fake LegacryptDevice plugin, against the
  * real API route handlers and store, in-process.
  */
 import { afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { setDeviceBridgeForTesting } from "@/lib/device/bridge";
-import { createNativeBridgeWith, type VirasatDevicePlugin } from "@/lib/device/native";
+import { createNativeBridgeWith, type LegacryptDevicePlugin } from "@/lib/device/native";
 import { BiometricsChangedError } from "@/lib/device/keyops";
 import type { DeviceState } from "@/lib/device/core";
 import { FakeDevicePlugin } from "../../features/support/fake_device_plugin";
@@ -88,7 +88,7 @@ describe("setting up a phone with hardware keys", () => {
       createNativeBridgeWith(
         new Proxy(plugin, {
           get: (t, p) => (p === "biometry" ? async () => ({ available: false, kind: "none" }) : Reflect.get(t, p).bind(t)),
-        }) as VirasatDevicePlugin,
+        }) as LegacryptDevicePlugin,
         "android"
       )
     );
@@ -109,7 +109,7 @@ describe("setting up a phone with hardware keys", () => {
       createNativeBridgeWith(
         new Proxy(plugin, {
           get: (t, p) => (p === "biometry" ? async () => ({ available: true, kind: "touchId" }) : Reflect.get(t, p).bind(t)),
-        }) as VirasatDevicePlugin,
+        }) as LegacryptDevicePlugin,
         "ios"
       )
     );
@@ -204,7 +204,7 @@ describe("a new face or fingerprint on the phone", () => {
   test("setting up again needs the vault open", async () => {
     await signUp();
     client.lock();
-    assert.throws(() => client.prepareToSetUpAgain(), /unlock Virasat first/);
+    assert.throws(() => client.prepareToSetUpAgain(), /unlock legaCrypt first/);
   });
 });
 

@@ -30,7 +30,7 @@ export function YourPhones() {
 
   return (
     <div>
-      <ul className="divide-y divide-[var(--border)]" aria-label="Phones signed in to Virasat">
+      <ul className="divide-y divide-[var(--border)]" aria-label="Phones signed in to legaCrypt">
         {phones.map((p) => (
           <li key={p.id} className="flex items-center gap-3 py-3">
             <Smartphone className="h-6 w-6 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />

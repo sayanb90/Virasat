@@ -1,8 +1,8 @@
 /**
  * Adding, listing and removing Witnesses and Beneficiaries, for the Owner's
- * own routes. Virasat sends them nothing when they are named: the Owner's
+ * own routes. legaCrypt sends them nothing when they are named: the Owner's
  * own mail app sends each one the email with their piece of the code
- * (the Authentication design page (Notion) §7). If Virasat sent it, Virasat would hold every
+ * (the Authentication design page (Notion) §7). If legaCrypt sent it, legaCrypt would hold every
  * piece.
  */
 

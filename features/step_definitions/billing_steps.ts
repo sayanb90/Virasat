@@ -14,9 +14,9 @@ import { listLedger, resetLedger } from "../../lib/billing/ledger";
 const KNOWN_BODY =
   '{"event":"subscription.charged","payload":{"payment":{"entity":{"id":"pay_TEST1",' +
   '"order_id":"order_TEST1","amount":99900,"currency":"INR","notes":' +
-  '{"virasat_reference":"acct-42"}}}}}';
+  '{"legacrypt_reference":"acct-42"}}}}}';
 const KNOWN_SECRET = "whsec_test_abc123";
-const KNOWN_SIGNATURE = "a28e771f3d51fa31c51c1e30f595a7596cab58a8ae1053eee9faecf5abe9725a";
+const KNOWN_SIGNATURE = "cdbb02bbb9d8621aca18ff840288de872575ee14ce1f876f31677b27e71a35d6";
 
 let body = "";
 let signature: string | null = "";
@@ -36,7 +36,7 @@ Given("the known-good Razorpay webhook body and signature", function () {
 
 When("the {word} is altered", function (part: string) {
   if (part === "body") body = body.replace("99900", "1");
-  else if (part === "signature") signature = KNOWN_SIGNATURE.replace(/^a/, "b");
+  else if (part === "signature") signature = (KNOWN_SIGNATURE[0] === "0" ? "1" : "0") + KNOWN_SIGNATURE.slice(1);
   else if (part === "secret") secret = `${KNOWN_SECRET}-wrong`;
   else throw new Error(`Unknown part "${part}" in the scenario table.`);
 });

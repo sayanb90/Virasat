@@ -20,7 +20,7 @@ import { parseFrom, resolveDriver, sendEmail } from "../../lib/email";
 import { listOutbox, resetOutbox, alreadySent } from "../../lib/email/outbox";
 import type { EmailMessage } from "../../lib/email/types";
 
-const CTX: TemplateContext = { appUrl: "https://virasat.test" };
+const CTX: TemplateContext = { appUrl: "https://legacrypt.test" };
 
 /*
  * Stand-ins for the secrets that must never appear. These are the exact
@@ -30,7 +30,7 @@ const CTX: TemplateContext = { appUrl: "https://virasat.test" };
 const MASTER_KEY_HEX = "ec8d2eb65ff27afb1122334455667788990011223344556677889900aabbccdd";
 const RECOVERY_KEY_PEM =
   "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ\n-----END PRIVATE KEY-----";
-const PASSPHRASE = "VirasatMaster2026!#";
+const PASSPHRASE = "LegacryptMaster2026!#";
 const NOTE_BODY = "Bank locker 447, Canara Bank Jayanagar. Key is in the almirah.";
 /** The handover code: in exactly one email, the one that carries nothing else. */
 const HANDOVER_CODE = "7KQ2M9XRT4VBH8NC";
@@ -175,7 +175,7 @@ Then("the message should contain nothing shaped like a secret", function () {
     found.map((f) => f.what),
     [],
     `The email "${message.subject}" contains ${found.map((f) => f.what).join(" and ")}. ` +
-      "No Virasat email may carry key material."
+      "No legaCrypt email may carry key material."
   );
 });
 
@@ -221,7 +221,7 @@ Then("the message should avoid the words {string}", function (list: string) {
 
 Then("the message should contain a link to stop it", function () {
   assert.ok(
-    message.text.includes("https://virasat.test/handover/stop#stop_abc123"),
+    message.text.includes("https://legacrypt.test/handover/stop#stop_abc123"),
     `The warning had no stop link. Text was:\n${message.text}`
   );
 });

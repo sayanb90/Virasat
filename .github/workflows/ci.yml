@@ -1,4 +1,4 @@
-name: Virasat CI Gatekeeper & Cucumber BDD Test Suite
+name: legaCrypt CI Gatekeeper & Cucumber BDD Test Suite
 
 on:
   push:
@@ -22,13 +22,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: virasat
-          POSTGRES_PASSWORD: virasat
-          POSTGRES_DB: virasat_test
+          POSTGRES_USER: legacrypt
+          POSTGRES_PASSWORD: legacrypt
+          POSTGRES_DB: legacrypt_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U virasat"
+          --health-cmd "pg_isready -U legacrypt"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -63,7 +63,7 @@ jobs:
       - name: Execute Unit Tests and Cucumber BDD Suite, with coverage
         run: npm run test:coverage
         env:
-          TEST_DATABASE_URL: postgres://virasat:virasat@localhost:5432/virasat_test
+          TEST_DATABASE_URL: postgres://legacrypt:legacrypt@localhost:5432/legacrypt_test
 
       - name: Upload Coverage Report
         if: always()
@@ -92,7 +92,7 @@ jobs:
           psql "$DATABASE_URL" -c 'DROP TABLE IF EXISTS records, schema_migrations'
           npm run test:e2e:split
         env:
-          DATABASE_URL: postgres://virasat:virasat@localhost:5432/virasat_test
+          DATABASE_URL: postgres://legacrypt:legacrypt@localhost:5432/legacrypt_test
           AUTH_SERVER_SECRET: ci-only-not-a-secret
 
       - name: Upload Playwright Report

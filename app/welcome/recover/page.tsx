@@ -116,7 +116,7 @@ export default function RecoverPage() {
     case "b-email":
       return (
         <EmailStep
-          body="Enter the email address on your Virasat account. We will send a code to it."
+          body="Enter the email address on your legaCrypt account. We will send a code to it."
           onSubmit={async (email) => {
             await startKitRecovery(email);
             setStep({ k: "b-code" });

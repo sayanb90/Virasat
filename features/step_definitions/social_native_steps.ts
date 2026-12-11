@@ -11,7 +11,7 @@ import {
 import type { SocialProvider } from "../../lib/auth/types";
 
 const CONFIG: NativeProviderConfig = {
-  apple: { clientIds: ["com.virasat.app"] },
+  apple: { clientIds: ["com.tensortlabs.legacrypt"] },
   google: { clientIds: ["web-client.apps.googleusercontent.com"] },
   facebook: { appId: "1234", appSecret: "fb-secret", graphVersion: "v23.0" },
 };

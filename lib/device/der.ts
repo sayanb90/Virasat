@@ -1,5 +1,5 @@
 /**
- * Virasat - Native signatures, translated for the server.
+ * legaCrypt - Native signatures, translated for the server.
  *
  * The server verifies a P-256 ECDSA signature as raw r‖s (IEEE P1363, 64
  * bytes), which is what WebCrypto produces. The Secure Enclave

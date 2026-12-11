@@ -84,7 +84,7 @@ export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => voi
         </nav>
 
         <p className="px-7 pb-8 text-[13px] leading-relaxed text-white/60">
-          Copyright {new Date().getFullYear()} Virasat.
+          Copyright {new Date().getFullYear()} legaCrypt.
           <br />
           All rights reserved.
         </p>
