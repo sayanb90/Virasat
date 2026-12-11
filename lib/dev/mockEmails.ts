@@ -1,5 +1,5 @@
 /**
- * Virasat - Sends the emails the mock accounts' state calls for.
+ * legaCrypt - Sends the emails the mock accounts' state calls for.
  *
  * For each seeded Owner: whatever the check-in ladder says is due (gentle,
  * urgent or final reminders; at the ladder's end, a request to every
@@ -8,7 +8,7 @@
  * most once each (the outbox remembers).
  *
  * The emails Witnesses and Beneficiaries get from the Owner are not sent
- * here: they go from the Owner's own mail app, never from Virasat. The seed
+ * here: they go from the Owner's own mail app, never from legaCrypt. The seed
  * script prints their links instead.
  */
 

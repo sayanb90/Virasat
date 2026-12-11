@@ -1,5 +1,5 @@
 /**
- * Virasat - Billing transport contract.
+ * legaCrypt - Billing transport contract.
  *
  * Provider-agnostic on purpose, the same way lib/email is. The app asks for
  * a checkout or a subscription; a driver talks to whoever actually moves the

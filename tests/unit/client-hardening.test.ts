@@ -93,7 +93,7 @@ describe("changing the password", () => {
   });
 
   test("needs the vault open", async () => {
-    await assert.rejects(client.changePassword(PASSWORD, "x"), /unlock Virasat first/);
+    await assert.rejects(client.changePassword(PASSWORD, "x"), /unlock legaCrypt first/);
   });
 });
 

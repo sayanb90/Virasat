@@ -51,7 +51,7 @@ function describe(state: SafetyState): {
       tone: "calm",
       headline: "You are all set",
       detail:
-        "There is nothing for you to do. Virasat stays quiet and will only get in touch if a long time passes without hearing from you.",
+        "There is nothing for you to do. legaCrypt stays quiet and will only get in touch if a long time passes without hearing from you.",
     };
   }
 

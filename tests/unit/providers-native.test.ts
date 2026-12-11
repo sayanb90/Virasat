@@ -14,7 +14,7 @@ import type { SocialProvider } from "@/lib/auth/types";
 const NOW = 1_800_000_000;
 const NONCE = "server-nonce-1";
 const CONFIG: NativeProviderConfig = {
-  apple: { clientIds: ["com.virasat.app"] },
+  apple: { clientIds: ["com.tensortlabs.legacrypt"] },
   google: { clientIds: ["ios-client.apps.googleusercontent.com", "web-client.apps.googleusercontent.com"] },
   facebook: { appId: "1234", appSecret: "fb-secret", graphVersion: "v23.0" },
 };
@@ -138,7 +138,7 @@ describe("tokens that must be refused", () => {
       "unsigned (alg: none)",
       async () => {
         const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
-        return `${part({ alg: "none" })}.${part({ iss: OIDC_ISSUERS.apple.issuers[0], aud: "com.virasat.app", sub: "x", nonce: NONCE, exp: NOW + 60, iat: NOW })}.`;
+        return `${part({ alg: "none" })}.${part({ iss: OIDC_ISSUERS.apple.issuers[0], aud: "com.tensortlabs.legacrypt", sub: "x", nonce: NONCE, exp: NOW + 60, iat: NOW })}.`;
       },
       /could not be confirmed/,
     ],
@@ -267,13 +267,13 @@ describe("configuration", () => {
   test("read from the environment, lists trimmed", () => {
     assert.deepEqual(
       nativeConfigFromEnv({
-        APPLE_CLIENT_IDS: " com.virasat.app , com.virasat.web ,",
+        APPLE_CLIENT_IDS: " com.tensortlabs.legacrypt , com.tensortlabs.legacrypt.web ,",
         GOOGLE_CLIENT_IDS: "a.apps.googleusercontent.com",
         FACEBOOK_APP_ID: " 1234 ",
         FACEBOOK_APP_SECRET: "s",
       }),
       {
-        apple: { clientIds: ["com.virasat.app", "com.virasat.web"] },
+        apple: { clientIds: ["com.tensortlabs.legacrypt", "com.tensortlabs.legacrypt.web"] },
         google: { clientIds: ["a.apps.googleusercontent.com"] },
         facebook: { appId: "1234", appSecret: "s", graphVersion: "v23.0" },
       }
@@ -308,7 +308,7 @@ describe("the default dependencies", () => {
 });
 
 describe("choosing the identity driver (providers/index.ts)", () => {
-  const ENV = ["AUTH_PROVIDERS_DRIVER", "NODE_ENV", "VIRASAT_E2E", "APPLE_CLIENT_IDS"] as const;
+  const ENV = ["AUTH_PROVIDERS_DRIVER", "NODE_ENV", "LEGACRYPT_E2E", "APPLE_CLIENT_IDS"] as const;
   async function resolveWith(env: Partial<Record<(typeof ENV)[number], string>>) {
     const vars = process.env as Record<string, string | undefined>;
     const saved = Object.fromEntries(ENV.map((k) => [k, vars[k]]));
@@ -336,12 +336,12 @@ describe("choosing the identity driver (providers/index.ts)", () => {
     assert.equal(refused.ready, false);
     assert.match(refused.notReadyReason!, /disabled in production/);
     assert.deepEqual(await refused.verify("apple", "t", "n"), { ok: false, error: refused.notReadyReason });
-    assert.equal((await resolveWith({ NODE_ENV: "production", VIRASAT_E2E: "1" })).ready, true);
+    assert.equal((await resolveWith({ NODE_ENV: "production", LEGACRYPT_E2E: "1" })).ready, true);
   });
 
   test("native checks real tokens, ready once a provider is configured", async () => {
     assert.equal((await resolveWith({ AUTH_PROVIDERS_DRIVER: "native" })).ready, false);
-    const d = await resolveWith({ AUTH_PROVIDERS_DRIVER: "NATIVE", APPLE_CLIENT_IDS: "com.virasat.app" });
+    const d = await resolveWith({ AUTH_PROVIDERS_DRIVER: "NATIVE", APPLE_CLIENT_IDS: "com.tensortlabs.legacrypt" });
     assert.equal(d.name, "native");
     assert.equal(d.ready, true);
   });

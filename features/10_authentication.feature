@@ -63,7 +63,7 @@ Feature: Signing in, unlocking and recovery
     When she enters the code from her email
     Then her session is full
     When she sets up Face ID and PIN "482915" on the new phone
-    Then a "A new phone signed in to Virasat" email was sent to "meera@example.com"
+    Then a "A new phone signed in to legaCrypt" email was sent to "meera@example.com"
     And the new phone can open her vault
 
   # ── The PIN (§4) ──────────────────────────────────────────────────────
@@ -177,7 +177,7 @@ Feature: Signing in, unlocking and recovery
   Scenario: Path B — the Recovery Kit, with a 72-hour hold the Owner can stop
     Given "meera@example.com" has signed up on a phone with password "Mango-Tree-Rain-42"
     When someone starts a recovery for "meera@example.com" with her Recovery Kit
-    Then a "Someone is recovering your Virasat account" email was sent to "meera@example.com"
+    Then a "Someone is recovering your legaCrypt account" email was sent to "meera@example.com"
     And the recovery cannot be completed yet
     When the Owner taps the link in that email
     And 72 hours pass

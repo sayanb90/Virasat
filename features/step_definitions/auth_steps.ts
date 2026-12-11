@@ -648,7 +648,7 @@ Then("the phone signed nothing", function () {
 });
 
 Then("{int} signatures made by the hardware all verify on the server", async function (n: number) {
-  const { key, publicJwk } = await keyOps.createSigningKey("virasat.test.many", false);
+  const { key, publicJwk } = await keyOps.createSigningKey("legacrypt.test.many", false);
   for (let i = 0; i < n; i++) {
     const challenge = `challenge-${i}-${randomSecretHex(4)}`;
     const signature = await keyOps.sign(key, challenge);
@@ -716,7 +716,7 @@ let lastLimited: Response | null = null;
 async function loginFrom(address: string, n: number): Promise<Response> {
   const { POST } = await import("../../app/api/auth/login/route");
   return POST(
-    new Request("https://api.virasat.test/api/auth/login", {
+    new Request("https://api.legacrypt.test/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": address },
       body: JSON.stringify({ email: `stranger${n}@example.com`, authKeyHex: "00".repeat(32) }),

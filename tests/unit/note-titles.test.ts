@@ -38,7 +38,7 @@ let vaultKey: CryptoKey;
 /** fetch, answered by the route handlers, as this Owner. */
 function serveAs(token: string): void {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input), "http://virasat.test");
+    const url = new URL(String(input), "http://legacrypt.test");
     const method = (init?.method ?? "GET").toUpperCase();
     const headers = new Headers(init?.headers);
     headers.set("authorization", `Bearer ${token}`);

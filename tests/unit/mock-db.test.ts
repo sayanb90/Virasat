@@ -189,7 +189,7 @@ describe("sending what the seeded state calls for", () => {
     try {
       const rows = await sendMockEmails(accounts);
       const by = (owner: string) => rows.filter((r) => r.owner === owner);
-      // Virasat never sends a Witness or Beneficiary their email from the Owner.
+      // legaCrypt never sends a Witness or Beneficiary their email from the Owner.
       assert.deepEqual(by(accounts[0].email), [], "healthy: nothing");
       assert.ok(by(accounts[1].email).length >= 1 && by(accounts[1].email).every((r) => r.to === accounts[1].email));
       assert.ok(by(accounts[4].email).some((r) => r.to === "tester+mary@example.com" && /We have not heard from Joseph/.test(r.subject)));

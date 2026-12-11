@@ -43,7 +43,7 @@ const nextConfig: NextConfig =
     : target === "api"
       ? {
           ...server,
-          env: { VIRASAT_API_ONLY: "1" },
+          env: { LEGACRYPT_API_ONLY: "1" },
           // The Docker image (deploy/Dockerfile) sets STANDALONE=1: a
           // self-contained server.js with only the files it needs.
           ...(process.env.STANDALONE === "1" ? { output: "standalone" as const } : {}),

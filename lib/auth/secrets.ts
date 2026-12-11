@@ -1,5 +1,5 @@
 /**
- * Virasat - Server-side secret handling for sign-in.
+ * legaCrypt - Server-side secret handling for sign-in.
  *
  * Everything the server keeps about a credential is a slow hash or a hash of
  * a random token, never the thing itself. `node:crypto` only: no new
@@ -71,8 +71,8 @@ export function burnSlowHash(secret: string): void {
  */
 // One random fallback per process, on globalThis so every bundled copy of
 // this module agrees (see lib/state/mockDatabase.ts).
-const g = globalThis as { __virasatServerSecret?: string };
-const SERVER_SECRET = process.env.AUTH_SERVER_SECRET ?? (g.__virasatServerSecret ??= randomHex());
+const g = globalThis as { __legacryptServerSecret?: string };
+const SERVER_SECRET = process.env.AUTH_SERVER_SECRET ?? (g.__legacryptServerSecret ??= randomHex());
 
 export function serverHmac(label: string, value: string): string {
   return createHmac("sha256", SERVER_SECRET).update(`${label}:${value}`).digest("hex");

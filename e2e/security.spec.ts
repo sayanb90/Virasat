@@ -16,7 +16,7 @@ const SECRET_BODY = "Nominee is Meera. Signed form DA-1 kept in the almirah.";
 
 const INTRUDER: Owner = {
   name: "Someone Else",
-  email: "someone.else@virasat.test",
+  email: "someone.else@legacrypt.test",
   password: "Different-Pass-Words-9",
   pin: "739104",
 };
@@ -60,7 +60,7 @@ test.describe("Account boundary", () => {
     await page.goto("/settings");
     await page.getByRole("button", { name: "Use Face ID" }).click();
     await page.getByRole("button", { name: /^Your encryption key/ }).click();
-    await page.getByRole("button", { name: /Lock Virasat now/i }).click();
+    await page.getByRole("button", { name: /Lock legaCrypt now/i }).click();
 
     await page.goto("/notes");
     await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();

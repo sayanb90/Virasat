@@ -1,5 +1,5 @@
 /**
- * Virasat - A Beneficiary's family copy: their notes as a locked PDF.
+ * legaCrypt - A Beneficiary's family copy: their notes as a locked PDF.
  *
  * Built on the Owner's phone, because only the phone can read the notes
  * (the Authentication design page (Notion) §7). Locked with the handover code using the
@@ -234,8 +234,8 @@ async function buildOne(args: {
   };
   doc.setTitle(`Notes from ${args.ownerName}`);
   doc.setAuthor(args.ownerName);
-  doc.setCreator("Virasat");
-  doc.setProducer("Virasat");
+  doc.setCreator("legaCrypt");
+  doc.setProducer("legaCrypt");
 
   const w = new Writer(doc, fonts);
   let attached = 0;
@@ -243,7 +243,7 @@ async function buildOne(args: {
   w.text(`For ${args.beneficiaryName}`, { size: 16, color: MUTED, gapAfter: 18 });
   if (args.parts > 1) w.text(`Part ${args.part} of ${args.parts}`, { size: 13, color: MUTED, gapAfter: 10 });
   w.text(
-    `${args.ownerName} wrote these down for you in Virasat, so that you would have them when you needed them. ` +
+    `${args.ownerName} wrote these down for you in legaCrypt, so that you would have them when you needed them. ` +
       `This copy was last brought up to date on ${dateOf(args.preparedAt.toISOString())}.`,
     { size: 12.5, gapAfter: 8 }
   );

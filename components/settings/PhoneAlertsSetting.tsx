@@ -41,7 +41,7 @@ export function PhoneAlertsSetting() {
         </p>
       ) : state === "denied" ? (
         <p className="text-[16px] leading-relaxed text-[var(--text-muted)]">
-          Alerts are turned off for Virasat in your phone&apos;s settings. You will still get every alert by email.
+          Alerts are turned off for legaCrypt in your phone&apos;s settings. You will still get every alert by email.
         </p>
       ) : (
         <>

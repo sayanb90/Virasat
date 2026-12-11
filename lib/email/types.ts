@@ -1,11 +1,11 @@
 /**
- * Virasat - Email transport contract.
+ * legaCrypt - Email transport contract.
  *
  * Deliberately provider-agnostic. The app composes messages; a driver puts
  * them on the wire. Swapping Resend for SendGrid, or for a provider that does
  * not exist yet, must not touch a single template or caller.
  *
- * What a Virasat email may contain is a security question, not a formatting
+ * What a legaCrypt email may contain is a security question, not a formatting
  * one. See the rule in `templates.ts`: no email this app sends ever carries
  * key material, passphrase material or decrypted note content.
  */

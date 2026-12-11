@@ -1,5 +1,5 @@
 /**
- * Virasat - Every store, saved to one JSON file and loaded back.
+ * legaCrypt - Every store, saved to one JSON file and loaded back.
  *
  * Until the real database (the Runbook (Notion), blocker 1), this is how data
  * survives a restart: the accounts and sessions (lib/auth/store.ts), every
@@ -23,7 +23,7 @@ import { restoreVaults, snapshotVaults, type VaultSnapshot } from "../state/mock
 import { restoreOutbox, snapshotOutbox, type OutboxSnapshot } from "../email/outbox";
 import { restoreLedger, snapshotLedger, type LedgerSnapshot } from "../billing/ledger";
 
-export const SNAPSHOT_FORMAT = "virasat-dev-db";
+export const SNAPSHOT_FORMAT = "legacrypt-dev-db";
 export const SNAPSHOT_VERSION = 1;
 
 export interface Snapshot {
@@ -50,7 +50,7 @@ export function takeSnapshot(now: Date = new Date()): Snapshot {
 
 /** Replaces everything in memory with the snapshot. */
 export function restoreSnapshot(snap: Snapshot): void {
-  if (snap?.format !== SNAPSHOT_FORMAT) throw new Error("This is not a Virasat data file.");
+  if (snap?.format !== SNAPSHOT_FORMAT) throw new Error("This is not a legaCrypt data file.");
   if (snap.version !== SNAPSHOT_VERSION) {
     throw new Error(`This data file is version ${snap.version}; this build reads version ${SNAPSHOT_VERSION}.`);
   }

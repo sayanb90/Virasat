@@ -81,17 +81,17 @@ describe("where the API is (lib/config.ts)", () => {
   });
 
   test("split: API paths go to the API host, trailing slashes trimmed", () => {
-    const config = loadConfig({ NEXT_PUBLIC_API_BASE: "https://api.virasat.test///" });
-    assert.equal(config.API_BASE, "https://api.virasat.test");
-    assert.equal(config.apiUrl("/api/notes"), "https://api.virasat.test/api/notes");
+    const config = loadConfig({ NEXT_PUBLIC_API_BASE: "https://api.legacrypt.test///" });
+    assert.equal(config.API_BASE, "https://api.legacrypt.test");
+    assert.equal(config.apiUrl("/api/notes"), "https://api.legacrypt.test/api/notes");
     assert.equal(config.apiUrl("https://elsewhere.test/x"), "https://elsewhere.test/x", "absolute URLs are left alone");
     assert.equal(config.apiUrl("relative"), "relative");
   });
 
   test("links for other people point at the web host, never capacitor://localhost", () => {
-    const split = loadConfig({ NEXT_PUBLIC_API_BASE: "https://api.virasat.test" });
+    const split = loadConfig({ NEXT_PUBLIC_API_BASE: "https://api.legacrypt.test" });
     (globalThis as { window?: unknown }).window = { location: { origin: "capacitor://localhost" } };
-    assert.equal(split.publicWebUrl("/handover#l=a&k=b"), "https://api.virasat.test/handover#l=a&k=b");
+    assert.equal(split.publicWebUrl("/handover#l=a&k=b"), "https://api.legacrypt.test/handover#l=a&k=b");
 
     const combined = loadConfig({ NEXT_PUBLIC_API_BASE: undefined });
     (globalThis as { window?: unknown }).window = { location: { origin: "http://localhost:3000" } };
@@ -140,14 +140,14 @@ describe("the three builds (next.config.ts)", () => {
   test("api marks the build as API-only for proxy.ts", () => {
     assert.deepEqual(loadNextConfig({ BUILD_TARGET: "api", STANDALONE: undefined }), {
       experimental: { proxyClientMaxBodySize: "64mb" },
-      env: { VIRASAT_API_ONLY: "1" },
+      env: { LEGACRYPT_API_ONLY: "1" },
     });
   });
 
   test("api with STANDALONE=1 is a standalone server, for the Docker image", () => {
     assert.deepEqual(loadNextConfig({ BUILD_TARGET: "api", STANDALONE: "1" }), {
       experimental: { proxyClientMaxBodySize: "64mb" },
-      env: { VIRASAT_API_ONLY: "1" },
+      env: { LEGACRYPT_API_ONLY: "1" },
       output: "standalone",
     });
   });

@@ -103,7 +103,7 @@ test.describe("Signing in", () => {
     await expect(phone.getByText(/Nominee is Meera/)).toBeVisible();
 
     const { outbox } = await (await api.get("/api/email")).json();
-    expect(outbox.some((e: { subject: string }) => e.subject === "A new phone signed in to Virasat")).toBe(true);
+    expect(outbox.some((e: { subject: string }) => e.subject === "A new phone signed in to legaCrypt")).toBe(true);
     await phone.context().close();
   });
 
@@ -177,12 +177,12 @@ test.describe("Signing up with a provider", () => {
     await resetServer(request);
   });
 
-  test("Google gives the name and email; Virasat still asks for a password", async ({ page }) => {
+  test("Google gives the name and email; legaCrypt still asks for a password", async ({ page }) => {
     await page.goto("/welcome/sign-in");
     await page.getByRole("button", { name: "Continue with Google" }).click();
     const sheet = page.getByRole("dialog", { name: "Test Google sign-in" });
     await sheet.getByLabel("Name").fill("Anil Rao");
-    await sheet.getByLabel(/Email on the Google account/).fill("anil@virasat.test");
+    await sheet.getByLabel(/Email on the Google account/).fill("anil@legacrypt.test");
     await sheet.getByRole("button", { name: "Continue" }).click();
 
     await expect(page.getByRole("heading", { name: "Choose your password" })).toBeVisible();
@@ -207,7 +207,7 @@ test.describe("Signing up with a provider", () => {
     await page.goto("/welcome/sign-in");
     await page.getByRole("button", { name: "Continue with Google" }).click();
     await page.getByLabel("Name").fill("Anil Rao");
-    await page.getByLabel(/Email on the Google account/).fill("anil@virasat.test");
+    await page.getByLabel(/Email on the Google account/).fill("anil@legacrypt.test");
     await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "Confirm it is you" })).toBeVisible();
     await page.getByRole("button", { name: "Use Face ID" }).click();
@@ -316,7 +316,7 @@ test.describe("Recovery Kit reminder", () => {
   test("postponing the kit leaves a reminder on My notes", async ({ page, request }) => {
     await resetServer(request);
     await page.goto("/welcome/sign-in");
-    await page.getByRole("button", { name: "I am new to Virasat" }).click();
+    await page.getByRole("button", { name: "I am new to legaCrypt" }).click();
     await page.getByLabel("Email address").fill(OWNER.email);
     await page.getByRole("button", { name: "Send me a code" }).click();
     await page.getByLabel("The code from the email").fill(await lastCode(page.request, OWNER.email));

@@ -9,7 +9,7 @@ import { billingStatus, listLedger } from "@/lib/billing";
  * what they are.
  *
  * The ledger holds every account's payment events, so it is only listed to
- * the test harness (VIRASAT_E2E=1), like the email outbox.
+ * the test harness (LEGACRYPT_E2E=1), like the email outbox.
  */
 export async function GET(req: Request) {
   const caller = requireSession(req);
@@ -17,6 +17,6 @@ export async function GET(req: Request) {
   return NextResponse.json({
     success: true,
     status: billingStatus(),
-    ...(process.env.VIRASAT_E2E === "1" ? { ledger: listLedger() } : {}),
+    ...(process.env.LEGACRYPT_E2E === "1" ? { ledger: listLedger() } : {}),
   });
 }

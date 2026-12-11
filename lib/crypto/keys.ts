@@ -1,5 +1,5 @@
 /**
- * Virasat - The key hierarchy (the Authentication design page (Notion) §2).
+ * legaCrypt - The key hierarchy (the Authentication design page (Notion) §2).
  *
  *   password ──Argon2id(salt, 64 MiB, 2 passes)──▶ K_root   (older accounts: PBKDF2, 600k)
  *                                     ├─HKDF("auth")──▶ K_auth  → sent to the server as a login proof
@@ -102,8 +102,8 @@ export async function deriveAccountKeys(password: string, kdf: KdfParams): Promi
   const base = await hkdfBase(root);
   root.fill(0);
   return {
-    authKeyHex: await hexFrom(base, "virasat/auth/v1"),
-    wrapKey: await aesKeyFrom(base, "virasat/wrap/v1"),
+    authKeyHex: await hexFrom(base, "legacrypt/auth/v1"),
+    wrapKey: await aesKeyFrom(base, "legacrypt/wrap/v1"),
   };
 }
 
@@ -190,10 +190,10 @@ export async function deriveRecoveryKeys(code: string): Promise<RecoveryKeys> {
   const normalised = normaliseRecoveryCode(code);
   if (!normalised) throw new Error("That is not a complete recovery code.");
   const base = await hkdfBase(enc.encode(normalised));
-  const salt = enc.encode("virasat/recovery/v1");
+  const salt = enc.encode("legacrypt/recovery/v1");
   return {
-    wrapKey: await aesKeyFrom(base, "virasat/recovery/wrap/v1", salt),
-    verifierHex: await hexFrom(base, "virasat/recovery/verify/v1", salt),
+    wrapKey: await aesKeyFrom(base, "legacrypt/recovery/wrap/v1", salt),
+    verifierHex: await hexFrom(base, "legacrypt/recovery/verify/v1", salt),
   };
 }
 
@@ -210,7 +210,7 @@ export async function derivePinKey(deviceSecretHex: string, serverShareHex: stri
   const material = new Uint8Array([...hexToBuffer(deviceSecretHex), ...hexToBuffer(serverShareHex)]);
   const base = await hkdfBase(material);
   material.fill(0);
-  return aesKeyFrom(base, "virasat/pin/v1");
+  return aesKeyFrom(base, "legacrypt/pin/v1");
 }
 
 export function randomSecretHex(bytes = 32): string {

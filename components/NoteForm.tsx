@@ -219,7 +219,7 @@ export function NoteForm({
           )}
 
           <p className="pt-1 text-[15px] leading-relaxed text-[var(--text-faint)]">
-            This note is encrypted on your device before it is saved. Nobody at Virasat can read it.
+            This note is encrypted on your device before it is saved. Nobody at legaCrypt can read it.
           </p>
         </div>
       </div>

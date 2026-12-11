@@ -6,7 +6,7 @@ import { config, proxy } from "@/proxy";
 function request(path: string, init: { method?: string; origin?: string } = {}) {
   const headers = new Headers();
   if (init.origin) headers.set("origin", init.origin);
-  return new NextRequest(new URL(path, "https://api.virasat.test"), { method: init.method ?? "GET", headers });
+  return new NextRequest(new URL(path, "https://api.legacrypt.test"), { method: init.method ?? "GET", headers });
 }
 
 /** NextResponse.next() marks a pass-through with this header. */
@@ -14,7 +14,7 @@ const passesThrough = (res: Response) => res.headers.get("x-middleware-next") ==
 
 afterEach(() => {
   delete process.env.CORS_ALLOWED_ORIGINS;
-  delete process.env.VIRASAT_API_ONLY;
+  delete process.env.LEGACRYPT_API_ONLY;
 });
 
 describe("CORS for /api", () => {
@@ -64,7 +64,7 @@ describe("CORS for /api", () => {
 
 describe("the API-only host", () => {
   test("serves /api and the pages opened from an email, and 404s every app screen", () => {
-    process.env.VIRASAT_API_ONLY = "1";
+    process.env.LEGACRYPT_API_ONLY = "1";
     for (const path of ["/notes", "/", "/settings", "/welcome", "/notes/view?sub=a&id=b", "/witnesses"]) {
       assert.equal(proxy(request(path)).status, 404, path);
     }

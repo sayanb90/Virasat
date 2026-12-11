@@ -1,5 +1,5 @@
 /**
- * Virasat - The password KDF's settings, shared by the app and the server.
+ * legaCrypt - The password KDF's settings, shared by the app and the server.
  *
  * The app derives keys with them (lib/crypto/keys.ts). The server checks
  * what it is sent against the floors here, and hands out the same settings

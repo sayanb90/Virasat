@@ -1,5 +1,5 @@
 /**
- * Virasat - Trying a provider again when it is briefly unavailable.
+ * legaCrypt - Trying a provider again when it is briefly unavailable.
  *
  * A provider that is rate limiting (429) or failing (5xx), or a request that
  * never got an answer, gets two more tries, a second and then four seconds

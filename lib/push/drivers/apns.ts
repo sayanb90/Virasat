@@ -4,7 +4,7 @@
  *   APNS_KEY_P8     the key's contents (PEM)
  *   APNS_KEY_ID     its id, from the Apple Developer portal
  *   APNS_TEAM_ID    the team id
- *   APNS_TOPIC      the app's bundle id (com.virasat.app)
+ *   APNS_TOPIC      the app's bundle id (com.tensortlabs.legacrypt)
  *   APNS_SANDBOX    "1" for development builds
  *
  * APNs speaks only HTTP/2. The provider token is an ES256 JWT, reused for up

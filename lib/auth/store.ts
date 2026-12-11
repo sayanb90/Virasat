@@ -1,5 +1,5 @@
 /**
- * Virasat - In-memory sign-in store.
+ * legaCrypt - In-memory sign-in store.
  *
  * Same contract as `lib/state/mockDatabase.ts`: in memory, reset on restart,
  * and narrow enough that persistence can go behind it without touching a
@@ -50,12 +50,12 @@ class AuthStore {
   recoveryFailures = new Map<string, number>();
   /**
    * The last code sent per address, readable only through the
-   * VIRASAT_E2E-gated test route. Tests cannot read an inbox.
+   * LEGACRYPT_E2E-gated test route. Tests cannot read an inbox.
    */
   lastCodesForTesting = new Map<string, string>();
   /** The cancel link of the last recovery started, per address. Same rules. */
   lastCancelTokensForTesting = new Map<string, string>();
-  /** Set by the Cucumber steps, which run without the VIRASAT_E2E harness. */
+  /** Set by the Cucumber steps, which run without the LEGACRYPT_E2E harness. */
   captureCodesForTesting = false;
 
   userByEmail(email: string): UserRecord | undefined {
@@ -175,5 +175,5 @@ class AuthStore {
 export type AuthSnapshot = Record<(typeof AuthStore.PERSISTED)[number], Array<[unknown, unknown]>>;
 
 // On globalThis: see lib/state/mockDatabase.ts.
-const g = globalThis as { __virasatAuthStore?: AuthStore };
-export const authStore = (g.__virasatAuthStore ??= new AuthStore());
+const g = globalThis as { __legacryptAuthStore?: AuthStore };
+export const authStore = (g.__legacryptAuthStore ??= new AuthStore());

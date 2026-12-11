@@ -2,7 +2,7 @@ Feature: Releasing an Owner's notes
   As an Owner
   I want my notes to reach my family only when someone outside the family
   and someone inside it both say I have died, and I have had time to object
-  So that no single person, Virasat included, can make it happen
+  So that no single person, legaCrypt included, can make it happen
 
   # The Owner's decisions of 5 December 2026 (the Authentication design page (Notion) §7):
   # a Witness AND a Beneficiary confirm, then 21 days pass with the Owner
@@ -18,7 +18,7 @@ Feature: Releasing an Owner's notes
     And Witness "rahul" confirms the Owner has died
     And 40 days go by with the check-in job running daily
     Then nobody should have received the Owner's notes
-    And Virasat should hold no Witness or Beneficiary piece
+    And legaCrypt should hold no Witness or Beneficiary piece
 
   Scenario: Every Beneficiary together is not enough
     When Beneficiary "anita" confirms the Owner has died
@@ -42,7 +42,7 @@ Feature: Releasing an Owner's notes
     Then "anita@example.com" should have received the notes and then, separately, the code
     And "arjun@example.com" should have received the notes and then, separately, the code
     And "priya@example.com" should not have received the notes or the code
-    And Virasat should hold no Witness or Beneficiary piece, nor its own
+    And legaCrypt should hold no Witness or Beneficiary piece, nor its own
 
   Scenario: The Owner is warned throughout the 21 days, on every channel
     When Witness "priya" confirms the Owner has died
@@ -57,7 +57,7 @@ Feature: Releasing an Owner's notes
     And the Owner <stops it>
     And 30 days go by with the check-in job running daily
     Then nobody should have received the Owner's notes
-    And Virasat should hold no Witness or Beneficiary piece
+    And legaCrypt should hold no Witness or Beneficiary piece
     And "priya@example.com" should have been told the Owner is well
 
     Examples:

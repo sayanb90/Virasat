@@ -112,11 +112,11 @@ beforeEach(() => {
   restore = quietConsole();
   resetServer();
   resetVaultsForTesting();
-  process.env.VIRASAT_E2E = "1";
+  process.env.LEGACRYPT_E2E = "1";
   sentForTesting().length = 0;
 });
 afterEach(() => {
-  delete process.env.VIRASAT_E2E;
+  delete process.env.LEGACRYPT_E2E;
   restore();
 });
 
@@ -345,7 +345,7 @@ describe("delivery", () => {
   });
 });
 
-describe("nothing Virasat stores opens a family PDF on its own (SCRUM-40)", () => {
+describe("nothing legaCrypt stores opens a family PDF on its own (SCRUM-40)", () => {
   /** Every 32-hex-character value in the stored vault: the candidates for a piece. */
   const candidates = (vault: MockZeroKnowledgeDatabase) => [
     ...new Set(JSON.stringify(vault.toSnapshot()).match(/\b[0-9a-f]{32}\b/g) ?? []),
@@ -365,7 +365,7 @@ describe("nothing Virasat stores opens a family PDF on its own (SCRUM-40)", () =
     assert.ok(!stored.includes(s.secrets.code), "the code is stored whole");
     assert.equal(await anyTripleMakes(s.secrets.code, candidates(s.vault)), false);
 
-    // Both Witnesses confirm: Virasat now holds its own piece and the Witness piece.
+    // Both Witnesses confirm: legaCrypt now holds its own piece and the Witness piece.
     for (const w of s.witnesses) await confirm(w, s.secrets.witnessPiece, T0);
     assert.equal(await anyTripleMakes(s.secrets.code, candidates(s.vault)), false);
   });

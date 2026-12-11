@@ -1,5 +1,5 @@
 /**
- * Virasat - App URLs that carry runtime values.
+ * legaCrypt - App URLs that carry runtime values.
  *
  * The app builds as a static export, so only paths known at build time can be
  * real routes. Note ids and invite tokens are created at runtime, so they

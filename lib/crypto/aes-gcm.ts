@@ -1,5 +1,5 @@
 /**
- * Virasat - AES-256-GCM Payload Encryption Module
+ * legaCrypt - AES-256-GCM Payload Encryption Module
  * Encrypts vault payload structured items (credentials, notes) & binary files (PDFs/Images)
  * using unique Chest Key (K_chest) or Master Key (K_master).
  */
@@ -100,7 +100,7 @@ export async function encryptPayload(
       algorithm: "AES-256-GCM",
     };
   } catch (err) {
-    console.error("[Virasat Crypto] [AES-GCM Encrypt Error] Failed to encrypt payload:", err);
+    console.error("[legaCrypt Crypto] [AES-GCM Encrypt Error] Failed to encrypt payload:", err);
     throw err;
   }
 }
@@ -151,7 +151,7 @@ export async function decryptPayloadToBuffer(
     return decryptedBuffer;
   } catch (err) {
     console.error(
-      "[Virasat Crypto] [AES-GCM Decrypt OperationError]",
+      "[legaCrypt Crypto] [AES-GCM Decrypt OperationError]",
       "| Error name:", (err as Error)?.name,
       "| Message:", (err as Error)?.message,
       "| IV byteLen:", ivBytes.byteLength,

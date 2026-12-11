@@ -6,7 +6,7 @@ import { Heading, messageOf } from "@/components/auth/Fields";
 import { apiUrl } from "@/lib/config";
 
 /**
- * "I am here — stop it", from the warning email Virasat sends the Owner
+ * "I am here — stop it", from the warning email legaCrypt sends the Owner
  * while a release is under way.
  *
  * The stop token travels after the `#`, so a mail provider's link scanner
@@ -49,7 +49,7 @@ export default function StopReleasePage() {
       ) : (
         <Heading
           title="We could not stop it from this link"
-          body={`${error} If a release is still under way, open the Virasat app: the banner on the check-in screen stops it.`}
+          body={`${error} If a release is still under way, open the legaCrypt app: the banner on the check-in screen stops it.`}
         />
       )}
     </div>

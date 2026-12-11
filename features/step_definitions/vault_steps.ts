@@ -41,7 +41,7 @@ Given("an attached PDF document {string} of size {int} bytes", function (inputFi
 });
 
 When("the secret payload is packed and encrypted using AES-256-GCM", async function () {
-  const kdf = await deriveMasterKey("VirasatMaster2026!#", "e4f81c90a1b2c3d4e5f6a7b8c9d0e1f2");
+  const kdf = await deriveMasterKey("LegacryptMaster2026!#", "e4f81c90a1b2c3d4e5f6a7b8c9d0e1f2");
   masterKey = kdf.key;
 
   const res = await packAndEncryptSecretPayload(textNotes, fileBuffer, "application/pdf", fileName, masterKey);
@@ -60,7 +60,7 @@ Then("the PDF document buffer of {int} bytes", function (expectedSize: number) {
 });
 
 Given("an existing encrypted secret with notes {string} and attached file {string}", async function (initialNotes: string, initialFile: string) {
-  const kdf = await deriveMasterKey("VirasatMaster2026!#", "e4f81c90a1b2c3d4e5f6a7b8c9d0e1f2");
+  const kdf = await deriveMasterKey("LegacryptMaster2026!#", "e4f81c90a1b2c3d4e5f6a7b8c9d0e1f2");
   masterKey = kdf.key;
   textNotes = initialNotes;
   fileName = initialFile;
@@ -89,7 +89,7 @@ Then("retain the attached {string} file attachment intact", function (expectedFi
 });
 
 Given("an existing encrypted secret with notes {string} and attached image {string}", async function (initialNotes: string, initialImage: string) {
-  const kdf = await deriveMasterKey("VirasatMaster2026!#", "e4f81c90a1b2c3d4e5f6a7b8c9d0e1f2");
+  const kdf = await deriveMasterKey("LegacryptMaster2026!#", "e4f81c90a1b2c3d4e5f6a7b8c9d0e1f2");
   masterKey = kdf.key;
   textNotes = initialNotes;
   fileName = initialImage;

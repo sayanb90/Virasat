@@ -1,5 +1,5 @@
 /**
- * Virasat - The providers' own sign-in sheets, inside the iOS and Android apps.
+ * legaCrypt - The providers' own sign-in sheets, inside the iOS and Android apps.
  *
  * Apple, Google and Facebook show their sheet; what comes back is a token,
  * which goes to our server unread (lib/auth/providers/native.ts decides
@@ -168,7 +168,7 @@ export function socialSheets(): Promise<SocialSheets> {
       return {
         available: () => [],
         signIn: async () => {
-          throw new Error("Apple, Google and Facebook sign-in open only in the Virasat app.");
+          throw new Error("Apple, Google and Facebook sign-in open only in the legaCrypt app.");
         },
       };
     }

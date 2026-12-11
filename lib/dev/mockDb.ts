@@ -1,5 +1,5 @@
 /**
- * Virasat - A mock database, built the way real accounts are.
+ * legaCrypt - A mock database, built the way real accounts are.
  *
  * Every account is made through the real sign-up flow and the real crypto
  * (lib/auth/flows.ts, lib/crypto): the password is stretched with Argon2id,

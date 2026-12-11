@@ -8,7 +8,7 @@ set -eu
 : "${BACKUP_HOUR:=21}"
 
 backup() {
-  file="/backups/virasat-$(date -u +%Y-%m-%dT%H%M%SZ).dump"
+  file="/backups/legacrypt-$(date -u +%Y-%m-%dT%H%M%SZ).dump"
   if pg_dump --format=custom --file="$file.partial"; then
     mv "$file.partial" "$file"
     echo "[backup] wrote $file ($(du -h "$file" | cut -f1))"
@@ -16,7 +16,7 @@ backup() {
     rm -f "$file.partial"
     echo "[backup] FAILED" >&2
   fi
-  find /backups -name 'virasat-*.dump' -mtime +"$KEEP_DAYS" -delete
+  find /backups -name 'legacrypt-*.dump' -mtime +"$KEEP_DAYS" -delete
 }
 
 until pg_isready -q; do sleep 2; done

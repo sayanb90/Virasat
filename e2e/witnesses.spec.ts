@@ -23,7 +23,7 @@ test.describe("Witnesses", () => {
     await expect(page.getByText(/still waiting for their email from you/)).toBeVisible();
 
     const link = await sendHolderEmail(page, "Meera");
-    // Virasat itself never emailed her: the email holds her piece of the code.
+    // legaCrypt itself never emailed her: the email holds her piece of the code.
     expect(await inbox(request, "meera@example.com")).toEqual([]);
     await expect(page.getByText(/still waiting for their email from you/)).toBeHidden();
 

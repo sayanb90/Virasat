@@ -1,5 +1,5 @@
 /**
- * Virasat - Sign-in, device unlock and recovery.
+ * legaCrypt - Sign-in, device unlock and recovery.
  *
  * The rules of the Authentication design page (Notion), as plain functions over the store, so
  * Cucumber can exercise every one without HTTP and the routes stay thin.
@@ -268,7 +268,7 @@ async function sendCode(purpose: CodePurpose, email: string): Promise<void> {
     attempts: 0,
     expiresAt: nowMs() + POLICY.codeTtlMs,
   });
-  if (process.env.VIRASAT_E2E === "1" || store.captureCodesForTesting) {
+  if (process.env.LEGACRYPT_E2E === "1" || store.captureCodesForTesting) {
     store.lastCodesForTesting.set(email, code);
   }
   await sendEmail(
@@ -1067,7 +1067,7 @@ export async function beginKitRecovery(
   };
   store.recoveries.set(record.id, record);
   logout(session);
-  if (process.env.VIRASAT_E2E === "1" || store.captureCodesForTesting) {
+  if (process.env.LEGACRYPT_E2E === "1" || store.captureCodesForTesting) {
     store.lastCancelTokensForTesting.set(user.email, cancelToken);
   }
 
@@ -1081,10 +1081,10 @@ export async function beginKitRecovery(
     })
   );
   // The phones too: of everyone, the Owner most needs to see this in time.
-  // Nothing on the lock screen says what Virasat holds.
+  // Nothing on the lock screen says what legaCrypt holds.
   await notifyOwnerPhones(user.id, {
-    title: "Is someone getting into your Virasat?",
-    body: "Someone has started using your Recovery Kit. Open Virasat to stop it if it is not you.",
+    title: "Is someone getting into your legaCrypt?",
+    body: "Someone has started using your Recovery Kit. Open legaCrypt to stop it if it is not you.",
     data: { kind: "recovery-started" },
   });
 

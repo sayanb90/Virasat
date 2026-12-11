@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Virasat - The API host's front door.
+ * legaCrypt - The API host's front door.
  *
  * Two jobs, and nothing else.
  *
@@ -14,10 +14,10 @@ import { NextResponse, type NextRequest } from "next/server";
  *    plus anything listed in CORS_ALLOWED_ORIGINS, which exists for the test
  *    harness and must stay unset in production.
  *
- * 2. In the API build (VIRASAT_API_ONLY, set by next.config.ts), refuse to
+ * 2. In the API build (LEGACRYPT_API_ONLY, set by next.config.ts), refuse to
  *    serve the app's screens. The app lives in the phone. What remains are
  *    the pages a browser opens from an email link: someone who has no
- *    Virasat account, or an owner on a desktop, has nowhere else to land.
+ *    legaCrypt account, or an owner on a desktop, has nowhere else to land.
  *
  * Absent from the static app build entirely — next.config limits that build
  * to .tsx routing files — because a static export cannot run a proxy.
@@ -74,7 +74,7 @@ export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (pathname.startsWith("/api/")) return api(req);
 
-  if (process.env.VIRASAT_API_ONLY === "1" && !servedByWebHost(pathname)) {
+  if (process.env.LEGACRYPT_API_ONLY === "1" && !servedByWebHost(pathname)) {
     return new NextResponse("Not found", { status: 404 });
   }
   return NextResponse.next();

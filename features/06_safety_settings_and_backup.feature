@@ -1,5 +1,5 @@
 Feature: Safety Settings and Backup
-  As someone trusting Virasat with my family's instructions
+  As someone trusting legaCrypt with my family's instructions
   I want my check-in interval to really change the schedule
   And I want a backup I can restore without ever exposing my notes
 
@@ -40,6 +40,6 @@ Feature: Safety Settings and Backup
     And the backup file is read back
     Then it should contain 1 note
 
-  Scenario: A file that is not a Virasat backup is refused
+  Scenario: A file that is not a legaCrypt backup is refused
     When a file that is not a backup is read back
     Then reading it should fail with a clear message

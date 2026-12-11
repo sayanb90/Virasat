@@ -10,7 +10,7 @@
 
 import type { VaultItemRecord } from "@/lib/state/mockDatabase";
 
-export const BACKUP_FORMAT = "virasat-backup";
+export const BACKUP_FORMAT = "legacrypt-backup";
 /**
  * 2: titles are encrypted (titleCiphertextHex). Version 1 files carry
  * plaintext titles; restoring one seals them on the device first
@@ -33,7 +33,7 @@ export interface BackupHistoryEntry {
   fileName: string;
 }
 
-const HISTORY_KEY = "virasat.backups";
+const HISTORY_KEY = "legacrypt.backups";
 const EMPTY_HISTORY: BackupHistoryEntry[] = [];
 
 /**
@@ -97,7 +97,7 @@ export function buildBackup(notes: VaultItemRecord[]): BackupFile {
 
 export function backupFileName(when: Date = new Date()): string {
   const stamp = when.toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  return `virasat-backup-${stamp}.json`;
+  return `legacrypt-backup-${stamp}.json`;
 }
 
 /** Triggers a download without ever sending the file anywhere. */
@@ -120,16 +120,16 @@ export function parseBackup(raw: string): BackupFile {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new BackupFormatError("That file is not a Virasat backup.");
+    throw new BackupFormatError("That file is not a legaCrypt backup.");
   }
 
   const candidate = parsed as Partial<BackupFile>;
   if (candidate?.format !== BACKUP_FORMAT || !Array.isArray(candidate.notes)) {
-    throw new BackupFormatError("That file is not a Virasat backup.");
+    throw new BackupFormatError("That file is not a legaCrypt backup.");
   }
   if (typeof candidate.version !== "number" || candidate.version > BACKUP_VERSION) {
     throw new BackupFormatError(
-      "That backup was made by a newer version of Virasat. Please update the app first."
+      "That backup was made by a newer version of legaCrypt. Please update the app first."
     );
   }
 

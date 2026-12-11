@@ -54,8 +54,8 @@ describe("webCryptoKeyOps (the browser harness)", () => {
   });
 
   test("a phone's key reference is refused rather than misused", async () => {
-    await assert.rejects(webCryptoKeyOps.sign({ alias: "virasat.x.signing" }, "c"), /hardware key reached the browser/);
-    await assert.rejects(webCryptoKeyOps.wrap({ alias: "virasat.x.wrap" }, new Uint8Array(1)), /hardware key/);
+    await assert.rejects(webCryptoKeyOps.sign({ alias: "legacrypt.x.signing" }, "c"), /hardware key reached the browser/);
+    await assert.rejects(webCryptoKeyOps.wrap({ alias: "legacrypt.x.wrap" }, new Uint8Array(1)), /hardware key/);
   });
 
   test("discard is a no-op: CryptoKeys go with the state that held them", async () => {
@@ -68,7 +68,7 @@ describe("key references", () => {
   test("isNativeKey tells an alias from a CryptoKey", async () => {
     const { key } = await webCryptoKeyOps.createSigningKey("s", false);
     assert.equal(isNativeKey(key), false);
-    assert.equal(isNativeKey({ alias: "virasat.x.signing" }), true);
+    assert.equal(isNativeKey({ alias: "legacrypt.x.signing" }), true);
   });
 
   test("BiometricsChangedError says to use the PIN and how to turn Face ID back on", () => {

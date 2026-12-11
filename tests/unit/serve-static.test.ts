@@ -10,7 +10,7 @@ const SCRIPT = path.resolve(__dirname, "..", "..", "scripts", "serve-static.mjs"
 
 /** A miniature export: the shapes `next build` with output: "export" produces. */
 function fixture(withNotFoundPage = true): string {
-  const dir = mkdtempSync(path.join(tmpdir(), "virasat-static-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "legacrypt-static-"));
   const write = (rel: string, body: string) => {
     mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     writeFileSync(path.join(dir, rel), body);

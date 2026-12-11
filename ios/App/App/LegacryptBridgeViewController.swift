@@ -1,17 +1,17 @@
 import UIKit
 import Capacitor
 
-/// The app's root: Capacitor's web view, plus what Virasat adds natively.
+/// The app's root: Capacitor's web view, plus what legaCrypt adds natively.
 ///
-/// - Registers VirasatDevicePlugin. A plugin in the app target is not found
+/// - Registers LegacryptDevicePlugin. A plugin in the app target is not found
 ///   by `cap sync`, so it is registered by hand before the web app loads.
 /// - Covers the screen whenever the app stops being active, so the app
 ///   switcher's snapshot shows the wordmark, not someone's notes.
-class VirasatBridgeViewController: CAPBridgeViewController {
+class LegacryptBridgeViewController: CAPBridgeViewController {
     private var cover: UIView?
 
     override open func capacitorDidLoad() {
-        bridge?.registerPluginInstance(VirasatDevicePlugin())
+        bridge?.registerPluginInstance(LegacryptDevicePlugin())
     }
 
     override open func viewDidLoad() {
@@ -29,7 +29,7 @@ class VirasatBridgeViewController: CAPBridgeViewController {
         // The header's ink, #0b2733.
         cover.backgroundColor = UIColor(red: 11 / 255, green: 39 / 255, blue: 51 / 255, alpha: 1)
         let wordmark = UILabel()
-        wordmark.text = "Virasat"
+        wordmark.text = "legaCrypt"
         wordmark.textColor = .white
         wordmark.font = UIFont(name: "Georgia", size: 34) ?? .systemFont(ofSize: 34, weight: .semibold)
         wordmark.translatesAutoresizingMaskIntoConstraints = false

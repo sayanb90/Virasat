@@ -46,7 +46,7 @@ Then("the key should be extractable for in-memory volatile session storage", fun
 });
 
 Given("a valid master key K_master", async function () {
-  const result = await deriveMasterKey("VirasatMaster2026!#", "e4f81c90a1b2c3d4e5f6a7b8c9d0e1f2");
+  const result = await deriveMasterKey("LegacryptMaster2026!#", "e4f81c90a1b2c3d4e5f6a7b8c9d0e1f2");
   masterKey = result.key;
 });
 

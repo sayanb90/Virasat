@@ -1,7 +1,7 @@
 #!/bin/sh
 # Restores a backup into the running stack (docs/deploy.md, "Restore").
 #
-#   deploy/restore.sh deploy/backups/virasat-2026-12-04T210000Z.dump
+#   deploy/restore.sh deploy/backups/legacrypt-2026-12-04T210000Z.dump
 #
 # The API is stopped first: it keeps every record in memory and would write
 # its own state back over the restored one.

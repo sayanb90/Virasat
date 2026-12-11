@@ -19,4 +19,4 @@
 export const cryptoLog: (...args: unknown[]) => void =
   process.env.NODE_ENV === "production"
     ? () => {}
-    : (...args: unknown[]) => console.log("[Virasat Crypto]", ...args);
+    : (...args: unknown[]) => console.log("[legaCrypt Crypto]", ...args);

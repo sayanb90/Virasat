@@ -1,5 +1,5 @@
 /**
- * Virasat - Push notifications to the Owner's phones.
+ * legaCrypt - Push notifications to the Owner's phones.
  *
  * Email stays the channel that must arrive; a push is the one most likely
  * to be seen in time. So a push never fails the flow that sends it: a

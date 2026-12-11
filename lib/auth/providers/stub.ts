@@ -11,7 +11,7 @@ import type { IdentityProviderDriver, VerifiedIdentity } from "./types";
  *
  * It must never be reachable in a real deployment: anyone could mint any
  * identity. `index.ts` refuses it in production builds unless the
- * VIRASAT_E2E harness is running.
+ * LEGACRYPT_E2E harness is running.
  */
 export function createStubIdentityDriver(): IdentityProviderDriver {
   return {

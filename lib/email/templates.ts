@@ -1,5 +1,5 @@
 /**
- * Virasat - Email copy.
+ * legaCrypt - Email copy.
  *
  * ──────────────────────────────────────────────────────────────────────────
  * THE RULE, which is not negotiable and is enforced by a test:
@@ -15,7 +15,7 @@
  * Email is plaintext in transit between providers, sits forever in two or
  * more inboxes, and is the single most commonly breached thing a person
  * owns. An email that carries the key to the vault *is* the vault. So a
- * Virasat email only ever says "something has happened, here is where to go"
+ * legaCrypt email only ever says "something has happened, here is where to go"
  * — the secret itself is reached by the recipient, on a device they control,
  * with a key the server never had.
  *
@@ -33,7 +33,7 @@ import { groupCode } from "../handover/code";
 import type { EmailAttachment, EmailMessage } from "./types";
 
 export interface TemplateContext {
-  /** Absolute base URL for links, e.g. https://virasat.app */
+  /** Absolute base URL for links, e.g. https://legacrypt.app */
   appUrl: string;
 }
 
@@ -41,7 +41,7 @@ function link(ctx: TemplateContext, path: string): string {
   return `${ctx.appUrl.replace(/\/+$/, "")}${path}`;
 }
 
-const SIGN_OFF = "— Virasat";
+const SIGN_OFF = "— legaCrypt";
 
 /** Wraps plain text in minimal, high-contrast, large-type HTML. */
 export function toHtml(subject: string, paragraphs: string[], cta?: { label: string; url: string }): string {
@@ -87,7 +87,7 @@ export function safetyCheckIn(
 
   const subject =
     args.tone === "gentle"
-      ? "A quick hello from Virasat"
+      ? "A quick hello from legaCrypt"
       : args.tone === "urgent"
         ? "Please let us know you are well"
         : "We still have not heard from you";
@@ -107,7 +107,7 @@ export function safetyCheckIn(
   const paragraphs = [
     `Hello ${args.ownerName},`,
     opening,
-    `All you need to do is open Virasat and tap <strong>I am safe and well</strong>. It takes a moment, and then we will leave you in peace.`,
+    `All you need to do is open legaCrypt and tap <strong>I am safe and well</strong>. It takes a moment, and then we will leave you in peace.`,
     consequence,
   ];
 
@@ -117,7 +117,7 @@ export function safetyCheckIn(
     text: [
       `Hello ${args.ownerName},`,
       opening,
-      `All you need to do is open Virasat and tap "I am safe and well". It takes a moment, and then we will leave you in peace.`,
+      `All you need to do is open legaCrypt and tap "I am safe and well". It takes a moment, and then we will leave you in peace.`,
       consequence,
       "",
       url,
@@ -143,24 +143,24 @@ export type CodeEmailPurpose = "signup" | "new-device" | "reset" | "recover" | "
 
 const CODE_REASON: Record<CodeEmailPurpose, { subject: string; why: string }> = {
   signup: {
-    subject: "Your Virasat code",
-    why: "Here is the code to confirm your email address and finish setting up Virasat.",
+    subject: "Your legaCrypt code",
+    why: "Here is the code to confirm your email address and finish setting up legaCrypt.",
   },
   "new-device": {
-    subject: "Your Virasat code for a new phone",
-    why: "Someone is signing in to your Virasat account on a phone it has not seen before. If that is you, here is the code.",
+    subject: "Your legaCrypt code for a new phone",
+    why: "Someone is signing in to your legaCrypt account on a phone it has not seen before. If that is you, here is the code.",
   },
   reset: {
-    subject: "Your Virasat code to change your password",
-    why: "Here is the code to choose a new Virasat password on your phone.",
+    subject: "Your legaCrypt code to change your password",
+    why: "Here is the code to choose a new legaCrypt password on your phone.",
   },
   recover: {
-    subject: "Your Virasat code to recover your account",
-    why: "Here is the code to start recovering your Virasat account with your Recovery Kit.",
+    subject: "Your legaCrypt code to recover your account",
+    why: "Here is the code to start recovering your legaCrypt account with your Recovery Kit.",
   },
   confirm: {
-    subject: "Your Virasat code",
-    why: "Here is the code to finish what you started on the Virasat page.",
+    subject: "Your legaCrypt code",
+    why: "Here is the code to finish what you started on the legaCrypt page.",
   },
 };
 
@@ -174,7 +174,7 @@ export function verificationCode(
     `Hello,`,
     why,
     `<strong style="font-size:28px;letter-spacing:4px;">${spaced}</strong>`,
-    `The code works for 10 minutes. Nobody from Virasat will ever ask you for it.`,
+    `The code works for 10 minutes. Nobody from legaCrypt will ever ask you for it.`,
     `If you did not ask for this, you can ignore this email. Nothing will change.`,
   ];
   return {
@@ -186,7 +186,7 @@ export function verificationCode(
       "",
       `    ${spaced}`,
       "",
-      `The code works for 10 minutes. Nobody from Virasat will ever ask you for it.`,
+      `The code works for 10 minutes. Nobody from legaCrypt will ever ask you for it.`,
       `If you did not ask for this, you can ignore this email. Nothing will change.`,
       "",
       SIGN_OFF,
@@ -201,11 +201,11 @@ export function alreadyRegistered(
   ctx: TemplateContext,
   args: { email: string; sendId: string }
 ): EmailMessage {
-  const subject = "You already have a Virasat account";
+  const subject = "You already have a legaCrypt account";
   const paragraphs = [
     `Hello,`,
-    `Someone tried to create a new Virasat account with this email address. You already have one, so nothing new was made.`,
-    `To get back in, open Virasat and sign in. If you have forgotten your password, choose "Forgot password?" on the sign-in screen.`,
+    `Someone tried to create a new legaCrypt account with this email address. You already have one, so nothing new was made.`,
+    `To get back in, open legaCrypt and sign in. If you have forgotten your password, choose "Forgot password?" on the sign-in screen.`,
   ];
   return {
     to: { email: args.email },
@@ -221,21 +221,21 @@ export function newDeviceSignedIn(
   args: { email: string; name: string; deviceName: string; deviceId: string }
 ): EmailMessage {
   const url = link(ctx, "/settings");
-  const subject = "A new phone signed in to Virasat";
+  const subject = "A new phone signed in to legaCrypt";
   const paragraphs = [
     `Hello ${args.name},`,
-    `Your Virasat account was just set up on a new phone: <strong>${args.deviceName}</strong>.`,
+    `Your legaCrypt account was just set up on a new phone: <strong>${args.deviceName}</strong>.`,
     `If that was you, there is nothing to do.`,
-    `If it was not you, open Virasat on your own phone, go to Settings, and remove it. Then change your password.`,
+    `If it was not you, open legaCrypt on your own phone, go to Settings, and remove it. Then change your password.`,
   ];
   return {
     to: { email: args.email, name: args.name },
     subject,
     text: [
       `Hello ${args.name},`,
-      `Your Virasat account was just set up on a new phone: ${args.deviceName}.`,
+      `Your legaCrypt account was just set up on a new phone: ${args.deviceName}.`,
       `If that was you, there is nothing to do.`,
-      `If it was not you, open Virasat on your own phone, go to Settings, and remove it. Then change your password.`,
+      `If it was not you, open legaCrypt on your own phone, go to Settings, and remove it. Then change your password.`,
       "",
       url,
       "",
@@ -250,10 +250,10 @@ export function passwordChanged(
   _ctx: TemplateContext,
   args: { email: string; name: string; sendId: string }
 ): EmailMessage {
-  const subject = "Your Virasat password was changed";
+  const subject = "Your legaCrypt password was changed";
   const paragraphs = [
     `Hello ${args.name},`,
-    `Your Virasat password has just been changed. Any other phone signed in to your account will be asked to sign in again.`,
+    `Your legaCrypt password has just been changed. Any other phone signed in to your account will be asked to sign in again.`,
     `If you did not do this, please contact us straight away by replying to this email.`,
   ];
   return {
@@ -276,10 +276,10 @@ export function recoveryStarted(
 ): EmailMessage {
   const url = link(ctx, `/welcome/recover/cancel#${encodeURIComponent(args.cancelToken)}`);
   const when = args.releasableAt.toUTCString().replace(/:\d\d GMT$/, " GMT");
-  const subject = "Someone is recovering your Virasat account";
+  const subject = "Someone is recovering your legaCrypt account";
   const paragraphs = [
     `Hello ${args.name},`,
-    `Someone has started recovering your Virasat account using your Recovery Kit. If nobody stops it, they will be able to choose a new password on <strong>${when}</strong>.`,
+    `Someone has started recovering your legaCrypt account using your Recovery Kit. If nobody stops it, they will be able to choose a new password on <strong>${when}</strong>.`,
     `<strong>If this is you</strong>, there is nothing to do. Please wait until then.`,
     `<strong>If this is not you</strong>, tap the button below. It stops the recovery straight away, and nothing else changes.`,
   ];
@@ -288,7 +288,7 @@ export function recoveryStarted(
     subject,
     text: [
       `Hello ${args.name},`,
-      `Someone has started recovering your Virasat account using your Recovery Kit. If nobody stops it, they will be able to choose a new password on ${when}.`,
+      `Someone has started recovering your legaCrypt account using your Recovery Kit. If nobody stops it, they will be able to choose a new password on ${when}.`,
       `If this is you, there is nothing to do. Please wait until then.`,
       `If this is not you, open the link below. It stops the recovery straight away, and nothing else changes.`,
       "",
@@ -348,10 +348,10 @@ export function checkOnOwner(
     subject,
     [
       `Hello ${args.name},`,
-      `${args.ownerName} uses Virasat to keep important papers safe for their family, and named you as ${
+      `${args.ownerName} uses legaCrypt to keep important papers safe for their family, and named you as ${
         args.role === "witness" ? "a Witness" : "someone to receive them"
       }. We ask them to tell us now and then that they are well, and we have not heard from them for a long time.`,
-      `<strong>Please check on them.</strong> If they are well, ask them to open Virasat.`,
+      `<strong>Please check on them.</strong> If they are well, ask them to open legaCrypt.`,
       `If ${args.ownerName} has passed away, please find the email they sent you, with the subject "${holderEmailSubject(
         args.ownerName
       )}", and tap the button in it.`,
@@ -459,13 +459,13 @@ export function familyPdf(
 ): EmailMessage {
   const of = args.parts > 1 ? ` (${args.part} of ${args.parts})` : "";
   const subject = `${args.ownerName} left these notes for you${of}`;
-  const safeName = args.ownerName.replace(/[^\p{L}\p{N} .'-]/gu, "").trim() || "Virasat";
+  const safeName = args.ownerName.replace(/[^\p{L}\p{N} .'-]/gu, "").trim() || "legaCrypt";
   return message(
     { email: args.to, name: args.name },
     subject,
     [
       `Hello ${args.name},`,
-      `Some time ago, ${args.ownerName} wrote down details their family might one day need, and asked Virasat to pass them to you. They are in the PDF attached to this email${
+      `Some time ago, ${args.ownerName} wrote down details their family might one day need, and asked legaCrypt to pass them to you. They are in the PDF attached to this email${
         args.parts > 1 ? `, which is part ${args.part} of ${args.parts}` : ""
       }.`,
       `The PDF is locked. <strong>The code that opens it is not in this email.</strong> We are sending it to you separately, straight after this one.`,

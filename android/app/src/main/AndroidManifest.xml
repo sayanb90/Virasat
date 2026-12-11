@@ -48,6 +48,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- The Facebook SDK asks for this; Virasat shows no ads and tracks no one. -->
+    <!-- The Facebook SDK asks for this; legaCrypt shows no ads and tracks no one. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 </manifest>

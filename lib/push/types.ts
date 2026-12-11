@@ -1,4 +1,4 @@
-/** Virasat - Push notifications: the shapes every driver shares. */
+/** legaCrypt - Push notifications: the shapes every driver shares. */
 
 export type PushPlatform = "ios" | "android";
 
@@ -7,7 +7,7 @@ export interface PushMessage {
   platform: PushPlatform;
   /**
    * Shown on the lock screen, to anyone holding the phone. Never a note, a
-   * name or an amount: only that something needs the Owner, in Virasat.
+   * name or an amount: only that something needs the Owner, in legaCrypt.
    */
   title: string;
   body: string;

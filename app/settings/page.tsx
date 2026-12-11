@@ -113,7 +113,7 @@ export default function SettingsPage() {
           summary={COUNTRY_OPTIONS.find((c) => c.code === country)?.name}
         >
           <p className="mb-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Your country decides which categories and examples Virasat shows you. Your notes are
+            Your country decides which categories and examples legaCrypt shows you. Your notes are
             not moved or changed when you switch.
           </p>
           <div className="space-y-2">
@@ -139,7 +139,7 @@ export default function SettingsPage() {
           summary={cycleOptions.find((o) => o.days === settings?.checkInCycleDays)?.label}
         >
           <p className="mb-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-            How long Virasat stays completely silent before it begins gently checking that you are
+            How long legaCrypt stays completely silent before it begins gently checking that you are
             alright. Nothing is ever passed on until the whole period has run out and you have not
             answered.
           </p>
@@ -218,7 +218,7 @@ export default function SettingsPage() {
 
         <Accordion id="data" label="My data" open={open === "data"} onToggle={toggle}>
           <p className="text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Everything you write is scrambled on your device before it is saved. Virasat stores
+            Everything you write is scrambled on your device before it is saved. legaCrypt stores
             only the scrambled version and never holds your password, so nobody here can read
             your notes.
           </p>
@@ -249,7 +249,7 @@ export default function SettingsPage() {
 
           <div className="mt-5">
             <Button variant="danger" onClick={lock}>
-              Lock Virasat now
+              Lock legaCrypt now
             </Button>
           </div>
         </Accordion>
@@ -339,7 +339,7 @@ export default function SettingsPage() {
         </Accordion>
 
         <Accordion id="version" label="App version" open={open === "version"} onToggle={toggle}>
-          <p className="text-[17px] text-[var(--text-muted)]">Virasat 0.3.0</p>
+          <p className="text-[17px] text-[var(--text-muted)]">legaCrypt 0.3.0</p>
         </Accordion>
       </div>
 

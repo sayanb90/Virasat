@@ -36,7 +36,7 @@ export function UnlockScreen() {
       <div className="py-10 text-center">
         <h1 className="text-[28px] font-bold leading-tight text-[var(--text)]">Please sign in</h1>
         <p className="mx-auto mt-3 max-w-[34ch] text-[17px] leading-relaxed text-[var(--text-muted)]">
-          Sign in to Virasat on this phone to see your notes.
+          Sign in to legaCrypt on this phone to see your notes.
         </p>
         <div className="mx-auto mt-8 max-w-[380px]">
           <ButtonLink href="/welcome/sign-in?existing=1" size="lg">

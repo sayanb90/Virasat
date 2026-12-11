@@ -70,7 +70,7 @@ function SignInFlow() {
         setStep({
           k: "existing",
           email: r.email,
-          notice: "This phone has not been set up for Virasat yet. Please enter your password once.",
+          notice: "This phone has not been set up for legaCrypt yet. Please enter your password once.",
         });
         break;
       case "link-required":
@@ -78,7 +78,7 @@ function SignInFlow() {
           k: "existing",
           email: r.email,
           linkTicket: r.linkTicket,
-          notice: "You already have a Virasat account with this email. Enter your password to connect it.",
+          notice: "You already have a legaCrypt account with this email. Enter your password to connect it.",
         });
         break;
       case "signup":
@@ -186,15 +186,15 @@ function Choose({
       </div>
 
       <h1 className="mt-10 text-center text-[30px] font-bold leading-tight tracking-[-0.02em] text-[var(--text)]">
-        Welcome to Virasat
+        Welcome to legaCrypt
       </h1>
 
       <div className="mt-9 space-y-3">
         <Button size="lg" onClick={onNew}>
-          I am new to Virasat
+          I am new to legaCrypt
         </Button>
         <Button variant="secondary" size="lg" onClick={onExisting}>
-          I already use Virasat
+          I already use legaCrypt
         </Button>
       </div>
 
@@ -371,7 +371,7 @@ function NewDetails({
         title="Choose your password"
         body={
           viaProvider
-            ? "We have your name and email. Now choose a Virasat password: it is what locks your notes, so even your Google or Apple account cannot open them."
+            ? "We have your name and email. Now choose a legaCrypt password: it is what locks your notes, so even your Google or Apple account cannot open them."
             : "Your password locks your notes. We never see it, so we cannot reset it for you — that is what the Recovery Kit is for."
         }
       />

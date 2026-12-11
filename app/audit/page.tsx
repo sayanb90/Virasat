@@ -47,7 +47,7 @@ export default function SecurityLogPage() {
   return (
     <div className="pb-12">
       <Eyebrow>Security log</Eyebrow>
-      <PageTitle>What Virasat has done</PageTitle>
+      <PageTitle>What legaCrypt has done</PageTitle>
 
       <div className="mb-6 flex gap-3 rounded-[16px] bg-[var(--action-soft)] p-4">
         <ShieldCheck
@@ -63,7 +63,7 @@ export default function SecurityLogPage() {
       {loading ? (
         <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">Loading…</p>
       ) : logs.length === 0 ? (
-        <EmptyState body="Nothing has happened on your account yet. Entries will appear here as you use Virasat." />
+        <EmptyState body="Nothing has happened on your account yet. Entries will appear here as you use legaCrypt." />
       ) : (
         <>
           <ol className="space-y-3">

@@ -22,7 +22,7 @@
 	<key>FacebookClientToken</key>
 	<string>$(FACEBOOK_CLIENT_TOKEN)</string>
 	<key>FacebookDisplayName</key>
-	<string>Virasat</string>
+	<string>legaCrypt</string>
 	<!-- Facebook is for signing in only: no app events, no advertising id. -->
 	<key>FacebookAutoLogAppEventsEnabled</key>
 	<false/>
@@ -37,13 +37,13 @@
 		<string>fbshareextension</string>
 	</array>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Virasat uses Face ID to open your notes, so nobody else can read them.</string>
+	<string>legaCrypt uses Face ID to open your notes, so nobody else can read them.</string>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Virasat</string>
+        <string>legaCrypt</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

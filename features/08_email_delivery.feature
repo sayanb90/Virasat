@@ -1,5 +1,5 @@
 Feature: Email delivery
-  As a Virasat user
+  As a legaCrypt user
   I want the people I named to actually be told when something happens
   And I never want an email to carry the key to my vault
 

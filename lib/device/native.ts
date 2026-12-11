@@ -1,8 +1,8 @@
 /**
- * Virasat - The device bridge inside the iOS and Android apps.
+ * legaCrypt - The device bridge inside the iOS and Android apps.
  *
- * A thin binding to the VirasatDevice plugin (ios/App/App/VirasatDevicePlugin.swift,
- * android/app/src/main/java/com/virasat/app/VirasatDevicePlugin.java). The
+ * A thin binding to the LegacryptDevice plugin (ios/App/App/LegacryptDevicePlugin.swift,
+ * android/app/src/main/java/com/tensortlabs/legacrypt/LegacryptDevicePlugin.java). The
  * plugin does everything that needs the hardware; this file only converts
  * formats, so the two platforms can return what is natural to them:
  *
@@ -28,7 +28,7 @@ import { BiometricsChangedError, isNativeKey, type DeviceKey, type KeyOps } from
 /** What the plugin's kind of biometry is called on screen. */
 type BiometryKind = "faceId" | "touchId" | "opticId" | "fingerprint" | "face" | "biometric" | "none";
 
-export interface VirasatDevicePlugin {
+export interface LegacryptDevicePlugin {
   biometry(): Promise<{ available: boolean; kind: BiometryKind }>;
   authenticate(options: { reason: string }): Promise<{ cancelled: boolean }>;
   /** `publicKey` is the uncompressed point for a signing key; empty for a wrap key. */
@@ -91,7 +91,7 @@ function isBiometricsChanged(err: unknown): boolean {
   return typeof err === "object" && err !== null && (err as { code?: string }).code === "BIOMETRICS_CHANGED";
 }
 
-export function createNativeKeyOps(plugin: VirasatDevicePlugin): KeyOps {
+export function createNativeKeyOps(plugin: LegacryptDevicePlugin): KeyOps {
   return {
     async createSigningKey(keyAlias, biometric) {
       const { publicKey } = await plugin.createKey({ alias: keyAlias, purpose: "sign", biometric });
@@ -137,7 +137,7 @@ const ITEM_DEVICE = "device";
 const ITEM_REFRESH = "refresh";
 const ITEM_RECOVERY = "recovery";
 
-export function createNativeBridgeWith(plugin: VirasatDevicePlugin, platform: "ios" | "android"): DeviceBridge {
+export function createNativeBridgeWith(plugin: LegacryptDevicePlugin, platform: "ios" | "android"): DeviceBridge {
   const getItem = async (key: string) => (await plugin.getItem({ key })).value;
   const setItem = async (key: string, value: string | null) => {
     if (value === null) await plugin.removeItem({ key });
@@ -193,10 +193,10 @@ export function createNativeBridgeWith(plugin: VirasatDevicePlugin, platform: "i
 export function createNativeBridge(): DeviceBridge {
   const platform = Capacitor.getPlatform();
   if (platform !== "ios" && platform !== "android") {
-    throw new Error("This build of Virasat runs only inside the iOS or Android app.");
+    throw new Error("This build of legaCrypt runs only inside the iOS or Android app.");
   }
-  if (!Capacitor.isPluginAvailable("VirasatDevice")) {
-    throw new Error("This build of Virasat is missing its device plugin.");
+  if (!Capacitor.isPluginAvailable("LegacryptDevice")) {
+    throw new Error("This build of legaCrypt is missing its device plugin.");
   }
-  return createNativeBridgeWith(registerPlugin<VirasatDevicePlugin>("VirasatDevice"), platform);
+  return createNativeBridgeWith(registerPlugin<LegacryptDevicePlugin>("LegacryptDevice"), platform);
 }

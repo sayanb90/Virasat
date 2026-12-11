@@ -65,7 +65,7 @@ const NOTES: PdfNote[] = [
 ];
 
 function pdftotext(bytes: Uint8Array, password?: string): string {
-  const dir = mkdtempSync(path.join(tmpdir(), "virasat-pdf-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "legacrypt-pdf-"));
   try {
     const file = path.join(dir, "copy.pdf");
     writeFileSync(file, bytes);

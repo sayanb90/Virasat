@@ -24,13 +24,13 @@ export default function ClaimPage() {
         <Mail className="mt-1 h-7 w-7 shrink-0 text-[var(--action)]" aria-hidden="true" />
         <div className="space-y-3 text-[17px] leading-relaxed text-[var(--text)]">
           <p>
-            When someone leaves notes to you in Virasat, they reach you <strong>by email</strong>:
+            When someone leaves notes to you in legaCrypt, they reach you <strong>by email</strong>:
             one email with the notes as a locked PDF, and a separate email with the code that opens
             it.
           </p>
-          <p>There is nothing to sign in to here, and you do not need the Virasat app.</p>
+          <p>There is nothing to sign in to here, and you do not need the legaCrypt app.</p>
           <p className="text-[var(--text-muted)]">
-            If you have been sent a Virasat email asking you to confirm something, please use the
+            If you have been sent a legaCrypt email asking you to confirm something, please use the
             button in that email.
           </p>
         </div>

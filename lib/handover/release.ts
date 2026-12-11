@@ -1,5 +1,5 @@
 /**
- * Virasat - Releasing an Owner's notes (the Authentication design page (Notion) §7, and the
+ * legaCrypt - Releasing an Owner's notes (the Authentication design page (Notion) §7, and the
  * Owner's decisions of 5 December 2026).
  *
  * The rule:
@@ -14,7 +14,7 @@
  *      deletes every piece.
  *
  * Two Witnesses are not enough, and neither is any number of Beneficiaries:
- * the code needs one piece of each, and Virasat's own.
+ * the code needs one piece of each, and legaCrypt's own.
  */
 
 import { authStore } from "../auth/store";
@@ -239,12 +239,12 @@ async function warnOwner(owner: Owner, release: ReleaseRecord, step: string, at:
     })
   );
   if (sent.skipped || !sent.ok) return false;
-  // The lock screen says only that Virasat needs them: never a name.
+  // The lock screen says only that legaCrypt needs them: never a name.
   await notifyOwnerPhones(owner.userId, {
-    title: "Virasat needs you",
+    title: "legaCrypt needs you",
     body: deliverOn
       ? `Your notes go to your family in ${Math.max(0, Math.ceil((deliverOn.getTime() - at.getTime()) / DAY))} days unless you stop it.`
-      : "Someone has told us you have passed away. Open Virasat to stop it.",
+      : "Someone has told us you have passed away. Open legaCrypt to stop it.",
     data: { route: "/heartbeat" },
   });
   return true;
