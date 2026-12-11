@@ -77,11 +77,13 @@ async function create(): Promise<Remembered> {
     "/api/vault",
     {
       ...note,
-      title: "Stack check",
+      // Titles are sealed on the device and the server refuses a plaintext one
+      // (SCRUM-39); random bytes stand in for the ciphertext, which it never reads.
+      titleCiphertextHex: hex(32),
+      titleIvHex: hex(12),
       subcategoryId: "banks.accounts",
       mimeType: "text/plain",
       ivHex: hex(12),
-      encryptedChestKeyHex: hex(48),
       assignedBeneficiaryIds: [],
     },
     String(done.accessToken)
