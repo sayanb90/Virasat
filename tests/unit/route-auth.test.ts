@@ -43,6 +43,7 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/audit": { GET: "owner" },
   "/api/beneficiaries": { GET: "owner", POST: "owner", PATCH: "owner", DELETE: "owner" },
   "/api/billing": { GET: "owner" },
+  "/api/billing/plans": { GET: "owner" },
   "/api/email": { GET: "owner" },
   "/api/heartbeat": { GET: "owner", POST: "owner" },
   "/api/inherited": { GET: "owner" },
@@ -348,5 +349,46 @@ describe("one Owner, another Owner's data", () => {
     const outbox = (await get("/api/email", arjun.token)).outbox as Array<{ subject: string }>;
     assert.ok(outbox.some((m) => m.subject === "Meera left something for you"), "the test harness still reads them");
     assert.equal((await get("/api/billing", arjun.token)).ledger.length, 1);
+  });
+
+  test("is shown the plans and prices, with no gateway ids, and nothing is for sale while billing is off", async () => {
+    const { arjun } = await twoOwners();
+    const plans = async (query: string) =>
+      (
+        await handler("/api/billing/plans", "GET")(
+          new Request(`http://legacrypt.test/api/billing/plans${query}`, { headers: { authorization: `Bearer ${arjun.token}` } })
+        )
+      ).json();
+
+    const india = await plans("?country=IN");
+    assert.equal(india.market, "india");
+    assert.equal(india.basis, "declared");
+    assert.deepEqual(india.plans.map((p: { price: { total: number } }) => p.price.total), [2360, 25960, 295000]);
+    assert.equal(india.purchasable, false, "the stub driver sells nothing");
+    assert.ok(!JSON.stringify(india).includes("plan_"), "no gateway plan id is sent");
+
+    const abroad = await plans("?country=DE");
+    assert.equal(abroad.market, "international");
+    assert.deepEqual(abroad.plans.map((p: { price: { total: number } }) => p.price.total), [300, 3000, 30000]);
+
+    assert.deepEqual(
+      { market: (await plans("")).market, basis: (await plans("")).basis },
+      { market: "international", basis: "default" }
+    );
+
+    // With a real gateway configured, plans become purchasable.
+    const saved = { d: process.env.BILLING_DRIVER, i: process.env.RAZORPAY_KEY_ID, s: process.env.RAZORPAY_KEY_SECRET, w: process.env.RAZORPAY_WEBHOOK_SECRET };
+    try {
+      process.env.BILLING_DRIVER = "razorpay";
+      process.env.RAZORPAY_KEY_ID = "rzp_test_x";
+      process.env.RAZORPAY_KEY_SECRET = "secret_x";
+      process.env.RAZORPAY_WEBHOOK_SECRET = "whsec_x";
+      assert.equal((await plans("?country=IN")).purchasable, true);
+    } finally {
+      for (const [k, v] of Object.entries({ BILLING_DRIVER: saved.d, RAZORPAY_KEY_ID: saved.i, RAZORPAY_KEY_SECRET: saved.s, RAZORPAY_WEBHOOK_SECRET: saved.w })) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
   });
 });
