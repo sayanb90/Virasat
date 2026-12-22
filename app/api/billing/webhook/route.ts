@@ -32,10 +32,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, replayed: true });
   }
 
-  // The ledger has recorded it. Nothing is written to an account's security
-  // log yet: events are not tied to accounts until entitlement lands (see
-  // lib/billing/index.ts), and with real accounts there is no single log to
-  // write to.
-
-  return NextResponse.json({ success: true, type: outcome.event.type });
+  // Applied to the account it belongs to (lib/billing/apply.ts), or, with
+  // `matched: false`, acknowledged and kept open in the ledger.
+  return NextResponse.json({ success: true, type: outcome.event.type, matched: outcome.matched });
 }

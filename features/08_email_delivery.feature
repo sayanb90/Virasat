@@ -20,6 +20,7 @@ Feature: Email delivery
       | gentle             |
       | urgent             |
       | critical           |
+      | billing-concern    |
       | check-on-owner     |
       | confirm-other-side |
       | release-warning    |

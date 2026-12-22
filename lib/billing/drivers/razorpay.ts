@@ -246,7 +246,11 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
           // random, which would defeat replay suppression.
           id:
             headers.get("x-razorpay-event-id") ??
-            `${type}:${str(payment?.id) ?? str(subscription?.id) ?? str(order?.id) ?? "unknown"}`,
+            // created_at tells two failures of one subscription apart; a
+            // retry of the same delivery repeats it.
+            [type, str(payment?.id) ?? str(subscription?.id) ?? str(order?.id) ?? "unknown", body?.created_at]
+              .filter((part) => part !== undefined)
+              .join(":"),
           type,
           reference: referenceFrom(payment) ?? referenceFrom(subscription) ?? referenceFrom(order),
           providerOrderId: str(payment?.order_id) ?? str(order?.id),
@@ -255,10 +259,13 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
           ...(typeof amount === "number" && currency
             ? { money: { amount, currency } }
             : {}),
+          // Everything the gateway says about a failure, in one string:
+          // lib/billing/triage.ts reads it for words like "frozen".
           failureReason:
-            str(payment?.error_reason) ??
-            str(payment?.error_description) ??
-            str(payment?.error_code),
+            [str(payment?.error_reason), str(payment?.error_description), str(payment?.error_code)]
+              .filter((s): s is string => Boolean(s))
+              .join(" | ") || undefined,
+          occurredAt: typeof body?.created_at === "number" ? body.created_at : undefined,
           raw: parsed,
         } satisfies BillingEvent,
       };

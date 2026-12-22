@@ -695,6 +695,11 @@ export function vaultFor(userId: string): MockZeroKnowledgeDatabase {
   return vault;
 }
 
+/** An Owner's vault if one exists, without making an empty one the way vaultFor does. */
+export function existingVault(userId: string): MockZeroKnowledgeDatabase | undefined {
+  return vaults.get(userId);
+}
+
 /**
  * Every vault, with its owner. Only for lookups that arrive without a
  * session by design — an invitation link opened by someone who is not a

@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PDFDocument } from "@cantoo/pdf-lib";
+import { getBillingAccount } from "@/lib/billing/accounts";
 import { authStore } from "@/lib/auth/store";
 import * as flows from "@/lib/auth/flows";
 import { buildNewAccount, buildRecoveryKit } from "@/lib/crypto/account";
@@ -311,6 +312,7 @@ describe("delivery", () => {
     for (const piece of [s.secrets.witnessPiece, s.secrets.beneficiaryPiece]) assert.ok(!stored.includes(piece));
     assert.equal(s.vault.getHandover()?.serverPiece, "");
     assert.ok(s.vault.getRelease()?.deliveredAt);
+    assert.equal(getBillingAccount(s.userId)?.state, "released", "billing learns of it, and saw the Owner was warned");
 
     const again = await runRelease(s.userId, s.vault, new Date(T0.getTime() + 22 * DAY));
     assert.equal(again.delivered, 0, "delivered once");

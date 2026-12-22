@@ -14,8 +14,8 @@ function sign(body: string): string {
   return createHmac("sha256", SECRET).update(body, "utf8").digest("hex");
 }
 
-function event(id: string) {
-  return JSON.stringify({ id, event: "payment.captured", reference: "acct-42" });
+function event(id: string, type = "payment.captured") {
+  return JSON.stringify({ id, event: type, reference: "acct-42" });
 }
 
 test.describe("Billing webhooks", () => {
@@ -62,11 +62,11 @@ test.describe("Billing webhooks", () => {
     expect(ledger.filter((e: { outcome: string }) => e.outcome === "applied")).toHaveLength(0);
   });
 
-  test("a genuine webhook is accepted, and a retry of it is not applied again", async ({
+  test("a genuine webhook is accepted, and a retry of it is not processed again", async ({
     request,
     api,
   }) => {
-    const body = event("evt_genuine");
+    const body = event("evt_genuine", "subscription.authenticated");
     const headers = { "content-type": "application/json", "x-stub-signature": sign(body) };
 
     const first = await request.post("/api/billing/webhook", { headers, data: body });
@@ -79,6 +79,22 @@ test.describe("Billing webhooks", () => {
     expect((await second.json()).replayed).toBe(true);
 
     const { ledger } = await (await api.get("/api/billing")).json();
-    expect(ledger.filter((e: { outcome: string }) => e.outcome === "applied")).toHaveLength(1);
+    expect(ledger.map((e: { outcome: string }) => e.outcome)).toEqual(["replayed", "ignored"]);
+  });
+
+  test("a genuine payment that belongs to no account is acknowledged, credits nobody, and stays open", async ({
+    request,
+    api,
+  }) => {
+    const body = event("evt_unowned");
+    const headers = { "content-type": "application/json", "x-stub-signature": sign(body) };
+    for (let i = 0; i < 2; i += 1) {
+      const res = await request.post("/api/billing/webhook", { headers, data: body });
+      // 200, or the provider would retry for a day and then switch the webhook off.
+      expect(res.status()).toBe(200);
+      expect(await res.json()).toMatchObject({ success: true, matched: false });
+    }
+    const { ledger } = await (await api.get("/api/billing")).json();
+    expect(ledger.map((e: { outcome: string }) => e.outcome)).toEqual(["unmatched", "unmatched"]);
   });
 });
