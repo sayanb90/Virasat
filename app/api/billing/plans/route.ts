@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/auth/http";
-import { billingStatus } from "@/lib/billing";
+import { billingIsOn } from "@/lib/billing";
 import { listPlans, marketFor } from "@/lib/billing/plans";
 
 /**
@@ -20,14 +20,11 @@ export async function GET(req: Request) {
   if (isResponse(caller)) return caller;
   const country = new URL(req.url).searchParams.get("country");
   const decision = marketFor({ declaredCountry: country });
-  // The stub driver reports ready so tests can sign webhooks, but it moves no
-  // money: only a real gateway makes anything purchasable.
-  const status = billingStatus();
   return NextResponse.json({
     success: true,
     market: decision.market,
     basis: decision.basis,
     plans: listPlans(decision.market),
-    purchasable: status.ready && status.driver !== "stub",
+    purchasable: billingIsOn(),
   });
 }
