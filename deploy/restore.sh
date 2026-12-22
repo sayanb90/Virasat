@@ -13,4 +13,4 @@ dump="$(realpath "$1")"
 docker compose stop api
 docker compose exec -T db sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$dump"
 docker compose start api
-echo "Restored $1. Check: curl -s https://\$API_DOMAIN/api/health"
+echo "Restored $1. Check: curl -s http://127.0.0.1:${API_LOCAL_PORT:-3100}/api/health"

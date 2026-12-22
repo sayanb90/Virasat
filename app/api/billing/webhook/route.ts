@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { persistAfterResponse } from "@/lib/auth/http";
 import { handleWebhook } from "@/lib/billing";
 
 /**
@@ -18,6 +19,7 @@ import { handleWebhook } from "@/lib/billing";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  persistAfterResponse(req);
   const rawBody = await req.text();
   const outcome = handleWebhook(rawBody, req.headers);
 

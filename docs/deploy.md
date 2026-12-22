@@ -81,9 +81,10 @@ Fill in `.env`:
   `EMAIL_DRIVER=console`, which sends nothing, unless `ALLOW_CONSOLE_EMAIL=1`
   says it is a throwaway server. Never set that on the real one.
 
-- `COMPOSE_PROFILES`: keep `caddy` only if nothing else on the server uses
-  ports 80 and 443. **On the Hostinger VPS, delete that line**: its nginx
-  already serves `tensortlabs.com` there. Then follow §3b before starting.
+- `COMPOSE_PROFILES`: the example ships it commented out, which is right for
+  the Hostinger VPS, whose nginx already serves `tensortlabs.com`: follow §3b
+  before starting. Uncomment `COMPOSE_PROFILES=caddy` only on a server with
+  nothing else on ports 80 and 443.
 
 Then:
 
@@ -202,27 +203,31 @@ which loads the restored records.
 
 **Test a restore** once before launch and after any change to this kit, on
 a scratch server or locally with the same compose file, never on the
-production stack. `scripts/stack-check.ts` plays a real Owner over HTTPS and
-reads the emailed codes from the logs, so the scratch stack runs with
-`EMAIL_DRIVER=console` and `ALLOW_CONSOLE_EMAIL=1`, and with
-`COMPOSE_PROFILES=caddy` for the certificate below. From the repository
-root, with Node and `npm ci`:
+production stack. `scripts/stack-check.ts` plays a real Owner against the
+API and reads the emailed codes from the logs, so the scratch stack runs with
+`EMAIL_DRIVER=console` and `ALLOW_CONSOLE_EMAIL=1`. The API listens on
+`127.0.0.1:3100` (`API_LOCAL_PORT`), so no certificate is needed. From the
+repository root, with Node and `npm ci`:
 
 ```bash
-cd deploy && docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/caddy.crt && cd ..
-export NODE_EXTRA_CA_CERTS=/tmp/caddy.crt     # trust Caddy's local certificate
+export STACK_URL=http://127.0.0.1:3100
 run() { node --require ./tests/unit/setup.cjs scripts/stack-check.ts "$@"; }
 
 run restart          # sign up, add a note, restart the API, sign in, read it
 run create           # an Owner and a note to look for after the restore
-(cd deploy && docker compose exec backup sh -c 'pg_dump -Fc > /backups/drill.dump')
+sleep 2              # the write after the answer has landed
+(cd deploy && docker compose exec -T backup sh -c 'pg_dump -Fc > /backups/drill.dump')
 (cd deploy && docker compose down -v && docker compose up -d)   # an empty server
 (cd deploy && ./restore.sh backups/drill.dump)
-(cd deploy && docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/caddy.crt)
 run verify           # signs in as that Owner and reads the note back
 ```
 
-Last run: 4 December 2026, all three steps passed.
+With `COMPOSE_PROFILES=caddy` the API is also on `https://localhost`: copy
+Caddy's root certificate out
+(`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/caddy.crt`),
+`export NODE_EXTRA_CA_CERTS=/tmp/caddy.crt` and set `STACK_URL=https://localhost`.
+
+Last run: 11 December 2026 on the renamed kit, all three steps passed.
 
 ## 8. Moving to a new server
 

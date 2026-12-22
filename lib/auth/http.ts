@@ -6,7 +6,7 @@
  * fails if a route is neither, so a new route cannot quietly ship open.
  */
 
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { requestPersist } from "../persistence/signal";
 import { sessionForToken, stageOf, userFor, type Outcome, type Stage } from "./flows";
 import type { SessionRecord, UserRecord } from "./types";
@@ -57,6 +57,22 @@ export interface Caller {
 }
 
 /**
+ * Writes to the database right after this request's answer is sent, for
+ * routes that answer without `respond` (the vault, settings, heartbeat and
+ * so on). Called from `requireSession`, so a signed-in change is never left
+ * waiting for the once-a-second write. Reads change nothing and skip it.
+ */
+export function persistAfterResponse(req: Request): void {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return;
+  try {
+    after(requestPersist);
+  } catch {
+    // Not inside a request (a unit test calling the handler directly).
+    requestPersist();
+  }
+}
+
+/**
  * Resolves the caller, or returns the response to send instead.
  *
  * `stage` defaults to "full": almost every route is for a signed-in, unlocked
@@ -74,6 +90,7 @@ export function requireSession(
       { status: 401 }
     );
   }
+  persistAfterResponse(req);
   const allowed = Array.isArray(stage) ? stage : [stage];
   if (!allowed.includes(stageOf(session))) {
     return NextResponse.json(
