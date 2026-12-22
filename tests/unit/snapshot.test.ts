@@ -7,6 +7,7 @@ import path from "node:path";
 import { authStore } from "@/lib/auth/store";
 import { MockZeroKnowledgeDatabase, vaultFor, resetVaultsForTesting, allVaults, type VaultSnapshot } from "@/lib/state/mockDatabase";
 import { listOutbox, record as recordEmail, resetOutbox, alreadySent } from "@/lib/email/outbox";
+import { ensureBillingAccount, getBillingAccount, resetBillingAccounts } from "@/lib/billing/accounts";
 import { alreadyApplied, listLedger, record as recordLedger, resetLedger } from "@/lib/billing/ledger";
 import {
   SNAPSHOT_FORMAT,
@@ -95,6 +96,21 @@ describe("a snapshot", () => {
     assert.ok(alreadySent("k1"), "a sent email stays sent: no duplicate after a restart");
     assert.equal(listLedger().length, 1);
     assert.ok(alreadyApplied("evt_1"), "a payment stays applied: no double credit after a restart");
+  });
+
+  test("keeps who has paid, and reads a file written before billing was linked to accounts", () => {
+    resetBillingAccounts();
+    const account = ensureBillingAccount("user-1");
+    account.state = "preserved";
+    account.cancelPending = true;
+    const snap = JSON.parse(JSON.stringify(takeSnapshot()));
+    resetBillingAccounts();
+    restoreSnapshot(snap);
+    assert.deepEqual(getBillingAccount("user-1"), JSON.parse(JSON.stringify(account)));
+
+    delete snap.billing;
+    restoreSnapshot(snap);
+    assert.equal(getBillingAccount("user-1"), undefined);
   });
 
   test("replaces what was in memory, and a missing map is left empty", () => {

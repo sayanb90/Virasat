@@ -130,6 +130,39 @@ export function safetyCheckIn(
 }
 
 /* ---------------------------------------------------------------------- */
+/* Billing: a payment problem that may mean the Owner is not well         */
+/* ---------------------------------------------------------------------- */
+
+/**
+ * Sent once, early, when the way an Owner pays has changed in a way that may
+ * mean something has happened to them (the bank closed the account, or the
+ * standing instruction was cancelled). It leads with the person, not the
+ * invoice: "your payment failed" reads as marketing and gets ignored.
+ *
+ * It is one plain question. It does not say what happens next, because
+ * nothing does: the ladder and the release run on check-ins and on the
+ * people the Owner named, never on a payment.
+ */
+export function billingConcern(
+  ctx: TemplateContext,
+  args: { ownerName: string; ownerEmail: string; /** One message per concern raised. */ key: string }
+): EmailMessage {
+  const url = link(ctx, "/heartbeat");
+  const subject = "Please tell us you are well";
+  return message(
+    { email: args.ownerEmail, name: args.ownerName },
+    subject,
+    [
+      `Hello ${args.ownerName},`,
+      `Something has changed with the account that pays for legaCrypt, and we would like to be sure you are well.`,
+      `All you need to do is open legaCrypt and tap <strong>I am safe and well</strong>. What you saved stays safe, whatever happens with the payment.`,
+    ],
+    `billing-concern:${args.key}`,
+    { label: "I am safe and well", url }
+  );
+}
+
+/* ---------------------------------------------------------------------- */
 /* Sign-in                                                                */
 /* ---------------------------------------------------------------------- */
 

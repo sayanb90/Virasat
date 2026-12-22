@@ -4,6 +4,7 @@ import { authStore } from "@/lib/auth/store";
 import { resetClockForTesting } from "@/lib/auth/clock";
 import { resetOutbox, sentForTesting } from "@/lib/email";
 import { resetLedger } from "@/lib/billing";
+import { resetBillingAccounts } from "@/lib/billing/accounts";
 
 /**
  * Resets the in-memory store so end-to-end specs do not leak state into one
@@ -29,6 +30,7 @@ export async function POST() {
   resetOutbox();
   sentForTesting().length = 0;
   resetLedger();
+  resetBillingAccounts();
   return NextResponse.json({ success: true });
 }
 

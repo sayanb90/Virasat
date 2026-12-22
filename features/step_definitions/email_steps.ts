@@ -2,6 +2,7 @@ import { Given, When, Then } from "@cucumber/cucumber";
 import assert from "assert";
 
 import {
+  billingConcern,
   safetyCheckIn,
   checkOnOwner,
   confirmOtherSide,
@@ -51,6 +52,8 @@ function build(template: string): EmailMessage {
         notificationId: `notif-${template}-1`,
         cycleKey: "cycle-1",
       });
+    case "billing-concern":
+      return billingConcern(CTX, { ownerName: "Mr Sharma", ownerEmail: "sharma@example.com", key: "user-1:2026-12-22" });
     case "check-on-owner":
       return checkOnOwner(CTX, { to: "meera@example.com", name: "Meera", ownerName: "Mr Sharma", role: "witness", cycleKey: "cycle-1", holderId: "wit-1" });
     case "confirm-other-side":

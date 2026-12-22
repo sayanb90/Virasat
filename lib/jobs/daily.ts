@@ -19,6 +19,9 @@ import { allVaults } from "../state/mockDatabase";
 import { dispatchDueEmails } from "../email/dispatch";
 import { runRelease } from "../handover/release";
 import { requestPersist } from "../persistence/signal";
+import { syncLiveness } from "../billing/apply";
+import { resolveDriver } from "../billing";
+import { runAllBillingFollowUps } from "../billing/followups";
 
 export interface DailyRunSummary {
   owners: number;
@@ -47,10 +50,24 @@ export async function runCheckInJob(at: Date = now()): Promise<DailyRunSummary> 
       out.sent += rel.delivered + rel.warned;
       out.failed += rel.failed;
       out.errors.push(...rel.errors);
+      // Billing's half of "is this Owner in escalation?", kept in step with
+      // the ladder this pass has just run.
+      syncLiveness(userId, at);
     } catch (err) {
       out.failed += 1;
       out.errors.push(`${userId}: ${err instanceof Error ? err.message : String(err)}`);
     }
+  }
+  // Stop billing anyone whose account no longer allows it, and ask the
+  // Owners a payment failure worried about. Retried every pass until done.
+  try {
+    const billing = await runAllBillingFollowUps(resolveDriver(), at);
+    out.sent += billing.asked;
+    out.failed += billing.failed;
+    out.errors.push(...billing.errors);
+  } catch (err) {
+    out.failed += 1;
+    out.errors.push(`billing: ${err instanceof Error ? err.message : String(err)}`);
   }
   requestPersist();
   return out;

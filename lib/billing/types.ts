@@ -94,6 +94,12 @@ export interface BillingEvent {
    * the account holder is alive. See the Release plan page (Notion).
    */
   failureReason?: string;
+  /**
+   * When the provider says the event happened, epoch seconds. Providers do
+   * not deliver in order, so this is what stops a late "payment failed"
+   * from undoing a later "paid".
+   */
+  occurredAt?: number;
   raw: unknown;
 }
 

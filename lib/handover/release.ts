@@ -21,6 +21,7 @@ import { authStore } from "../auth/store";
 import { now } from "../auth/clock";
 import { checkHolderCode, notifyOwnerPhones, sendHolderCode, type Outcome } from "../auth/flows";
 import { sendEmail, templateContext } from "../email";
+import { alreadySent } from "../email/outbox";
 import {
   confirmOtherSide,
   familyPdf,
@@ -38,6 +39,7 @@ import {
   type WitnessRecord,
 } from "../state/mockDatabase";
 import { requestPersist } from "../persistence/signal";
+import { applyLiveEvent } from "../billing/apply";
 import { deriveHandoverCode, isPiece, pieceHash, type HolderRole } from "./code";
 
 const DAY = 86_400_000;
@@ -418,6 +420,22 @@ async function deliver(
     return out;
   }
   vault.markDelivered(at);
+  // The entitlement rules refuse a release that lacks either side or the
+  // Owner's warning, so report what was actually sent, not what should have been.
+  const recorded = applyLiveEvent(
+    owner.userId,
+    {
+      type: "release_completed",
+      witnessConfirmed: Boolean(release.witness),
+      beneficiaryConfirmed: Boolean(release.beneficiary),
+      ownerWarned: WARNING_DAYS.some((d) => alreadySent(`release-warning:${release.id}:cool-${d}`)),
+    },
+    "release",
+    at
+  );
+  if (recorded && recorded.state !== "released") {
+    out.errors.push(`${owner.userId}: notes were delivered but the account is ${recorded.state}: ${recorded.note ?? "refused"}.`);
+  }
   requestPersist();
   return out;
 }

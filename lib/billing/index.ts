@@ -12,13 +12,16 @@
  *   RAZORPAY_WEBHOOK_SECRET   set separately in the Razorpay dashboard
  *   STUB_WEBHOOK_SECRET       optional, for the stub driver's own signatures
  *
- * Nothing here reads a price or a plan. Tiers are a product decision that is
- * not yet made, and guessing one in code would make it the default by
- * accident.
+ * Prices and plans are in ./plans.ts; what a payment or a failure does to an
+ * account is in ./apply.ts, by the rules in ./entitlement.ts.
  */
 
+import { after } from "next/server";
+import { requestPersist } from "../persistence/signal";
+import { applyBillingEvent } from "./apply";
 import { createRazorpayDriver } from "./drivers/razorpay";
 import { createStubDriver } from "./drivers/stub";
+import { runBillingFollowUps } from "./followups";
 import { alreadyApplied, record } from "./ledger";
 import type { BillingDriver, BillingEvent, BillingResult } from "./types";
 
@@ -72,20 +75,39 @@ export function billingStatus(): BillingStatus {
 }
 
 export type WebhookOutcome =
-  | { ok: true; event: BillingEvent; replayed: boolean }
+  | { ok: true; event: BillingEvent; replayed: boolean; matched: boolean }
   | { ok: false; status: number; error: string };
 
 /**
- * Verifies and de-duplicates an incoming webhook.
+ * Runs the work an event left behind (stopping billing, asking an Owner if
+ * they are well) once the webhook has been answered, so a slow provider
+ * never makes us time out and be retried. Outside a request (the check-in
+ * job, tests) it simply runs; the job retries whatever fails.
+ */
+function scheduleFollowUps(userId: string, driver: BillingDriver): void {
+  const run = () =>
+    runBillingFollowUps(userId, driver)
+      .then((r) => {
+        for (const e of r.errors) console.warn(`[billing] ${e}`);
+      })
+      .catch((err: Error) => console.warn(`[billing] follow-up failed: ${err.message}`))
+      .finally(requestPersist);
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
+}
+
+/**
+ * Verifies, de-duplicates and applies an incoming webhook.
  *
  * Returns a status so the route can answer correctly: a bad signature is 401
- * and must not be retried, while anything we failed to process should be
- * retried and therefore must not be 2xx.
- *
- * Applying the event to an account is deliberately NOT done here. What a
- * payment or a lapse means for entitlement depends on liveness as well as
- * billing, and that model is still being settled — see
- * the Release plan page (Notion).
+ * and must not be retried; a verified event is 200 whether or not it
+ * changed anything. A verified event with no account to apply to is also
+ * 200: providers disable a webhook that fails for a day, and retrying an
+ * event nobody here owns would never succeed. It stays open in the ledger,
+ * marked unmatched, so it can still be applied once the link exists.
  */
 export function handleWebhook(rawBody: string, headers: Headers): WebhookOutcome {
   const driver = resolveDriver();
@@ -107,27 +129,44 @@ export function handleWebhook(rawBody: string, headers: Headers): WebhookOutcome
   }
 
   const event = verified.data;
+  const at = new Date();
 
   if (alreadyApplied(event.id)) {
+    record({ eventId: event.id, type: event.type, reference: event.reference, outcome: "replayed", at: at.toISOString() });
+    return { ok: true, event, replayed: true, matched: true };
+  }
+
+  let result;
+  try {
+    result = applyBillingEvent(event, at);
+  } catch (err) {
+    // Not recorded as applied, so the provider's retry is processed. 5xx.
     record({
       eventId: event.id,
       type: event.type,
       reference: event.reference,
-      outcome: "replayed",
-      at: new Date().toISOString(),
+      outcome: "rejected",
+      detail: `Could not apply: ${err instanceof Error ? err.message : String(err)}`,
+      at: at.toISOString(),
     });
-    return { ok: true, event, replayed: true };
+    return { ok: false, status: 500, error: "The event could not be applied. It will be retried." };
   }
 
   record({
     eventId: event.id,
     type: event.type,
     reference: event.reference,
-    outcome: "applied",
-    at: new Date().toISOString(),
+    outcome: result.outcome,
+    detail: result.detail,
+    at: at.toISOString(),
   });
-  return { ok: true, event, replayed: false };
+  requestPersist();
+  if (result.outcome === "applied") scheduleFollowUps(result.userId, driver);
+  return { ok: true, event, replayed: false, matched: result.outcome !== "unmatched" };
 }
 
 export { listLedger, resetLedger, alreadyApplied } from "./ledger";
+export { applyBillingEvent, applyLiveEvent, syncLiveness } from "./apply";
+export { ensureBillingAccount, getBillingAccount } from "./accounts";
+export { runAllBillingFollowUps, runBillingFollowUps } from "./followups";
 export type { BillingDriver, BillingEvent, Money, PlanRef } from "./types";

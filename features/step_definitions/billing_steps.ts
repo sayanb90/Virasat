@@ -5,6 +5,7 @@ import { createHmac } from "node:crypto";
 import { razorpaySignatureIsValid, createRazorpayDriver } from "../../lib/billing/drivers/razorpay";
 import { billingStatus, handleWebhook, type WebhookOutcome } from "../../lib/billing";
 import { listLedger, resetLedger } from "../../lib/billing/ledger";
+import { ensureBillingAccount, resetBillingAccounts } from "../../lib/billing/accounts";
 
 /*
  * A precomputed vector. Deriving the expected digest with the same call the
@@ -98,6 +99,11 @@ Given("an empty billing ledger", function () {
   process.env.RAZORPAY_WEBHOOK_SECRET = KNOWN_SECRET;
   resetLedger();
   outcomes = [];
+});
+
+Given("an Owner whose billing reference is {string}", function (reference: string) {
+  resetBillingAccounts();
+  ensureBillingAccount("billing-owner").reference = reference;
 });
 
 When("the same signed event is delivered three times", function () {

@@ -22,6 +22,7 @@ import { authStore, type AuthSnapshot } from "../auth/store";
 import { restoreVaults, snapshotVaults, type VaultSnapshot } from "../state/mockDatabase";
 import { restoreOutbox, snapshotOutbox, type OutboxSnapshot } from "../email/outbox";
 import { restoreLedger, snapshotLedger, type LedgerSnapshot } from "../billing/ledger";
+import { restoreBillingAccounts, snapshotBillingAccounts, type BillingAccount } from "../billing/accounts";
 
 export const SNAPSHOT_FORMAT = "legacrypt-dev-db";
 export const SNAPSHOT_VERSION = 1;
@@ -34,6 +35,8 @@ export interface Snapshot {
   vaults: Array<{ userId: string; vault: VaultSnapshot }>;
   outbox: OutboxSnapshot;
   ledger: LedgerSnapshot;
+  /** Each Owner's entitlement. Absent in a file written before billing was linked to accounts. */
+  billing?: BillingAccount[];
 }
 
 export function takeSnapshot(now: Date = new Date()): Snapshot {
@@ -45,6 +48,7 @@ export function takeSnapshot(now: Date = new Date()): Snapshot {
     vaults: snapshotVaults(),
     outbox: snapshotOutbox(),
     ledger: snapshotLedger(),
+    billing: snapshotBillingAccounts(),
   };
 }
 
@@ -58,6 +62,7 @@ export function restoreSnapshot(snap: Snapshot): void {
   restoreVaults(snap.vaults);
   restoreOutbox(snap.outbox);
   restoreLedger(snap.ledger);
+  restoreBillingAccounts(snap.billing);
 }
 
 /** Writes atomically (a temporary file, then a rename), readable by the owner only. */

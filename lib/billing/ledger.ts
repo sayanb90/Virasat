@@ -18,7 +18,12 @@ export interface LedgerEntry {
   eventId: string;
   type: string;
   reference?: string;
-  outcome: "applied" | "replayed" | "rejected";
+  /**
+   * applied: it changed an account. ignored: verified, and nothing to do (an
+   * event type we do not act on). unmatched: verified, but no account is
+   * linked to it. rejected: it did not verify.
+   */
+  outcome: "applied" | "replayed" | "rejected" | "ignored" | "unmatched";
   detail?: string;
   at: string;
 }
@@ -32,9 +37,9 @@ export function alreadyApplied(eventId: string): boolean {
 }
 
 export function record(entry: LedgerEntry): void {
-  // Only a successful application closes the id. A rejected event stays open
-  // so a genuine retry after a transient fault is still processed.
-  if (entry.outcome === "applied") applied.add(entry.eventId);
+  // Only a handled event closes the id. A rejected or unmatched one stays
+  // open so a genuine retry, or a reconciliation, is still processed.
+  if (entry.outcome === "applied" || entry.outcome === "ignored") applied.add(entry.eventId);
   entries.unshift(entry);
 }
 

@@ -21,6 +21,7 @@ import { buildNewAccount, buildRecoveryKit, loginProof } from "@/lib/crypto/acco
 import { resetVaultsForTesting, vaultFor } from "@/lib/state/mockDatabase";
 import { record as recordEmail } from "@/lib/email/outbox";
 import { record as recordLedger, resetLedger } from "@/lib/billing/ledger";
+import { ensureBillingAccount, resetBillingAccounts } from "@/lib/billing/accounts";
 import { quietConsole, resetServer } from "./harness";
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -44,6 +45,7 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/beneficiaries": { GET: "owner", POST: "owner", PATCH: "owner", DELETE: "owner" },
   "/api/billing": { GET: "owner" },
   "/api/billing/plans": { GET: "owner" },
+  "/api/billing/subscription": { GET: "owner" },
   "/api/email": { GET: "owner" },
   "/api/heartbeat": { GET: "owner", POST: "owner" },
   "/api/inherited": { GET: "owner" },
@@ -173,6 +175,7 @@ beforeEach(() => {
   resetServer();
   resetVaultsForTesting();
   resetLedger();
+  resetBillingAccounts();
   delete process.env.LEGACRYPT_E2E;
 });
 afterEach(() => {
@@ -349,6 +352,20 @@ describe("one Owner, another Owner's data", () => {
     const outbox = (await get("/api/email", arjun.token)).outbox as Array<{ subject: string }>;
     assert.ok(outbox.some((m) => m.subject === "Meera left something for you"), "the test harness still reads them");
     assert.equal((await get("/api/billing", arjun.token)).ledger.length, 1);
+  });
+
+  test("sees only their own subscription, and never what the bank said", async () => {
+    const { meera, arjun } = await twoOwners();
+    const account = ensureBillingAccount(meera.userId);
+    account.state = "grace";
+    account.lastFailure = { at: "t", reason: "Account frozen", reading: { kind: "account_closed", concern: "strong" } };
+    const hers = await get("/api/billing/subscription", meera.token);
+    assert.equal(hers.subscription.state, "grace");
+    assert.equal(hers.subscription.effects.access, "read_only");
+    assert.ok(!/frozen|account_closed|lc_/.test(JSON.stringify(hers)));
+    const his = await get("/api/billing/subscription", arjun.token);
+    assert.equal(his.subscription.state, "active", "never billed means full access");
+    assert.equal(his.subscription.effects.access, "full");
   });
 
   test("is shown the plans and prices, with no gateway ids, and nothing is for sale while billing is off", async () => {

@@ -36,6 +36,7 @@ Feature: Billing webhooks
   # extend a subscription twice.
   Scenario: The same event is applied once, however many times it arrives
     Given an empty billing ledger
+    And an Owner whose billing reference is "acct-42"
     When the same signed event is delivered three times
     Then it should be applied once and replayed twice
     And the ledger should hold 3 entries

@@ -11,6 +11,7 @@
  */
 
 import type { AuthSnapshot } from "../auth/store";
+import type { BillingAccount } from "../billing/accounts";
 import type { Snapshot } from "./snapshot";
 import { SNAPSHOT_FORMAT, SNAPSHOT_VERSION } from "./snapshot";
 
@@ -49,6 +50,7 @@ export function snapshotToRows(snap: Snapshot): Row[] {
   for (const key of snap.outbox.seen) rows.push({ store: "outbox.seen", key, value: true });
   rows.push(...listRows("ledger.entry", snap.ledger.entries));
   for (const id of snap.ledger.applied) rows.push({ store: "ledger.applied", key: id, value: true });
+  for (const account of snap.billing ?? []) rows.push({ store: "billing.account", key: account.userId, value: account });
   return rows;
 }
 
@@ -81,6 +83,7 @@ export function rowsToSnapshot(rows: Row[], savedAt = new Date().toISOString()):
       entries: listFrom(take("ledger.entry")) as Snapshot["ledger"]["entries"],
       applied: take("ledger.applied").map((r) => r.key),
     },
+    billing: take("billing.account").map((r) => r.value as BillingAccount),
   };
 }
 

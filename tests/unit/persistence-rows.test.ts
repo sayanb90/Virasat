@@ -2,6 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { diffRows, rowsToSnapshot, snapshotToRows, rowId } from "@/lib/persistence/rows";
 import { SNAPSHOT_FORMAT, SNAPSHOT_VERSION, type Snapshot } from "@/lib/persistence/snapshot";
+import type { BillingAccount } from "@/lib/billing/accounts";
 
 function snapshot(): Snapshot {
   return {
@@ -23,6 +24,7 @@ function snapshot(): Snapshot {
       seen: ["b"],
     },
     ledger: { entries: [{ eventId: "evt-1", type: "t", outcome: "applied", at: "1" }], applied: ["evt-1"] },
+    billing: [{ userId: "user-1", reference: "lc_1", state: "past_due" } as unknown as BillingAccount],
   };
 }
 
@@ -41,6 +43,7 @@ describe("snapshot ↔ rows", () => {
       "auth.socialNonces",
       "auth.users",
       "auth.usersByEmail",
+      "billing.account",
       "ledger.applied",
       "ledger.entry",
       "outbox.entry",
