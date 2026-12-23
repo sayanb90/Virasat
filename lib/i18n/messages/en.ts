@@ -1,0 +1,104 @@
+/**
+ * The source texts. Every other language translates these keys.
+ *
+ * `{name}` is filled in, and escaped, by lib/i18n/translate.ts. Two tags are
+ * allowed: <b> for emphasis, and <q> around the exact words on a button
+ * (bold in HTML, in quotation marks in plain text). A test checks that every
+ * translation keeps the same placeholders and tags.
+ *
+ * Voice: see lib/email/templates.ts. Short sentences, no jargon.
+ */
+export const en = {
+  "hello": "Hello {name},",
+  "hello.nobody": "Hello,",
+  "button.safe": "I am safe and well",
+
+  "ladder.gentle.subject": "A quick hello from legaCrypt",
+  "ladder.gentle.opening": "It has been a while since we heard from you, so this is just a friendly hello.",
+  "ladder.urgent.subject": "Please let us know you are well",
+  "ladder.urgent.opening": "We have written a few times and have not heard back, so we wanted to try again.",
+  "ladder.critical.subject": "We still have not heard from you",
+  "ladder.critical.opening": "We have not been able to reach you, and we do not want to pass anything on by mistake.",
+  "ladder.action": "All you need to do is open legaCrypt and tap <q>I am safe and well</q>. It takes a moment, and then we will leave you in peace.",
+  "ladder.days.one": "If we do not hear from you in the next day, we will ask the people you chose to check on you.",
+  "ladder.days.many": "If we do not hear from you in the next {days} days, we will ask the people you chose to check on you.",
+  "ladder.days.none": "We will shortly ask the people you chose to check on you.",
+
+  "concern.subject": "Please tell us you are well",
+  "concern.changed": "Something has changed with the account that pays for legaCrypt, and we would like to be sure you are well.",
+  "concern.action": "All you need to do is open legaCrypt and tap <q>I am safe and well</q>. What you saved stays safe, whatever happens with the payment.",
+
+  "code.signup.subject": "Your legaCrypt code",
+  "code.signup.why": "Here is the code to confirm your email address and finish setting up legaCrypt.",
+  "code.new-device.subject": "Your legaCrypt code for a new phone",
+  "code.new-device.why": "Someone is signing in to your legaCrypt account on a phone it has not seen before. If that is you, here is the code.",
+  "code.reset.subject": "Your legaCrypt code to change your password",
+  "code.reset.why": "Here is the code to choose a new legaCrypt password on your phone.",
+  "code.recover.subject": "Your legaCrypt code to recover your account",
+  "code.recover.why": "Here is the code to start recovering your legaCrypt account with your Recovery Kit.",
+  "code.confirm.subject": "Your legaCrypt code",
+  "code.confirm.why": "Here is the code to finish what you started on the legaCrypt page.",
+  "code.valid": "The code works for 10 minutes. Nobody from legaCrypt will ever ask you for it.",
+  "code.ignore": "If you did not ask for this, you can ignore this email. Nothing will change.",
+
+  "registered.subject": "You already have a legaCrypt account",
+  "registered.tried": "Someone tried to create a new legaCrypt account with this email address. You already have one, so nothing new was made.",
+  "registered.signin": "To get back in, open legaCrypt and sign in. If you have forgotten your password, choose <q>Forgot password?</q> on the sign-in screen.",
+
+  "device.subject": "A new phone signed in to legaCrypt",
+  "device.setup": "Your legaCrypt account was just set up on a new phone: <b>{device}</b>.",
+  "device.you": "If that was you, there is nothing to do.",
+  "device.notyou": "If it was not you, open legaCrypt on your own phone, go to Settings, and remove it. Then change your password.",
+  "device.button": "Open Settings",
+
+  "password.subject": "Your legaCrypt password was changed",
+  "password.changed": "Your legaCrypt password has just been changed. Any other phone signed in to your account will be asked to sign in again.",
+  "password.notyou": "If you did not do this, please contact us straight away by replying to this email.",
+
+  "recovery.subject": "Someone is recovering your legaCrypt account",
+  "recovery.started": "Someone has started recovering your legaCrypt account using your Recovery Kit. If nobody stops it, they will be able to choose a new password on <b>{when}</b>.",
+  "recovery.you": "<b>If this is you</b>, there is nothing to do. Please wait until then.",
+  "recovery.notyou": "<b>If this is not you</b>, use the link below. It stops the recovery straight away, and nothing else changes.",
+  "recovery.button": "This is not me — stop it",
+
+  "check.subject": "We have not heard from {owner}",
+  "check.witness": "{owner} uses legaCrypt to keep important papers safe for their family, and named you as a Witness. We ask them to tell us now and then that they are well, and we have not heard from them for a long time.",
+  "check.beneficiary": "{owner} uses legaCrypt to keep important papers safe for their family, and named you as someone to receive them. We ask them to tell us now and then that they are well, and we have not heard from them for a long time.",
+  "check.please": "<b>Please check on them.</b> If they are well, ask them to open legaCrypt.",
+  "check.passed": "If {owner} has passed away, please find the email they sent you, with the subject “{subject}”, and tap the button in it.",
+  "check.rule": "Nothing is sent to anyone until a Witness and a family member have both told us, and {owner} then has 21 days to stop it.",
+
+  "confirm.subject": "{confirmer} has told us about {owner}",
+  "confirm.told": "{confirmer} has told us that {owner} has passed away. We are very sorry.",
+  "confirm.true": "If this is true, please find the email {owner} sent you, with the subject “{subject}”, and tap the button in it.",
+  "confirm.nottrue": "If it is not true, you do not need to do anything.",
+
+  "warning.dated.subject": "Your notes go to your family on {date}",
+  "warning.dated.told": "{who} have told us you have passed away. <b>Your notes go to your family on {date}.</b>",
+  "warning.dated.action": "If you are reading this, use the link below. It stops everything straight away, and nothing is sent.",
+  "warning.first.subject": "{who} has told us you have passed away",
+  "warning.first.told": "{who} has told us you have passed away. Nothing is sent unless someone else confirms too, and you would then have 21 days to stop it.",
+  "warning.first.action": "If you are reading this, use the link below to stop it now.",
+  "warning.button": "I am here — stop it",
+
+  "stopped.subject": "{owner} has told us they are well",
+  "stopped.told": "You told us that {owner} had passed away. {owner} has since told us they are well, so nothing will be sent.",
+  "stopped.thanks": "Thank you for looking out for them. Please keep the email they sent you.",
+
+  "pdf.subject": "{owner} left these notes for you",
+  "pdf.subject.part": "{owner} left these notes for you ({part} of {parts})",
+  "pdf.intro": "Some time ago, {owner} wrote down details their family might one day need, and asked legaCrypt to pass them to you. They are in the PDF attached to this email.",
+  "pdf.intro.part": "Some time ago, {owner} wrote down details their family might one day need, and asked legaCrypt to pass them to you. They are in the PDF attached to this email, which is part {part} of {parts}.",
+  "pdf.locked": "The PDF is locked. <b>The code that opens it is not in this email.</b> We are sending it to you separately, straight after this one.",
+  "pdf.private": "We cannot read these notes ourselves. Only you can, with the code.",
+  "pdf.filename": "{owner} - notes for you",
+  "pdf.filename.part": "{owner} - notes for you {part} of {parts}",
+
+  "handover.subject": "The code to open {owner}'s notes",
+  "handover.here": "Here is the code that opens the PDF of {owner}'s notes, which we sent you in the email just before this one:",
+  "handover.how": "When your phone or computer asks for a password, type these {count} letters and numbers in capitals, without the spaces.",
+  "handover.keep": "Please keep this email somewhere safe, and do not forward it with the PDF. Anyone who has both can read the notes.",
+} as const;
+
+export type MessageKey = keyof typeof en;
+export type Messages = Record<MessageKey, string>;

@@ -40,7 +40,7 @@ export async function runCheckInJob(at: Date = now()): Promise<DailyRunSummary> 
     out.owners += 1;
     try {
       vault.settleVacationIfExpired(at);
-      const r = await dispatchDueEmails(vault, { name: user.name, email: user.email });
+      const r = await dispatchDueEmails(vault, user);
       out.sent += r.sent;
       out.skipped += r.skipped;
       out.failed += r.failed;

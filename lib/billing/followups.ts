@@ -61,7 +61,7 @@ export async function runBillingFollowUps(
     const user = authStore.users.get(userId);
     if (user?.email && account.state !== "released" && account.state !== "archived") {
       const r = await sendEmail(
-        billingConcern(templateContext(), {
+        billingConcern(templateContext(user), {
           ownerName: user.name,
           ownerEmail: user.email,
           key: `${userId}:${at.toISOString().slice(0, 10)}`,

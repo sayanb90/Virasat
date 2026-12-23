@@ -21,6 +21,7 @@ import { safetyCheckIn, checkOnOwner, type LadderTone } from "./templates";
 export interface Owner {
   name: string;
   email: string;
+  language?: string;
 }
 
 function toneFor(phase: number): LadderTone | null {
@@ -56,7 +57,7 @@ export async function dispatchDueEmails(
 
   const { checkInCycleDays } = db.getSettings();
   const elapsed = db.elapsedDays();
-  const ctx = templateContext();
+  const ctx = templateContext(OWNER);
   const summary: DispatchSummary = { attempted: 0, sent: 0, skipped: 0, failed: 0, errors: [] };
 
   const tally = (r: { ok: boolean; skipped?: boolean; error?: string }) => {

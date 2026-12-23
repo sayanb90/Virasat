@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/auth/http";
+import { isLanguageOn, languageFor, languageOptions } from "@/lib/i18n/languages";
 import { CYCLE_OPTIONS, MAX_VACATION_DAYS, VACATION_PRESETS } from "@/lib/state/heartbeatMachine";
 
 export async function GET(req: Request) {
@@ -13,6 +14,8 @@ export async function GET(req: Request) {
     cycleOptions: CYCLE_OPTIONS,
     vacationPresets: VACATION_PRESETS,
     maxVacationDays: MAX_VACATION_DAYS,
+    language: languageFor(caller.user),
+    languages: languageOptions(),
   });
 }
 
@@ -23,6 +26,14 @@ export async function PATCH(req: Request) {
   try {
     const body = await req.json();
     const patch: Record<string, unknown> = {};
+
+    // The whole family's language: every email, to everyone, follows it.
+    if (body.language !== undefined) {
+      if (!isLanguageOn(body.language)) {
+        return NextResponse.json({ success: false, error: "That language is not available yet." }, { status: 400 });
+      }
+      caller.user.language = body.language;
+    }
 
     if (body.checkInCycleDays !== undefined) {
       const days = Number(body.checkInCycleDays);

@@ -27,15 +27,26 @@
  * second language. Short sentences. No jargon. Never the words "dead man's
  * switch", "escalation", "cryptographic" or "payload". Say what happened and
  * what to do, in that order.
+ *
+ * The words themselves are in lib/i18n/messages, one file per language. Every
+ * email goes out in the language of the Owner's account (`ctx.lang`), to the
+ * Witnesses and Beneficiaries too: one language per family.
  */
 
 import { groupCode } from "../handover/code";
+import { LANGUAGES, type LanguageCode } from "../i18n/languages";
+import type { MessageKey } from "../i18n/messages";
+import { escapeHtml, html, list, longDate, longDateTime, text, type Params } from "../i18n/translate";
 import type { EmailAttachment, EmailMessage } from "./types";
 
 export interface TemplateContext {
   /** Absolute base URL for links, e.g. https://legacrypt.app */
   appUrl: string;
+  /** The Owner's language. English when absent. */
+  lang?: LanguageCode;
 }
+
+const langOf = (ctx: TemplateContext): LanguageCode => ctx.lang ?? "en";
 
 function link(ctx: TemplateContext, path: string): string {
   return `${ctx.appUrl.replace(/\/+$/, "")}${path}`;
@@ -43,25 +54,60 @@ function link(ctx: TemplateContext, path: string): string {
 
 const SIGN_OFF = "— legaCrypt";
 
-/** Wraps plain text in minimal, high-contrast, large-type HTML. */
-export function toHtml(subject: string, paragraphs: string[], cta?: { label: string; url: string }): string {
+/** Wraps ready-made HTML paragraphs in minimal, high-contrast, large-type HTML. */
+function toHtml(lang: LanguageCode, subject: string, paragraphs: string[], cta?: { label: string; url: string }): string {
   const body = paragraphs
     .map((p) => `<p style="margin:0 0 18px;font-size:17px;line-height:1.65;color:#11161c;">${p}</p>`)
     .join("\n      ");
 
   const button = cta
-    ? `<p style="margin:28px 0;"><a href="${cta.url}" style="display:inline-block;padding:18px 28px;font-size:18px;font-weight:600;color:#ffffff;background:#0b6e7f;border-radius:14px;text-decoration:none;">${cta.label}</a></p>`
+    ? `<p style="margin:28px 0;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:18px 28px;font-size:18px;font-weight:600;color:#ffffff;background:#0b6e7f;border-radius:14px;text-decoration:none;">${escapeHtml(cta.label)}</a></p>`
     : "";
 
   return `<!doctype html>
-<html lang="en"><body style="margin:0;padding:24px;background:#f7f8fb;font-family:system-ui,-apple-system,sans-serif;">
+<html lang="${lang}" dir="${LANGUAGES[lang].dir}"><body style="margin:0;padding:24px;background:#f7f8fb;font-family:system-ui,-apple-system,sans-serif;">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:20px;padding:32px;">
-    <h1 style="margin:0 0 20px;font-size:23px;line-height:1.3;color:#11161c;">${subject}</h1>
+    <h1 style="margin:0 0 20px;font-size:23px;line-height:1.3;color:#11161c;">${escapeHtml(subject)}</h1>
       ${body}
     ${button}
     <p style="margin:28px 0 0;font-size:15px;color:#5b6472;">${SIGN_OFF}</p>
   </div>
 </body></html>`;
+}
+
+/** One paragraph: a message, or a code set large on its own line. */
+type Paragraph = { key: MessageKey; params?: Params } | { code: string };
+const p = (key: MessageKey, params?: Params): Paragraph => ({ key, params });
+
+/** Builds both parts of an email from the same paragraphs, so they cannot drift apart. */
+function message(
+  ctx: TemplateContext,
+  m: {
+    to: { email: string; name?: string };
+    subject: [MessageKey, Params?];
+    paragraphs: Paragraph[];
+    idempotencyKey: string;
+    cta?: { label: MessageKey; url: string };
+    attachments?: EmailAttachment[];
+  }
+): EmailMessage {
+  const lang = langOf(ctx);
+  const subject = text(lang, ...m.subject);
+  const plain = m.paragraphs.map((x) => ("code" in x ? `\n    ${x.code}\n` : text(lang, x.key, x.params)));
+  const rich = m.paragraphs.map((x) =>
+    "code" in x
+      ? `<strong style="font-size:28px;letter-spacing:4px;">${escapeHtml(x.code)}</strong>`
+      : html(lang, x.key, x.params)
+  );
+  const cta = m.cta && { label: text(lang, m.cta.label), url: m.cta.url };
+  return {
+    to: m.to,
+    subject,
+    text: [...plain, ...(cta ? ["", cta.url] : []), "", SIGN_OFF].join("\n"),
+    html: toHtml(lang, subject, rich, cta),
+    idempotencyKey: m.idempotencyKey,
+    ...(m.attachments ? { attachments: m.attachments } : {}),
+  };
 }
 
 /* ---------------------------------------------------------------------- */
@@ -76,57 +122,28 @@ export function safetyCheckIn(
     ownerName: string;
     ownerEmail: string;
     tone: LadderTone;
+    /** Days until the people the Owner named are asked to check on them. */
     daysUntilRelease: number;
     notificationId: string;
     /** The Owner's account and check-in cycle: each Owner's ladder, once per cycle. */
     cycleKey: string;
   }
 ): EmailMessage {
-  const url = link(ctx, "/heartbeat");
   const days = args.daysUntilRelease;
-
-  const subject =
-    args.tone === "gentle"
-      ? "A quick hello from legaCrypt"
-      : args.tone === "urgent"
-        ? "Please let us know you are well"
-        : "We still have not heard from you";
-
-  const opening =
-    args.tone === "gentle"
-      ? `It has been a while since we heard from you, so this is just a friendly hello.`
-      : args.tone === "urgent"
-        ? `We have written a few times and have not heard back, so we wanted to try again.`
-        : `We have not been able to reach you, and we do not want to pass anything on by mistake.`;
-
-  const consequence =
-    days > 0
-      ? `If we do not hear from you in the next ${days} ${days === 1 ? "day" : "days"}, we will share what you saved with the people you chose. That is what you asked us to do — we would just rather hear from you first.`
-      : `We will shortly share what you saved with the people you chose, which is what you asked us to do.`;
-
-  const paragraphs = [
-    `Hello ${args.ownerName},`,
-    opening,
-    `All you need to do is open legaCrypt and tap <strong>I am safe and well</strong>. It takes a moment, and then we will leave you in peace.`,
-    consequence,
-  ];
-
-  return {
+  return message(ctx, {
     to: { email: args.ownerEmail, name: args.ownerName },
-    subject,
-    text: [
-      `Hello ${args.ownerName},`,
-      opening,
-      `All you need to do is open legaCrypt and tap "I am safe and well". It takes a moment, and then we will leave you in peace.`,
-      consequence,
-      "",
-      url,
-      "",
-      SIGN_OFF,
-    ].join("\n"),
-    html: toHtml(subject, paragraphs, { label: "I am safe and well", url }),
+    subject: [`ladder.${args.tone}.subject`],
+    paragraphs: [
+      p("hello", { name: args.ownerName }),
+      p(`ladder.${args.tone}.opening`),
+      p("ladder.action"),
+      // Silence alone releases nothing: it only asks people to check
+      // (lib/handover/release.ts). Never say here that notes will be sent.
+      days <= 0 ? p("ladder.days.none") : days === 1 ? p("ladder.days.one") : p("ladder.days.many", { days }),
+    ],
+    cta: { label: "button.safe", url: link(ctx, "/heartbeat") },
     idempotencyKey: `ladder:${args.cycleKey}:${args.notificationId}`,
-  };
+  });
 }
 
 /* ---------------------------------------------------------------------- */
@@ -147,19 +164,13 @@ export function billingConcern(
   ctx: TemplateContext,
   args: { ownerName: string; ownerEmail: string; /** One message per concern raised. */ key: string }
 ): EmailMessage {
-  const url = link(ctx, "/heartbeat");
-  const subject = "Please tell us you are well";
-  return message(
-    { email: args.ownerEmail, name: args.ownerName },
-    subject,
-    [
-      `Hello ${args.ownerName},`,
-      `Something has changed with the account that pays for legaCrypt, and we would like to be sure you are well.`,
-      `All you need to do is open legaCrypt and tap <strong>I am safe and well</strong>. What you saved stays safe, whatever happens with the payment.`,
-    ],
-    `billing-concern:${args.key}`,
-    { label: "I am safe and well", url }
-  );
+  return message(ctx, {
+    to: { email: args.ownerEmail, name: args.ownerName },
+    subject: ["concern.subject"],
+    paragraphs: [p("hello", { name: args.ownerName }), p("concern.changed"), p("concern.action")],
+    cta: { label: "button.safe", url: link(ctx, "/heartbeat") },
+    idempotencyKey: `billing-concern:${args.key}`,
+  });
 }
 
 /* ---------------------------------------------------------------------- */
@@ -174,128 +185,62 @@ export function billingConcern(
 
 export type CodeEmailPurpose = "signup" | "new-device" | "reset" | "recover" | "confirm";
 
-const CODE_REASON: Record<CodeEmailPurpose, { subject: string; why: string }> = {
-  signup: {
-    subject: "Your legaCrypt code",
-    why: "Here is the code to confirm your email address and finish setting up legaCrypt.",
-  },
-  "new-device": {
-    subject: "Your legaCrypt code for a new phone",
-    why: "Someone is signing in to your legaCrypt account on a phone it has not seen before. If that is you, here is the code.",
-  },
-  reset: {
-    subject: "Your legaCrypt code to change your password",
-    why: "Here is the code to choose a new legaCrypt password on your phone.",
-  },
-  recover: {
-    subject: "Your legaCrypt code to recover your account",
-    why: "Here is the code to start recovering your legaCrypt account with your Recovery Kit.",
-  },
-  confirm: {
-    subject: "Your legaCrypt code",
-    why: "Here is the code to finish what you started on the legaCrypt page.",
-  },
-};
-
 export function verificationCode(
-  _ctx: TemplateContext,
+  ctx: TemplateContext,
   args: { email: string; code: string; purpose: CodeEmailPurpose; sendId: string }
 ): EmailMessage {
-  const { subject, why } = CODE_REASON[args.purpose];
-  const spaced = `${args.code.slice(0, 3)} ${args.code.slice(3)}`;
-  const paragraphs = [
-    `Hello,`,
-    why,
-    `<strong style="font-size:28px;letter-spacing:4px;">${spaced}</strong>`,
-    `The code works for 10 minutes. Nobody from legaCrypt will ever ask you for it.`,
-    `If you did not ask for this, you can ignore this email. Nothing will change.`,
-  ];
-  return {
+  return message(ctx, {
     to: { email: args.email },
-    subject,
-    text: [
-      `Hello,`,
-      why,
-      "",
-      `    ${spaced}`,
-      "",
-      `The code works for 10 minutes. Nobody from legaCrypt will ever ask you for it.`,
-      `If you did not ask for this, you can ignore this email. Nothing will change.`,
-      "",
-      SIGN_OFF,
-    ].join("\n"),
-    html: toHtml(subject, paragraphs),
+    subject: [`code.${args.purpose}.subject`],
+    paragraphs: [
+      p("hello.nobody"),
+      p(`code.${args.purpose}.why`),
+      { code: `${args.code.slice(0, 3)} ${args.code.slice(3)}` },
+      p("code.valid"),
+      p("code.ignore"),
+    ],
     idempotencyKey: `code:${args.purpose}:${args.sendId}`,
-  };
+  });
 }
 
 /** Sent instead of a sign-up code when the address already has an account. */
-export function alreadyRegistered(
-  ctx: TemplateContext,
-  args: { email: string; sendId: string }
-): EmailMessage {
-  const subject = "You already have a legaCrypt account";
-  const paragraphs = [
-    `Hello,`,
-    `Someone tried to create a new legaCrypt account with this email address. You already have one, so nothing new was made.`,
-    `To get back in, open legaCrypt and sign in. If you have forgotten your password, choose "Forgot password?" on the sign-in screen.`,
-  ];
-  return {
+export function alreadyRegistered(ctx: TemplateContext, args: { email: string; sendId: string }): EmailMessage {
+  return message(ctx, {
     to: { email: args.email },
-    subject,
-    text: [...paragraphs, "", SIGN_OFF].join("\n"),
-    html: toHtml(subject, paragraphs),
+    subject: ["registered.subject"],
+    paragraphs: [p("hello.nobody"), p("registered.tried"), p("registered.signin")],
     idempotencyKey: `already-registered:${args.sendId}`,
-  };
+  });
 }
 
 export function newDeviceSignedIn(
   ctx: TemplateContext,
   args: { email: string; name: string; deviceName: string; deviceId: string }
 ): EmailMessage {
-  const url = link(ctx, "/settings");
-  const subject = "A new phone signed in to legaCrypt";
-  const paragraphs = [
-    `Hello ${args.name},`,
-    `Your legaCrypt account was just set up on a new phone: <strong>${args.deviceName}</strong>.`,
-    `If that was you, there is nothing to do.`,
-    `If it was not you, open legaCrypt on your own phone, go to Settings, and remove it. Then change your password.`,
-  ];
-  return {
+  return message(ctx, {
     to: { email: args.email, name: args.name },
-    subject,
-    text: [
-      `Hello ${args.name},`,
-      `Your legaCrypt account was just set up on a new phone: ${args.deviceName}.`,
-      `If that was you, there is nothing to do.`,
-      `If it was not you, open legaCrypt on your own phone, go to Settings, and remove it. Then change your password.`,
-      "",
-      url,
-      "",
-      SIGN_OFF,
-    ].join("\n"),
-    html: toHtml(subject, paragraphs, { label: "Open Settings", url }),
+    subject: ["device.subject"],
+    paragraphs: [
+      p("hello", { name: args.name }),
+      p("device.setup", { device: args.deviceName }),
+      p("device.you"),
+      p("device.notyou"),
+    ],
+    cta: { label: "device.button", url: link(ctx, "/settings") },
     idempotencyKey: `new-device:${args.deviceId}`,
-  };
+  });
 }
 
 export function passwordChanged(
-  _ctx: TemplateContext,
+  ctx: TemplateContext,
   args: { email: string; name: string; sendId: string }
 ): EmailMessage {
-  const subject = "Your legaCrypt password was changed";
-  const paragraphs = [
-    `Hello ${args.name},`,
-    `Your legaCrypt password has just been changed. Any other phone signed in to your account will be asked to sign in again.`,
-    `If you did not do this, please contact us straight away by replying to this email.`,
-  ];
-  return {
+  return message(ctx, {
     to: { email: args.email, name: args.name },
-    subject,
-    text: [...paragraphs, "", SIGN_OFF].join("\n"),
-    html: toHtml(subject, paragraphs),
+    subject: ["password.subject"],
+    paragraphs: [p("hello", { name: args.name }), p("password.changed"), p("password.notyou")],
     idempotencyKey: `password-changed:${args.sendId}`,
-  };
+  });
 }
 
 /**
@@ -307,62 +252,32 @@ export function recoveryStarted(
   ctx: TemplateContext,
   args: { email: string; name: string; releasableAt: Date; cancelToken: string; recoveryId: string }
 ): EmailMessage {
-  const url = link(ctx, `/welcome/recover/cancel#${encodeURIComponent(args.cancelToken)}`);
-  const when = args.releasableAt.toUTCString().replace(/:\d\d GMT$/, " GMT");
-  const subject = "Someone is recovering your legaCrypt account";
-  const paragraphs = [
-    `Hello ${args.name},`,
-    `Someone has started recovering your legaCrypt account using your Recovery Kit. If nobody stops it, they will be able to choose a new password on <strong>${when}</strong>.`,
-    `<strong>If this is you</strong>, there is nothing to do. Please wait until then.`,
-    `<strong>If this is not you</strong>, tap the button below. It stops the recovery straight away, and nothing else changes.`,
-  ];
-  return {
+  return message(ctx, {
     to: { email: args.email, name: args.name },
-    subject,
-    text: [
-      `Hello ${args.name},`,
-      `Someone has started recovering your legaCrypt account using your Recovery Kit. If nobody stops it, they will be able to choose a new password on ${when}.`,
-      `If this is you, there is nothing to do. Please wait until then.`,
-      `If this is not you, open the link below. It stops the recovery straight away, and nothing else changes.`,
-      "",
-      url,
-      "",
-      SIGN_OFF,
-    ].join("\n"),
-    html: toHtml(subject, paragraphs, { label: "This is not me — stop it", url }),
+    subject: ["recovery.subject"],
+    paragraphs: [
+      p("hello", { name: args.name }),
+      p("recovery.started", { when: longDateTime(langOf(ctx), args.releasableAt) }),
+      p("recovery.you"),
+      p("recovery.notyou"),
+    ],
+    cta: { label: "recovery.button", url: link(ctx, `/welcome/recover/cancel#${encodeURIComponent(args.cancelToken)}`) },
     idempotencyKey: `recovery-started:${args.recoveryId}`,
-  };
+  });
 }
 
 /* ---------------------------------------------------------------------- */
 /* Release (the Authentication design page (Notion) §7)                                    */
 /* ---------------------------------------------------------------------- */
 
-/** Plain text and HTML from the same paragraphs; HTML tags are dropped from the text. */
-function message(
-  to: { email: string; name?: string },
-  subject: string,
-  paragraphs: string[],
-  idempotencyKey: string,
-  cta?: { label: string; url: string },
-  attachments?: EmailAttachment[]
-): EmailMessage {
-  const plain = paragraphs.map((p) => p.replace(/<[^>]+>/g, ""));
-  return {
-    to,
-    subject,
-    text: [...plain, ...(cta ? ["", cta.url] : []), "", SIGN_OFF].join("\n"),
-    html: toHtml(subject, paragraphs, cta),
-    idempotencyKey,
-    ...(attachments ? { attachments } : {}),
-  };
-}
-
-function longDate(d: Date): string {
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-}
-
-/** The subject of the email the Owner sent each Witness and Beneficiary, so they can find it. */
+/**
+ * The subject of the email the Owner sent each Witness and Beneficiary, so
+ * they can find it. English in every language for now: that email is written
+ * on the Owner's phone (lib/handover/invite.ts), which is not translated yet,
+ * and quoting a subject that was never used would send a family looking for
+ * an email that does not exist. When the invitation is translated, store the
+ * subject actually used and quote that.
+ */
 export function holderEmailSubject(ownerName: string): string {
   return `Please keep this email — from ${ownerName}`;
 }
@@ -375,23 +290,19 @@ export function checkOnOwner(
   ctx: TemplateContext,
   args: { to: string; name: string; ownerName: string; role: "witness" | "beneficiary"; cycleKey: string; holderId: string }
 ): EmailMessage {
-  const subject = `We have not heard from ${args.ownerName}`;
-  return message(
-    { email: args.to, name: args.name },
-    subject,
-    [
-      `Hello ${args.name},`,
-      `${args.ownerName} uses legaCrypt to keep important papers safe for their family, and named you as ${
-        args.role === "witness" ? "a Witness" : "someone to receive them"
-      }. We ask them to tell us now and then that they are well, and we have not heard from them for a long time.`,
-      `<strong>Please check on them.</strong> If they are well, ask them to open legaCrypt.`,
-      `If ${args.ownerName} has passed away, please find the email they sent you, with the subject "${holderEmailSubject(
-        args.ownerName
-      )}", and tap the button in it.`,
-      `Nothing is sent to anyone until a Witness and a family member have both told us, and ${args.ownerName} then has 21 days to stop it.`,
+  const owner = args.ownerName;
+  return message(ctx, {
+    to: { email: args.to, name: args.name },
+    subject: ["check.subject", { owner }],
+    paragraphs: [
+      p("hello", { name: args.name }),
+      p(`check.${args.role}`, { owner }),
+      p("check.please"),
+      p("check.passed", { owner, subject: holderEmailSubject(owner) }),
+      p("check.rule", { owner }),
     ],
-    `check-on-owner:${args.cycleKey}:${args.holderId}`
-  );
+    idempotencyKey: `check-on-owner:${args.cycleKey}:${args.holderId}`,
+  });
 }
 
 /** One side has confirmed; the other side is asked to confirm too, if it is true. */
@@ -399,20 +310,18 @@ export function confirmOtherSide(
   ctx: TemplateContext,
   args: { to: string; name: string; ownerName: string; confirmerName: string; releaseId: string; holderId: string }
 ): EmailMessage {
-  const subject = `${args.confirmerName} has told us about ${args.ownerName}`;
-  return message(
-    { email: args.to, name: args.name },
-    subject,
-    [
-      `Hello ${args.name},`,
-      `${args.confirmerName} has told us that ${args.ownerName} has passed away. We are very sorry.`,
-      `If this is true, please find the email ${args.ownerName} sent you, with the subject "${holderEmailSubject(
-        args.ownerName
-      )}", and tap the button in it.`,
-      `If it is not true, you do not need to do anything.`,
+  const names = { owner: args.ownerName, confirmer: args.confirmerName };
+  return message(ctx, {
+    to: { email: args.to, name: args.name },
+    subject: ["confirm.subject", names],
+    paragraphs: [
+      p("hello", { name: args.name }),
+      p("confirm.told", names),
+      p("confirm.true", { owner: args.ownerName, subject: holderEmailSubject(args.ownerName) }),
+      p("confirm.nottrue"),
     ],
-    `confirm-other-side:${args.releaseId}:${args.holderId}`
-  );
+    idempotencyKey: `confirm-other-side:${args.releaseId}:${args.holderId}`,
+  });
 }
 
 /**
@@ -433,25 +342,20 @@ export function releaseWarning(
     step: string;
   }
 ): EmailMessage {
-  const url = link(ctx, `/handover/stop#${encodeURIComponent(args.stopToken)}`);
-  const who = args.confirmers.join(" and ");
-  const subject = args.deliverOn
-    ? `Your notes go to your family on ${longDate(args.deliverOn)}`
-    : `${who} has told us you have passed away`;
-  const paragraphs = args.deliverOn
-    ? [
-        `Hello ${args.ownerName},`,
-        `${who} have told us you have passed away. <strong>Your notes go to your family on ${longDate(args.deliverOn)}.</strong>`,
-        `If you are reading this, tap the button below. It stops everything straight away, and nothing is sent.`,
-      ]
-    : [
-        `Hello ${args.ownerName},`,
-        `${who} has told us you have passed away. Nothing is sent unless someone else confirms too, and you would then have 21 days to stop it.`,
-        `If you are reading this, tap the button below to stop it now.`,
-      ];
-  return message({ email: args.to, name: args.ownerName }, subject, paragraphs, `release-warning:${args.releaseId}:${args.step}`, {
-    label: "I am here — stop it",
-    url,
+  const lang = langOf(ctx);
+  const who = list(lang, args.confirmers);
+  const date = args.deliverOn ? longDate(lang, args.deliverOn) : "";
+  const stage = args.deliverOn ? "dated" : "first";
+  return message(ctx, {
+    to: { email: args.to, name: args.ownerName },
+    subject: [`warning.${stage}.subject`, { who, date }],
+    paragraphs: [
+      p("hello", { name: args.ownerName }),
+      p(`warning.${stage}.told`, { who, date }),
+      p(`warning.${stage}.action`),
+    ],
+    cta: { label: "warning.button", url: link(ctx, `/handover/stop#${encodeURIComponent(args.stopToken)}`) },
+    idempotencyKey: `release-warning:${args.releaseId}:${args.step}`,
   });
 }
 
@@ -460,17 +364,13 @@ export function releaseStopped(
   ctx: TemplateContext,
   args: { to: string; name: string; ownerName: string; releaseId: string; holderId: string }
 ): EmailMessage {
-  const subject = `${args.ownerName} has told us they are well`;
-  return message(
-    { email: args.to, name: args.name },
-    subject,
-    [
-      `Hello ${args.name},`,
-      `You told us that ${args.ownerName} had passed away. ${args.ownerName} has since told us they are well, so nothing will be sent.`,
-      `Thank you for looking out for them. Please keep the email they sent you.`,
-    ],
-    `release-stopped:${args.releaseId}:${args.holderId}`
-  );
+  const owner = args.ownerName;
+  return message(ctx, {
+    to: { email: args.to, name: args.name },
+    subject: ["stopped.subject", { owner }],
+    paragraphs: [p("hello", { name: args.name }), p("stopped.told", { owner }), p("stopped.thanks")],
+    idempotencyKey: `release-stopped:${args.releaseId}:${args.holderId}`,
+  });
 }
 
 /**
@@ -490,30 +390,28 @@ export function familyPdf(
     pdfBase64: string;
   }
 ): EmailMessage {
-  const of = args.parts > 1 ? ` (${args.part} of ${args.parts})` : "";
-  const subject = `${args.ownerName} left these notes for you${of}`;
-  const safeName = args.ownerName.replace(/[^\p{L}\p{N} .'-]/gu, "").trim() || "legaCrypt";
-  return message(
-    { email: args.to, name: args.name },
-    subject,
-    [
-      `Hello ${args.name},`,
-      `Some time ago, ${args.ownerName} wrote down details their family might one day need, and asked legaCrypt to pass them to you. They are in the PDF attached to this email${
-        args.parts > 1 ? `, which is part ${args.part} of ${args.parts}` : ""
-      }.`,
-      `The PDF is locked. <strong>The code that opens it is not in this email.</strong> We are sending it to you separately, straight after this one.`,
-      `We cannot read these notes ourselves. Only you can, with the code.`,
+  const params = { owner: args.ownerName, part: args.part, parts: args.parts };
+  const several = args.parts > 1;
+  // Marks are kept: without \p{M} a Hindi name loses its vowels.
+  const safeName = args.ownerName.replace(/[^\p{L}\p{M}\p{N} .'-]/gu, "").trim() || "legaCrypt";
+  return message(ctx, {
+    to: { email: args.to, name: args.name },
+    subject: [several ? "pdf.subject.part" : "pdf.subject", params],
+    paragraphs: [
+      p("hello", { name: args.name }),
+      p(several ? "pdf.intro.part" : "pdf.intro", params),
+      p("pdf.locked"),
+      p("pdf.private"),
     ],
-    `handover-pdf:${args.releaseId}:${args.beneficiaryId}:${args.part}`,
-    undefined,
-    [
+    idempotencyKey: `handover-pdf:${args.releaseId}:${args.beneficiaryId}:${args.part}`,
+    attachments: [
       {
-        filename: `${safeName} - notes for you${args.parts > 1 ? ` ${args.part} of ${args.parts}` : ""}.pdf`,
+        filename: `${text(langOf(ctx), several ? "pdf.filename.part" : "pdf.filename", { ...params, owner: safeName })}.pdf`,
         contentType: "application/pdf",
         contentBase64: args.pdfBase64,
       },
-    ]
-  );
+    ],
+  });
 }
 
 /** The code that opens the PDF: the one email that carries key material (see THE RULE). */
@@ -521,17 +419,17 @@ export function handoverCode(
   ctx: TemplateContext,
   args: { to: string; name: string; ownerName: string; code: string; releaseId: string; beneficiaryId: string }
 ): EmailMessage {
-  const subject = `The code to open ${args.ownerName}'s notes`;
-  return message(
-    { email: args.to, name: args.name },
-    subject,
-    [
-      `Hello ${args.name},`,
-      `Here is the code that opens the PDF of ${args.ownerName}'s notes, which we sent you in the email just before this one:`,
-      `<strong style="font-size:26px;letter-spacing:3px;">${groupCode(args.code)}</strong>`,
-      `When your phone or computer asks for a password, type these ${args.code.length} letters and numbers in capitals, without the spaces.`,
-      `Please keep this email somewhere safe, and do not forward it with the PDF. Anyone who has both can read the notes.`,
+  const owner = args.ownerName;
+  return message(ctx, {
+    to: { email: args.to, name: args.name },
+    subject: ["handover.subject", { owner }],
+    paragraphs: [
+      p("hello", { name: args.name }),
+      p("handover.here", { owner }),
+      { code: groupCode(args.code) },
+      p("handover.how", { count: args.code.length }),
+      p("handover.keep"),
     ],
-    `handover-code:${args.releaseId}:${args.beneficiaryId}`
-  );
+    idempotencyKey: `handover-code:${args.releaseId}:${args.beneficiaryId}`,
+  });
 }

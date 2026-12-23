@@ -31,6 +31,7 @@ import { createSendGridDriver } from "./drivers/sendgrid";
 import { claim, record } from "./outbox";
 import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "./types";
 import type { TemplateContext } from "./templates";
+import { languageFor } from "../i18n/languages";
 
 const DEFAULT_FROM: EmailAddress = { email: "hello@legacrypt.local", name: "legaCrypt" };
 const DEFAULT_APP_URL = "http://localhost:3000";
@@ -76,8 +77,13 @@ export function driverFor(message: EmailMessage, env: NodeJS.ProcessEnv = proces
   return message.attachments?.length && forFiles ? resolveDriver(env, forFiles) : resolveDriver(env);
 }
 
-export function templateContext(): TemplateContext {
-  return { appUrl: process.env.APP_URL ?? DEFAULT_APP_URL };
+/**
+ * `owner`: whose account the email is about. Everyone it involves is written
+ * to in that Owner's language. Required, so that no email can fall back to
+ * English by accident; undefined is for an address with no account yet.
+ */
+export function templateContext(owner: { language?: string } | undefined): TemplateContext {
+  return { appUrl: process.env.APP_URL ?? DEFAULT_APP_URL, lang: languageFor(owner) };
 }
 
 export interface MailerStatus {
@@ -99,7 +105,7 @@ export function mailerStatus(): MailerStatus {
     reason: driver.notReadyReason,
     ...(process.env.EMAIL_ATTACHMENT_DRIVER?.trim() ? { attachmentDriver: resolveDriver(process.env, process.env.EMAIL_ATTACHMENT_DRIVER.trim()).name } : {}),
     from: from.name ? `${from.name} <${from.email}>` : from.email,
-    appUrl: templateContext().appUrl,
+    appUrl: templateContext(undefined).appUrl,
   };
 }
 
