@@ -120,6 +120,14 @@ export interface ReleaseRecord {
   beneficiary?: ReleaseConfirmation;
   /** Set when both sides have confirmed. */
   coolingOffEndsAt?: string;
+  /**
+   * When a warning naming the delivery date was first accepted for sending,
+   * by email or to a phone. Nothing is delivered without it, and the 21 days
+   * are counted from it.
+   */
+  ownerWarnedAt?: string;
+  /** Warning steps that reached a phone, so a retry of the email does not push again. */
+  pushedSteps?: string[];
   /** For the Owner's one-tap "I am here" link. */
   stopToken: string;
   /** Set once every Beneficiary has their emails; the pieces are gone by then. */
@@ -520,6 +528,29 @@ export class MockZeroKnowledgeDatabase {
     }
     this.release = release;
     return { ...release };
+  }
+
+  /**
+   * The first dated warning went out, promising `endsAt`. The window runs
+   * from here, so the Owner always gets all of it.
+   */
+  public markOwnerWarned(at: Date, endsAt: Date): void {
+    if (!this.release || this.release.ownerWarnedAt) return;
+    const moved = this.release.coolingOffEndsAt !== endsAt.toISOString();
+    this.release = { ...this.release, ownerWarnedAt: at.toISOString(), coolingOffEndsAt: endsAt.toISOString() };
+    if (moved) {
+      this.logAudit(
+        "Release Date Moved",
+        "BeneficiaryClaim",
+        `We could not warn you until now, so your ${COOLING_OFF_DAYS} days start today. Your notes go to your family on ${endsAt.toISOString().slice(0, 10)} unless you stop it.`
+      );
+    }
+  }
+
+  /** A warning step reached at least one of the Owner's phones. */
+  public markWarningPushed(step: string): void {
+    if (!this.release) return;
+    this.release = { ...this.release, pushedSteps: [...(this.release.pushedSteps ?? []), step] };
   }
 
   /** The Owner's veto (or a new code, or a check-in). The pieces are deleted. */
