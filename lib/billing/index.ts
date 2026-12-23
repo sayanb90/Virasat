@@ -74,6 +74,15 @@ export function billingStatus(): BillingStatus {
   return { driver: driver.name, ready: driver.ready, reason: driver.notReadyReason };
 }
 
+/**
+ * True when a real gateway is configured. The stub reports ready so tests can
+ * sign webhooks, but it moves no money, so it never counts as billing.
+ */
+export function billingIsOn(): boolean {
+  const { ready, driver } = billingStatus();
+  return ready && driver !== "stub";
+}
+
 export type WebhookOutcome =
   | { ok: true; event: BillingEvent; replayed: boolean; matched: boolean }
   | { ok: false; status: number; error: string };

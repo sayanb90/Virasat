@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/auth/http";
+import { refuseIfReadOnly } from "@/lib/billing/access";
 import { VaultItemRecord } from "@/lib/state/mockDatabase";
 
 // GET /api/vault - Retrieve all zero-knowledge encrypted note records
@@ -27,10 +28,14 @@ export async function GET(req: Request) {
  * place so createdAt and the original id survive, and a plaintext title left
  * from before titles were encrypted is dropped. An unknown or absent id
  * creates a new note.
+ *
+ * The one route a lapsed plan closes (lib/billing/access.ts).
  */
 export async function POST(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
+  const refused = refuseIfReadOnly(caller.user.id);
+  if (refused) return refused;
   const db = caller.vault;
   try {
     const body = await req.json();

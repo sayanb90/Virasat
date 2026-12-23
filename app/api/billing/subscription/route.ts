@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/auth/http";
 import { getBillingAccount } from "@/lib/billing/accounts";
+import { accessFor } from "@/lib/billing/access";
 import { effects } from "@/lib/billing/entitlement";
 
 /**
@@ -30,7 +31,8 @@ export async function GET(req: Request) {
       state,
       lifetime: account?.lifetime ?? false,
       plan: account?.plan ?? null,
-      effects: effects(state),
+      // With billing off nobody is restricted, whatever the state says.
+      effects: { ...effects(state), access: accessFor(caller.user.id) },
     },
   });
 }
