@@ -7,8 +7,10 @@
  *      and a 6-digit code sent to their address. Their piece comes with it.
  *   2. A Beneficiary does the same. The order does not matter; each side
  *      arriving first asks the other side to confirm too.
- *   3. 21 days pass. Throughout, the Owner is warned on every channel, and
- *      one tap ("I am here"), a check-in, or a new handover code stops it.
+ *   3. 21 days pass, counted from the first warning to the Owner that was
+ *      accepted for sending (email or phone). If none is, the release waits:
+ *      nothing is delivered behind the Owner's back. Throughout, the Owner
+ *      is warned on every channel, and one tap ("I am here"), a check-in, or a new handover code stops it.
  *   4. The server combines the three pieces into the handover code, emails
  *      each Beneficiary their PDF and then, separately, the code, and
  *      deletes every piece.
@@ -220,37 +222,70 @@ export async function confirmDeath(
         );
       }
     }
-    await warnOwner(owner, release, release.coolingOffEndsAt ? "cool-0" : "first", at);
+    await warnOwner(owner, vault, release, release.coolingOffEndsAt ? "cool-0" : "first", at);
   }
   requestPersist();
   return { ok: true, data: { state: stateOf(release), deliverOn: release.coolingOffEndsAt } };
 }
 
-/** True when a warning actually went out (not one already sent). */
-async function warnOwner(owner: Owner, release: ReleaseRecord, step: string, at: Date): Promise<boolean> {
+/**
+ * Warns the Owner by email and on their phones. Each channel is tried
+ * whatever the other did, and each is sent once a step. True when a warning
+ * went out on either (not one already sent).
+ *
+ * The first warning that names a date starts the 21 days: it promises a date
+ * 21 days from now, and only once a channel has accepted it does that become
+ * the delivery date. Until then `runRelease` delivers nothing.
+ */
+async function warnOwner(
+  owner: Owner,
+  vault: MockZeroKnowledgeDatabase,
+  release: ReleaseRecord,
+  step: string,
+  at: Date
+): Promise<boolean> {
   const confirmers = [release.witness?.name, release.beneficiary?.name].filter((n): n is string => Boolean(n));
-  const deliverOn = release.coolingOffEndsAt ? new Date(release.coolingOffEndsAt) : undefined;
-  const sent = await sendEmail(
-    releaseWarning(templateContext(owner), {
-      to: owner.email,
-      ownerName: owner.name,
-      confirmers,
-      deliverOn,
-      stopToken: release.stopToken,
-      releaseId: release.id,
-      step,
-    })
-  );
-  if (sent.skipped || !sent.ok) return false;
-  // The lock screen says only that legaCrypt needs them: never a name.
-  await notifyOwnerPhones(owner.userId, {
-    title: "legaCrypt needs you",
-    body: deliverOn
-      ? `Your notes go to your family in ${Math.max(0, Math.ceil((deliverOn.getTime() - at.getTime()) / DAY))} days unless you stop it.`
-      : "Someone has told us you have passed away. Open legaCrypt to stop it.",
-    data: { route: "/heartbeat" },
+  const startsWindow = Boolean(release.coolingOffEndsAt) && !release.ownerWarnedAt;
+  const deliverOn = startsWindow
+    ? new Date(at.getTime() + COOLING_OFF_DAYS * DAY)
+    : release.coolingOffEndsAt
+      ? new Date(release.coolingOffEndsAt)
+      : undefined;
+
+  const message = releaseWarning(templateContext(owner), {
+    to: owner.email,
+    ownerName: owner.name,
+    confirmers,
+    deliverOn,
+    stopToken: release.stopToken,
+    releaseId: release.id,
+    step,
   });
-  return true;
+  const sent = await sendEmail(message);
+  const emailedNow = sent.ok && !sent.skipped;
+
+  let pushedNow = false;
+  if (!release.pushedSteps?.includes(step)) {
+    // The lock screen says only that legaCrypt needs them: never a name.
+    const phones = await notifyOwnerPhones(owner.userId, {
+      title: "legaCrypt needs you",
+      body: deliverOn
+        ? `Your notes go to your family in ${Math.max(0, Math.ceil((deliverOn.getTime() - at.getTime()) / DAY))} days unless you stop it.`
+        : "Someone has told us you have passed away. Open legaCrypt to stop it.",
+      data: { route: "/heartbeat" },
+    });
+    pushedNow = phones > 0;
+  }
+
+  // The Owner may have stopped it, or a new one may have started, meanwhile.
+  if (vault.getRelease()?.id !== release.id) return emailedNow || pushedNow;
+  if (pushedNow) vault.markWarningPushed(step);
+  // alreadySent: this step went out before, but the server stopped before it
+  // could write that down. A copy still being sent elsewhere does not count.
+  if (startsWindow && deliverOn && (emailedNow || pushedNow || alreadySent(message.idempotencyKey))) {
+    vault.markOwnerWarned(at, deliverOn);
+  }
+  return emailedNow || pushedNow;
 }
 
 /** Ends a release and tells the people who confirmed. */
@@ -339,7 +374,19 @@ export async function runRelease(
 
   if (!release.coolingOffEndsAt) {
     // Sent when the confirmation arrived; this retries it if that send failed.
-    if (await warnOwner(owner, release, "first", at)) out.warned += 1;
+    if (await warnOwner(owner, vault, release, "first", at)) out.warned += 1;
+    return out;
+  }
+
+  if (!release.ownerWarnedAt) {
+    // Nobody has managed to tell the Owner. Keep trying; the 21 days start
+    // when one gets through. Never deliver before that.
+    if (await warnOwner(owner, vault, release, "cool-0", at)) out.warned += 1;
+    if (!vault.getRelease()?.ownerWarnedAt) {
+      out.failed += 1;
+      out.errors.push(`${owner.userId}: release held: the Owner could not be warned by email or phone. Check their address.`);
+    }
+    requestPersist();
     return out;
   }
 
@@ -347,7 +394,7 @@ export async function runRelease(
   if (at.getTime() < ends) {
     const day = COOLING_OFF_DAYS - Math.ceil((ends - at.getTime()) / DAY);
     const step = [...WARNING_DAYS].reverse().find((d) => day >= d) ?? 0;
-    if (await warnOwner(owner, release, `cool-${step}`, at)) out.warned += 1;
+    if (await warnOwner(owner, vault, release, `cool-${step}`, at)) out.warned += 1;
     return out;
   }
 
@@ -429,7 +476,7 @@ async function deliver(
       type: "release_completed",
       witnessConfirmed: Boolean(release.witness),
       beneficiaryConfirmed: Boolean(release.beneficiary),
-      ownerWarned: WARNING_DAYS.some((d) => alreadySent(`release-warning:${release.id}:cool-${d}`)),
+      ownerWarned: Boolean(release.ownerWarnedAt),
     },
     "release",
     at

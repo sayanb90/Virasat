@@ -23,6 +23,7 @@ import { record as recordEmail } from "@/lib/email/outbox";
 import { record as recordLedger, resetLedger } from "@/lib/billing/ledger";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { ensureBillingAccount, resetBillingAccounts } from "@/lib/billing/accounts";
+import { effects, ENTITLEMENT_STATES } from "@/lib/billing/entitlement";
 import { quietConsole, resetServer } from "./harness";
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -270,6 +271,72 @@ describe("with the wrong kind of session", () => {
   });
 });
 
+/** A real gateway is configured, until the end of the test. */
+const BILLING_ENV = { BILLING_DRIVER: "razorpay", RAZORPAY_KEY_ID: "rzp_test_x", RAZORPAY_KEY_SECRET: "secret_x", RAZORPAY_WEBHOOK_SECRET: "whsec_x" };
+const savedBilling = Object.fromEntries(Object.keys(BILLING_ENV).map((k) => [k, process.env[k]]));
+const billingOn = () => Object.assign(process.env, BILLING_ENV);
+afterEach(() => {
+  for (const [k, v] of Object.entries(savedBilling)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+});
+
+describe("a lapsed plan", () => {
+  const note = { subcategoryId: "banks.nominees", ciphertextHex: "ab", ivHex: "cd", titleCiphertextHex: "ab", titleIvHex: "cd" };
+  const save = (token: string, body: object = note) =>
+    discovered().find((r) => r.route === "/api/vault" && r.method === "POST")!.handler(
+      new Request("http://legacrypt.test/api/vault", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+    );
+
+  test("refuses adding and changing notes in every read-only state, and in no other", async () => {
+    const { token, userId } = await owner("meera@example.com");
+    billingOn();
+    assert.equal((await save(token, { ...note, id: "n1" })).status, 200, "never billed");
+    const account = ensureBillingAccount(userId);
+    for (const state of ENTITLEMENT_STATES) {
+      account.state = state;
+      const readOnly = effects(state).access === "read_only";
+      for (const body of [note, { ...note, id: "n1" }]) {
+        const res = await save(token, body);
+        assert.equal(res.status, readOnly ? 403 : 200, state);
+        if (readOnly) assert.equal((await res.json()).code, "read_only", state);
+      }
+    }
+  });
+
+  test("closes nothing else: every other thing an Owner can do still works", async () => {
+    billingOn();
+    let n = 0;
+    let token = "";
+    for (const { route, method, handler } of discovered()) {
+      if (ROUTES[route]?.[method as (typeof METHODS)[number]] !== "owner") continue;
+      if (route === "/api/vault" && method === "POST") continue;
+      // Some routes sign the caller out; the next one needs a live session.
+      if (!flows.sessionForToken(token)) {
+        const next = await owner(`owner${n++}@example.com`);
+        token = next.token;
+        ensureBillingAccount(next.userId).state = "preserved";
+      }
+      const res = await call(handler, route, method, token);
+      assert.notEqual((await res.json().catch(() => ({}))).code, "read_only", `${method} ${route}`);
+    }
+  });
+
+  test("restricts nobody while billing is off or the gateway is misconfigured", async () => {
+    const { token, userId } = await owner("meera@example.com");
+    ensureBillingAccount(userId).state = "preserved";
+    assert.equal((await save(token)).status, 200, "billing off");
+    billingOn();
+    delete process.env.RAZORPAY_KEY_SECRET;
+    assert.equal((await save(token)).status, 200, "our mistake must not lock an Owner");
+  });
+});
+
 describe("one Owner, another Owner's data", () => {
   async function twoOwners() {
     const meera = await owner("meera@example.com");
@@ -359,6 +426,7 @@ describe("one Owner, another Owner's data", () => {
     const { meera, arjun } = await twoOwners();
     const account = ensureBillingAccount(meera.userId);
     account.state = "grace";
+    billingOn();
     account.lastFailure = { at: "t", reason: "Account frozen", reading: { kind: "account_closed", concern: "strong" } };
     const hers = await get("/api/billing/subscription", meera.token);
     assert.equal(hers.subscription.state, "grace");
@@ -418,18 +486,7 @@ describe("one Owner, another Owner's data", () => {
     );
 
     // With a real gateway configured, plans become purchasable.
-    const saved = { d: process.env.BILLING_DRIVER, i: process.env.RAZORPAY_KEY_ID, s: process.env.RAZORPAY_KEY_SECRET, w: process.env.RAZORPAY_WEBHOOK_SECRET };
-    try {
-      process.env.BILLING_DRIVER = "razorpay";
-      process.env.RAZORPAY_KEY_ID = "rzp_test_x";
-      process.env.RAZORPAY_KEY_SECRET = "secret_x";
-      process.env.RAZORPAY_WEBHOOK_SECRET = "whsec_x";
-      assert.equal((await plans("?country=IN")).purchasable, true);
-    } finally {
-      for (const [k, v] of Object.entries({ BILLING_DRIVER: saved.d, RAZORPAY_KEY_ID: saved.i, RAZORPAY_KEY_SECRET: saved.s, RAZORPAY_WEBHOOK_SECRET: saved.w })) {
-        if (v === undefined) delete process.env[k];
-        else process.env[k] = v;
-      }
-    }
+    billingOn();
+    assert.equal((await plans("?country=IN")).purchasable, true);
   });
 });

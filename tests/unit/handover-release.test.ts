@@ -21,6 +21,7 @@ import { buildNewAccount, buildRecoveryKit } from "@/lib/crypto/account";
 import { generateVaultKeyBytes, importVaultKey } from "@/lib/crypto/keys";
 import { listOutbox } from "@/lib/email/outbox";
 import { sentForTesting } from "@/lib/email";
+import { setPushDriverForTesting } from "@/lib/push";
 import { deriveHandoverCode, newPiece, pieceHash } from "@/lib/handover/code";
 import { buildFamilyPdfs, type PdfFonts } from "@/lib/handover/pdf";
 import {
@@ -36,7 +37,7 @@ import {
   WARNING_DAYS,
 } from "@/lib/handover/release";
 import { makeHandover, type HandoverSecrets } from "@/lib/handover/setup";
-import { newLinkId, resetVaultsForTesting, vaultFor, type MockZeroKnowledgeDatabase } from "@/lib/state/mockDatabase";
+import { newLinkId, resetVaultsForTesting, vaultFor, MockZeroKnowledgeDatabase } from "@/lib/state/mockDatabase";
 import { lastCode, quietConsole, resetServer } from "./harness";
 
 const DAY = 86_400_000;
@@ -280,6 +281,103 @@ describe("the 21 days", () => {
     await runRelease(s.userId, s.vault, new Date(T0.getTime() + 30 * DAY));
     assert.equal(s.vault.getRelease(), null);
     assert.ok(!JSON.stringify(s.vault.toSnapshot()).includes(s.secrets.witnessPiece));
+  });
+});
+
+describe("nothing is delivered until the Owner has been warned", () => {
+  /** Runs `fn` with every email refused by the provider. */
+  async function withoutEmail<T>(fn: () => Promise<T>): Promise<T> {
+    const before = process.env.EMAIL_DRIVER;
+    process.env.EMAIL_DRIVER = "brevo"; // no API key: every send fails
+    try {
+      return await fn();
+    } finally {
+      if (before === undefined) delete process.env.EMAIL_DRIVER;
+      else process.env.EMAIL_DRIVER = before;
+    }
+  }
+  /** Both sides confirm, with the Owner's warnings failing. */
+  async function confirmedUnwarned(s: Setup) {
+    await confirm(s.witnesses[0], s.secrets.witnessPiece, T0);
+    assert.ok((await requestHolderCode(s.beneficiaries[0].linkId)).ok);
+    const code = lastCode(s.beneficiaries[0].email);
+    await withoutEmail(() => confirmDeath(s.beneficiaries[0].linkId, code, s.secrets.beneficiaryPiece, T0));
+  }
+  function phone(s: Setup) {
+    authStore.devices.set("dev-1", { id: "dev-1", userId: s.userId } as never);
+    authStore.pushTokens.set("dev-1", { token: "t", platform: "android", updatedAt: "t" });
+  }
+  let pushes: string[];
+  let pushOk: boolean;
+  beforeEach(() => {
+    pushes = [];
+    pushOk = true;
+    setPushDriverForTesting({
+      name: "test",
+      async send(m) {
+        if (!pushOk) return { ok: false, error: "down" };
+        pushes.push(m.body);
+        return { ok: true };
+      },
+    });
+  });
+  afterEach(() => setPushDriverForTesting(null));
+
+  test("when every warning is refused, the release is held and says so, however long it takes", async () => {
+    const s = await setUp();
+    await confirmedUnwarned(s);
+    for (const day of [1, 21, 60]) {
+      const run = await withoutEmail(() => runRelease(s.userId, s.vault, new Date(T0.getTime() + day * DAY)));
+      assert.equal(run.delivered, 0);
+      assert.match(run.errors.join(), /release held/);
+    }
+    assert.equal(s.vault.getRelease()?.deliveredAt, undefined);
+    assert.ok(s.vault.getRelease()?.witness?.piece, "nothing is lost while it waits");
+  });
+
+  test("the Owner still gets all 21 days once a warning gets through, and the email names the new date", async () => {
+    const s = await setUp();
+    await confirmedUnwarned(s);
+    const day30 = new Date(T0.getTime() + 30 * DAY);
+    assert.equal((await runRelease(s.userId, s.vault, day30)).warned, 1);
+    const ends = new Date(day30.getTime() + 21 * DAY);
+    assert.equal(s.vault.getRelease()?.coolingOffEndsAt, ends.toISOString());
+    const mail = sentForTesting().filter((m) => m.idempotencyKey.endsWith(":cool-0")).at(-1)!;
+    assert.match(mail.subject, /25 January 2027/);
+    assert.equal((await runRelease(s.userId, s.vault, new Date(ends.getTime() - DAY))).delivered, 0);
+    assert.equal((await runRelease(s.userId, s.vault, ends)).delivered, 2);
+  });
+
+  test("a phone is tried even when the email fails, once a step, and is enough to start the 21 days", async () => {
+    const s = await setUp();
+    phone(s);
+    await confirmedUnwarned(s);
+    assert.equal(s.vault.getRelease()?.ownerWarnedAt, T0.toISOString());
+    assert.match(pushes.at(-1)!, /in 21 days/);
+    const count = pushes.length;
+    await withoutEmail(() => runRelease(s.userId, s.vault, new Date(T0.getTime() + DAY)));
+    assert.equal(pushes.length, count, "the email is retried, the phone is not buzzed again");
+    assert.equal((await runRelease(s.userId, s.vault, new Date(T0.getTime() + 2 * DAY))).warned, 1, "the email catches up");
+  });
+
+  test("a phone that cannot be reached is not a warning", async () => {
+    const s = await setUp();
+    phone(s);
+    pushOk = false;
+    await confirmedUnwarned(s);
+    assert.equal(s.vault.getRelease()?.ownerWarnedAt, undefined);
+  });
+
+  test("a restart just after the warning went out does not hold the release for ever", async () => {
+    const s = await setUp();
+    await confirm(s.witnesses[0], s.secrets.witnessPiece, T0);
+    await confirm(s.beneficiaries[0], s.secrets.beneficiaryPiece, T0);
+    const snap = s.vault.toSnapshot() as { release: { ownerWarnedAt?: string } };
+    delete snap.release.ownerWarnedAt;
+    const vault = MockZeroKnowledgeDatabase.fromSnapshot(snap as never);
+    const at = new Date(T0.getTime() + DAY);
+    await runRelease(s.userId, vault, at);
+    assert.equal(vault.getRelease()?.ownerWarnedAt, at.toISOString());
   });
 });
 
