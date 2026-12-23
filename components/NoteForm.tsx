@@ -93,7 +93,7 @@ export function NoteForm({
       };
       const saved = await saveNote(draft, vaultKey);
       // The family copies are rebuilt in the background; saving never waits on it.
-      refreshFamilyCopiesInBackground(vaultKey, user?.name ?? "");
+      if (user) refreshFamilyCopiesInBackground(vaultKey, user);
       onSaved(saved.id);
       router.refresh();
     } catch (err) {

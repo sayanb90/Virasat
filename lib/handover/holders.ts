@@ -6,6 +6,7 @@
  * piece.
  */
 
+import { isLanguageOn } from "../i18n/languages";
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import type { Caller } from "../auth/http";
@@ -57,13 +58,14 @@ export async function addHolder(req: Request, caller: Caller, role: HolderRole):
   return NextResponse.json({ success: true, person: record });
 }
 
-/** `PATCH ?id=` with `{ sent: true }`: the Owner says the email has gone. */
+/** `PATCH ?id=` with `{ sent: true, language }`: the Owner says the email has gone, and in which language. */
 export async function markSent(req: Request, caller: Caller): Promise<NextResponse> {
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return bad(400, "Missing id.");
   const body = await readJson(req);
   if (body.sent !== true) return bad(400, "Nothing to change.");
-  if (!caller.vault.markHolder(id, "sentAt")) return bad(404, "That person is not on your list.");
+  const sentIn = isLanguageOn(body.language) ? body.language : "en";
+  if (!caller.vault.markHolder(id, "sentAt", undefined, sentIn)) return bad(404, "That person is not on your list.");
   requestPersist();
   return NextResponse.json({ success: true });
 }

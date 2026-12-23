@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, useAuth } from "@/lib/auth/client";
 import { publicWebUrl } from "@/lib/config";
+import { languageFor } from "@/lib/i18n/languages";
 import type { HolderRole } from "@/lib/handover/code";
 import {
   ensureHandover,
@@ -124,7 +125,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
   useEffect(() => {
     if (role !== "beneficiary" || !vaultKey || !refreshKey || !user) return;
     let cancelled = false;
-    refreshFamilyCopies(vaultKey, user.name)
+    refreshFamilyCopies(vaultKey, user)
       .then(() => fetchHandoverStatus())
       .then((next) => !cancelled && setStatus(next))
       .catch((err) => console.warn("Could not prepare the family copies:", err))
@@ -181,6 +182,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
       person,
       piece: role === "witness" ? secrets.witnessPiece : secrets.beneficiaryPiece,
       webBase: publicWebUrl(""),
+      lang: languageFor(user),
     });
     setCopied(false);
     setPending({ person, email: message });
@@ -203,7 +205,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
     await apiFetch(`${copy.endpoint}?id=${encodeURIComponent(pending.person.id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sent: true }),
+      body: JSON.stringify({ sent: true, language: languageFor(user) }),
     });
     setPending(null);
     reload();

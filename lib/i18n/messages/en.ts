@@ -98,6 +98,14 @@ export const en = {
   "handover.here": "Here is the code that opens the PDF of {owner}'s notes, which we sent you in the email just before this one:",
   "handover.how": "When your phone or computer asks for a password, type these {count} letters and numbers in capitals, without the spaces.",
   "handover.keep": "Please keep this email somewhere safe, and do not forward it with the PDF. Anyone who has both can read the notes.",
+
+  // Phone alerts. On a lock screen: never a name, never what is kept here.
+  "push.release.title": "legaCrypt needs you",
+  "push.release.one": "Your notes go to your family in 1 day unless you stop it.",
+  "push.release.many": "Your notes go to your family in {days} days unless you stop it.",
+  "push.release.first": "Someone has told us you have passed away. Open legaCrypt to stop it.",
+  "push.recovery.title": "Is someone getting into your legaCrypt?",
+  "push.recovery.body": "Someone has started using your Recovery Kit. Open legaCrypt to stop it if it is not you.",
 } as const;
 
 export type MessageKey = keyof typeof en;

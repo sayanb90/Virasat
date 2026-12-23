@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/Button";
 import { DigitsField, ErrorText, Heading, messageOf } from "@/components/auth/Fields";
 import { apiUrl } from "@/lib/config";
 import { isPiece, pieceHash, type HolderRole } from "@/lib/handover/code";
+import { longDate } from "@/lib/i18n/format";
+import { serverError } from "@/lib/i18n/serverErrors";
+import { useLinkLanguage } from "@/lib/i18n/useLinkLanguage";
 import { readHandoverHash } from "@/lib/routes";
 
 /**
@@ -36,12 +39,14 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.success) throw new Error(data.error ?? "Something went wrong. Please try again.");
+  if (!res.ok || !data.success) throw new Error(data.error ?? GENERAL);
   return data as T;
 }
 
-const INCOMPLETE =
-  "Part of the link is missing. Please open it straight from the email, by tapping it, rather than copying it.";
+/** Errors made here, shown as `broken.*` and `error.*` texts; anything else is the server's sentence. */
+const INCOMPLETE = "broken.incomplete";
+const LATER = "broken.later";
+const GENERAL = "error.general";
 
 /** Reads the link from the address bar and asks who it belongs to. */
 async function loadHolder(hash: string): Promise<{ parsed: { linkId: string; piece: string }; holder: View }> {
@@ -49,15 +54,14 @@ async function loadHolder(hash: string): Promise<{ parsed: { linkId: string; pie
   if (!parsed.linkId || !isPiece(parsed.piece)) throw new Error(INCOMPLETE);
   const res = await fetch(apiUrl(`/api/handover/holder?link=${encodeURIComponent(parsed.linkId)}`));
   const data = await res.json().catch(() => ({}));
-  if (!data.success) throw new Error(data.error ?? "This link does not open. Please try again later.");
+  if (!data.success) throw new Error(data.error ?? LATER);
   return { parsed, holder: data as View };
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
-}
-
 export default function HandoverPage() {
+  const { lang, t } = useLinkLanguage();
+  const say = (error: string) =>
+    error === INCOMPLETE || error === LATER || error === GENERAL ? t(error) : serverError(lang, error);
   const [step, setStep] = useState<Step>("loading");
   const [link, setLink] = useState({ linkId: "", piece: "" });
   const [view, setView] = useState<View | null>(null);
@@ -124,22 +128,23 @@ export default function HandoverPage() {
     return (
       <div className="pb-10">
         <Heading
-          title="This link does not open"
-          body={error || INCOMPLETE}
+          title={t("broken.title")}
+          body={say(error || INCOMPLETE)}
         />
       </div>
     );
   }
 
   const first = view.name.split(/\s+/)[0] || view.name;
-  const other = view.role === "witness" ? "a Beneficiary" : "a Witness";
+  const owner = view.ownerName;
+  const { role } = view;
 
   if (view.state === "delivered") {
     return (
       <div className="pb-10">
         <Heading
-          title={`${view.ownerName}'s notes have been sent`}
-          body={`Everything ${view.ownerName} left has already gone to the family by email. There is nothing more to do here.`}
+          title={t("sent.title", { owner })}
+          body={t("sent.body", { owner })}
         />
       </div>
     );
@@ -150,8 +155,8 @@ export default function HandoverPage() {
       <div className="pb-10">
         <CheckCircle2 className="mx-auto mt-10 h-14 w-14 text-[var(--success)]" strokeWidth={1.5} aria-hidden="true" />
         <Heading
-          title="Your link works"
-          body={`Please keep ${view.ownerName}'s email. Nobody has been told anything; ${view.ownerName} only sees that you checked.`}
+          title={t("checked.title")}
+          body={t("checked.body", { owner })}
         />
       </div>
     );
@@ -163,13 +168,13 @@ export default function HandoverPage() {
         <HeartHandshake className="mx-auto mt-10 h-14 w-14 text-[var(--action)]" strokeWidth={1.5} aria-hidden="true" />
         {result.state === "cooling_off" && result.deliverOn ? (
           <Heading
-            title="Thank you. We are so sorry."
-            body={`Both a Witness and a Beneficiary have now confirmed. If ${view.ownerName} does not stop it, the notes go to the family by email on ${formatDate(result.deliverOn)}. We are warning ${view.ownerName} until then, in case this is a mistake.`}
+            title={t("thanks.title")}
+            body={t("thanks.both", { owner, date: longDate(lang, new Date(result.deliverOn)) })}
           />
         ) : (
           <Heading
-            title="Thank you. We are so sorry."
-            body={`We have asked ${other} to confirm too, and told ${view.ownerName}, in case this is a mistake. Nothing is sent until both have confirmed and 21 days have passed.`}
+            title={t("thanks.title")}
+            body={t(`thanks.${role}`, { owner })}
           />
         )}
       </div>
@@ -179,69 +184,60 @@ export default function HandoverPage() {
   return (
     <div className="pb-10">
       <Heading
-        title={`Hello ${first}`}
-        body={
-          view.role === "witness"
-            ? `${view.ownerName} named you as a Witness in legaCrypt, which keeps their important papers for the family.`
-            : `${view.ownerName} uses legaCrypt to keep their important papers for you and the family.`
-        }
+        title={t("hello", { name: first })}
+        body={t(`intro.${role}`, { owner })}
       />
 
       {view.confirmed ? (
         <p role="status" className="mb-6 rounded-[14px] bg-[var(--action-soft)] p-4 text-[17px] leading-relaxed text-[var(--text)]">
-          You have already confirmed. {view.state === "cooling_off"
-            ? "Both sides have confirmed, and the 21-day wait has begun."
-            : `We are waiting for ${other} to confirm too.`}
+          {t(view.state === "cooling_off" ? "already.both" : `already.${role}`)}
         </p>
       ) : step === "explain" ? (
         <div className="space-y-4">
           <p className="text-[17px] leading-relaxed text-[var(--text)]">
-            We are very sorry. Before anything happens, we email you a 6-digit code to make sure this
-            is you.
+            {t("explain.code")}
           </p>
           <p className="text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Nothing is sent on your word alone. {other[0].toUpperCase() + other.slice(1)} must confirm
-            too, and then we wait 21 days, warning {view.ownerName} all along. If {view.ownerName} is
-            well, they stop it with one tap.
+            {t(`explain.${role}`, { owner })}
           </p>
-          <ErrorText>{error}</ErrorText>
+          <ErrorText>{error && say(error)}</ErrorText>
           <Button size="lg" onClick={sendCode} disabled={working} className="w-full">
-            {working ? "Sending…" : `Email me a code at ${view.emailHint}`}
+            {working ? t("code.sending") : t("code.send", { email: view.emailHint })}
           </Button>
           <Button variant="quiet" onClick={() => setStep("choose")} disabled={working} className="w-full">
-            Go back
+            {t("button.back")}
           </Button>
         </div>
       ) : step === "code" ? (
         <div className="space-y-4">
           <DigitsField
             id="holder-code"
-            label="The code we emailed you"
+            label={t("code.label")}
             value={code}
             onChange={setCode}
-            hint={`We sent it to ${sentTo}. It is valid for 15 minutes.`}
+            hint={t("code.hint", { email: sentTo })}
             autoFocus
           />
-          <ErrorText>{error}</ErrorText>
+          <ErrorText>{error && say(error)}</ErrorText>
           <Button size="lg" onClick={confirm} disabled={working || code.length !== 6} className="w-full">
-            {working ? "Confirming…" : `Confirm that ${view.ownerName} has passed away`}
+            {working ? t("code.confirming") : t("code.confirm", { owner })}
           </Button>
           <Button variant="quiet" onClick={sendCode} disabled={working} className="w-full">
-            Send a new code
+            {t("code.again")}
           </Button>
         </div>
       ) : (
         <div className="space-y-4">
           <Button variant="secondary" size="lg" onClick={check} disabled={working} className="w-full">
-            {working ? "Checking…" : "Check it works"}
+            {working ? t("check.working") : t("check.button")}
           </Button>
           <p className="text-[15px] leading-relaxed text-[var(--text-muted)]">
-            Checking tells nobody anything. It only shows that your link still works.
+            {t("check.note")}
           </p>
-          <ErrorText>{error}</ErrorText>
+          <ErrorText>{error && say(error)}</ErrorText>
           <div className="border-t border-[var(--border)] pt-6">
             <Button variant="danger" size="lg" onClick={() => setStep("explain")} disabled={working} className="w-full">
-              {view.ownerName} has passed away
+              {t("passed.button", { owner })}
             </Button>
           </div>
         </div>

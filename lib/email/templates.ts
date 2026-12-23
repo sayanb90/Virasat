@@ -34,9 +34,13 @@
  */
 
 import { groupCode } from "../handover/code";
-import { LANGUAGES, type LanguageCode } from "../i18n/languages";
+import { LANGUAGES, languageFor, type LanguageCode } from "../i18n/languages";
 import type { MessageKey } from "../i18n/messages";
-import { escapeHtml, html, list, longDate, longDateTime, text, type Params } from "../i18n/translate";
+import { familyText } from "../i18n/family";
+import { escapeHtml, type Params } from "../i18n/fill";
+import { list, longDate, longDateTime } from "../i18n/format";
+import { withLanguage } from "../i18n/link";
+import { html, text } from "../i18n/translate";
 import type { EmailAttachment, EmailMessage } from "./types";
 
 export interface TemplateContext {
@@ -261,7 +265,7 @@ export function recoveryStarted(
       p("recovery.you"),
       p("recovery.notyou"),
     ],
-    cta: { label: "recovery.button", url: link(ctx, `/welcome/recover/cancel#${encodeURIComponent(args.cancelToken)}`) },
+    cta: { label: "recovery.button", url: link(ctx, withLanguage(`/welcome/recover/cancel#${encodeURIComponent(args.cancelToken)}`, langOf(ctx))) },
     idempotencyKey: `recovery-started:${args.recoveryId}`,
   });
 }
@@ -271,15 +275,18 @@ export function recoveryStarted(
 /* ---------------------------------------------------------------------- */
 
 /**
- * The subject of the email the Owner sent each Witness and Beneficiary, so
- * they can find it. English in every language for now: that email is written
- * on the Owner's phone (lib/handover/invite.ts), which is not translated yet,
- * and quoting a subject that was never used would send a family looking for
- * an email that does not exist. When the invitation is translated, store the
- * subject actually used and quote that.
+ * The subject of the email the Owner sent this Witness or Beneficiary, as it
+ * really was, so they can find it. The Owner may have changed the family's
+ * language since: quoting a subject that was never used would send a family
+ * looking for an email that does not exist.
  */
-export function holderEmailSubject(ownerName: string): string {
-  return `Please keep this email — from ${ownerName}`;
+export function invitationSubject(
+  owner: { name: string; language?: string },
+  holder: { sentAt?: string; sentIn?: LanguageCode }
+): string {
+  // Sent before the language was recorded: those were all in English.
+  const lang = holder.sentIn ?? (holder.sentAt ? "en" : languageFor(owner));
+  return familyText(lang, "invite.subject", { owner: owner.name });
 }
 
 /**
@@ -288,7 +295,7 @@ export function holderEmailSubject(ownerName: string): string {
  */
 export function checkOnOwner(
   ctx: TemplateContext,
-  args: { to: string; name: string; ownerName: string; role: "witness" | "beneficiary"; cycleKey: string; holderId: string }
+  args: { to: string; name: string; ownerName: string; role: "witness" | "beneficiary"; cycleKey: string; holderId: string; /** Subject of the Owner's own email to them. */ invitation: string }
 ): EmailMessage {
   const owner = args.ownerName;
   return message(ctx, {
@@ -298,7 +305,7 @@ export function checkOnOwner(
       p("hello", { name: args.name }),
       p(`check.${args.role}`, { owner }),
       p("check.please"),
-      p("check.passed", { owner, subject: holderEmailSubject(owner) }),
+      p("check.passed", { owner, subject: args.invitation }),
       p("check.rule", { owner }),
     ],
     idempotencyKey: `check-on-owner:${args.cycleKey}:${args.holderId}`,
@@ -308,7 +315,7 @@ export function checkOnOwner(
 /** One side has confirmed; the other side is asked to confirm too, if it is true. */
 export function confirmOtherSide(
   ctx: TemplateContext,
-  args: { to: string; name: string; ownerName: string; confirmerName: string; releaseId: string; holderId: string }
+  args: { to: string; name: string; ownerName: string; confirmerName: string; releaseId: string; holderId: string; /** Subject of the Owner's own email to them. */ invitation: string }
 ): EmailMessage {
   const names = { owner: args.ownerName, confirmer: args.confirmerName };
   return message(ctx, {
@@ -317,7 +324,7 @@ export function confirmOtherSide(
     paragraphs: [
       p("hello", { name: args.name }),
       p("confirm.told", names),
-      p("confirm.true", { owner: args.ownerName, subject: holderEmailSubject(args.ownerName) }),
+      p("confirm.true", { owner: args.ownerName, subject: args.invitation }),
       p("confirm.nottrue"),
     ],
     idempotencyKey: `confirm-other-side:${args.releaseId}:${args.holderId}`,
@@ -354,7 +361,7 @@ export function releaseWarning(
       p(`warning.${stage}.told`, { who, date }),
       p(`warning.${stage}.action`),
     ],
-    cta: { label: "warning.button", url: link(ctx, `/handover/stop#${encodeURIComponent(args.stopToken)}`) },
+    cta: { label: "warning.button", url: link(ctx, withLanguage(`/handover/stop#${encodeURIComponent(args.stopToken)}`, lang)) },
     idempotencyKey: `release-warning:${args.releaseId}:${args.step}`,
   });
 }

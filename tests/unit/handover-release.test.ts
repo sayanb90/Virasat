@@ -78,6 +78,7 @@ async function setUp(): Promise<Setup> {
   for (const b of beneficiaries) {
     vault.addBeneficiary({ ...b, relationship: "Child" });
     const parts = await buildFamilyPdfs({
+      lang: "en",
       ownerName: "Ramesh",
       beneficiaryName: b.id,
       notes: [{ title: `For ${b.id}`, category: "Banks", body: "Locker 447 at the Jayanagar branch.", updatedAt: "2026-12-01T00:00:00.000Z" }],
@@ -192,7 +193,7 @@ describe("what a confirmation must carry", () => {
     const { upload } = await makeHandover(await importVaultKey(generateVaultKeyBytes()));
     s.vault.setHandover(upload);
     const refused = await confirm(s.witnesses[0], old, T0);
-    assert.ok(!refused.ok && /older than Ramesh's newest/.test(refused.error));
+    assert.ok(!refused.ok && /not the newest email/.test(refused.error));
     assert.equal(s.vault.getRelease(), null);
   });
 

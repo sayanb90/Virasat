@@ -28,6 +28,7 @@ import {
   confirmOtherSide,
   familyPdf,
   handoverCode,
+  invitationSubject,
   releaseStopped,
   releaseWarning,
 } from "../email/templates";
@@ -40,6 +41,8 @@ import {
   type ReleaseRecord,
   type WitnessRecord,
 } from "../state/mockDatabase";
+import { languageFor } from "../i18n/languages";
+import { text } from "../i18n/translate";
 import { requestPersist } from "../persistence/signal";
 import { applyLiveEvent } from "../billing/apply";
 import { deriveHandoverCode, isPiece, pieceHash, type HolderRole } from "./code";
@@ -166,7 +169,7 @@ export async function checkHolder(linkId: unknown, hash: unknown): Promise<Outco
   const handover = found.vault.getHandover();
   const expected = found.role === "witness" ? handover?.witnessPieceHash : handover?.beneficiaryPieceHash;
   if (!expected || hash !== expected) {
-    return fail(409, `This email is older than ${found.owner.name}'s newest one. Please ask them to send it again.`);
+    return fail(409, "This is not the newest email. Please ask for it to be sent again.");
   }
   found.vault.markHolder(found.holder.id, "checkedAt");
   requestPersist();
@@ -188,16 +191,16 @@ export async function confirmDeath(
   const { vault, owner, role, holder } = found;
 
   const before = vault.getRelease();
-  if (before?.deliveredAt) return fail(409, `${owner.name}'s notes have already been sent to the family.`);
+  if (before?.deliveredAt) return fail(409, "The notes have already been sent to the family.");
   if (!vault.getHandover()?.serverPiece) {
-    return fail(409, `${owner.name} had not finished setting this up, so we cannot go on from this link.`);
+    return fail(409, "This was never fully set up, so we cannot go on from this link.");
   }
 
   const checked = checkHolderCode(holder.email, code);
   if (!checked.ok) return checked;
 
   if (!(await pieceMatches(found, piece))) {
-    return fail(409, `This email is older than ${owner.name}'s newest one, so it cannot be used. Please look for a newer email from ${owner.name}.`);
+    return fail(409, "This is not the newest email, so it cannot be used. Please look for a newer one.");
   }
 
   const release = vault.recordConfirmation(role, holder, piece as string, at);
@@ -218,6 +221,7 @@ export async function confirmDeath(
             confirmerName: holder.name,
             releaseId: release.id,
             holderId: person.id,
+            invitation: invitationSubject(owner, person),
           })
         );
       }
@@ -266,12 +270,11 @@ async function warnOwner(
 
   let pushedNow = false;
   if (!release.pushedSteps?.includes(step)) {
-    // The lock screen says only that legaCrypt needs them: never a name.
+    const lang = languageFor(owner);
+    const days = deliverOn ? Math.max(1, Math.ceil((deliverOn.getTime() - at.getTime()) / DAY)) : 0;
     const phones = await notifyOwnerPhones(owner.userId, {
-      title: "legaCrypt needs you",
-      body: deliverOn
-        ? `Your notes go to your family in ${Math.max(0, Math.ceil((deliverOn.getTime() - at.getTime()) / DAY))} days unless you stop it.`
-        : "Someone has told us you have passed away. Open legaCrypt to stop it.",
+      title: text(lang, "push.release.title"),
+      body: text(lang, !deliverOn ? "push.release.first" : days === 1 ? "push.release.one" : "push.release.many", { days }),
       data: { route: "/heartbeat" },
     });
     pushedNow = phones > 0;

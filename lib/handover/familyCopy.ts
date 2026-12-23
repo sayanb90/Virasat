@@ -10,6 +10,7 @@
  */
 
 import { apiFetch } from "../auth/client";
+import { languageFor } from "../i18n/languages";
 import { describeSubcategory, DEFAULT_COUNTRY, isCountryCode } from "../taxonomy";
 import type { CountryCode } from "../taxonomy/types";
 import type { BeneficiaryRecord } from "../state/mockDatabase";
@@ -157,6 +158,12 @@ async function pdfNotes(notes: Note[], vaultKey: CryptoKey, country: CountryCode
   return out;
 }
 
+/** Whose notes, and in which language the copies are written around them. */
+export interface CopyOwner {
+  name: string;
+  language?: string;
+}
+
 export interface RefreshResult {
   /** Copies rebuilt and uploaded. */
   updated: number;
@@ -172,7 +179,7 @@ export interface RefreshResult {
  */
 export async function refreshFamilyCopies(
   vaultKey: CryptoKey,
-  ownerName: string,
+  owner: CopyOwner,
   options: { fonts?: () => Promise<PdfFonts>; country?: CountryCode; force?: boolean } = {}
 ): Promise<RefreshResult> {
   const status = await fetchHandoverStatus();
@@ -194,7 +201,8 @@ export async function refreshFamilyCopies(
     if (!options.force && isUpToDate(copy, theirs, secrets.version)) continue;
 
     const pdfs = await buildFamilyPdfs({
-      ownerName,
+      ownerName: owner.name,
+      lang: languageFor(owner),
       beneficiaryName: b.name,
       notes: await pdfNotes(theirs, vaultKey, options.country ?? savedCountry()),
       code: secrets.code,
@@ -222,8 +230,8 @@ export async function refreshFamilyCopies(
  * failure is logged and left for the next change or the next visit to the
  * Beneficiaries screen: it must never stop the Owner saving a note.
  */
-export function refreshFamilyCopiesInBackground(vaultKey: CryptoKey, ownerName: string): void {
-  void refreshFamilyCopies(vaultKey, ownerName).catch((err: unknown) => {
+export function refreshFamilyCopiesInBackground(vaultKey: CryptoKey, owner: CopyOwner): void {
+  void refreshFamilyCopies(vaultKey, owner).catch((err: unknown) => {
     console.warn("Could not bring the family copies up to date:", err instanceof Error ? err.message : err);
   });
 }

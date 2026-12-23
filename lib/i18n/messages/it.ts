@@ -91,4 +91,12 @@ export const it: Messages = {
   "handover.here": "Ecco il codice che apre il PDF con le note di {owner}, inviato nell'e-mail subito prima di questa:",
   "handover.how": "Quando il telefono o il computer chiede una password, digiti queste {count} lettere e cifre in maiuscolo, senza spazi.",
   "handover.keep": "Conservi questa e-mail in un luogo sicuro e non la inoltri insieme al PDF. Chi ha entrambi può leggere le note.",
+
+  // Phone alerts. On a lock screen: never a name, never what is kept here.
+  "push.release.title": "legaCrypt ha bisogno di Lei",
+  "push.release.one": "Le Sue note andranno alla Sua famiglia tra 1 giorno, se non blocca tutto.",
+  "push.release.many": "Le Sue note andranno alla Sua famiglia tra {days} giorni, se non blocca tutto.",
+  "push.release.first": "Qualcuno ci ha comunicato il Suo decesso. Apra legaCrypt per bloccare tutto.",
+  "push.recovery.title": "Qualcuno sta entrando nel Suo legaCrypt?",
+  "push.recovery.body": "Qualcuno ha iniziato a usare il Suo Recovery Kit. Apra legaCrypt per bloccarlo, se non è Lei.",
 };

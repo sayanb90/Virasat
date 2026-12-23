@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { cancelRecoveryByLink } from "@/lib/auth/client";
 import { Heading, messageOf } from "@/components/auth/Fields";
+import { serverError } from "@/lib/i18n/serverErrors";
+import { useLinkLanguage } from "@/lib/i18n/useLinkLanguage";
 
 /**
  * "This is not me — stop it", from the recovery-started email.
@@ -14,6 +16,7 @@ import { Heading, messageOf } from "@/components/auth/Fields";
  * only ever delay a recovery.
  */
 export default function CancelRecoveryPage() {
+  const { lang, t } = useLinkLanguage();
   const [state, setState] = useState<"working" | "done" | "failed">("working");
   const [error, setError] = useState("");
 
@@ -37,11 +40,11 @@ export default function CancelRecoveryPage() {
       <ShieldCheck className="mx-auto mt-10 h-14 w-14 text-[var(--success)]" strokeWidth={1.5} aria-hidden="true" />
       {state === "done" ? (
         <Heading
-          title="Stopped"
-          body="Nobody can use that recovery now. Your password, your notes and your phone are exactly as they were. If you think someone has your Recovery Kit, sign in and make a new one in Settings."
+          title={t("cancel.done.title")}
+          body={t("cancel.done.body")}
         />
       ) : (
-        <Heading title="We could not stop it from this link" body={error} />
+        <Heading title={t("stop.failed.title")} body={serverError(lang, error)} />
       )}
     </div>
   );

@@ -121,7 +121,7 @@ describe("the family PDF (lib/handover/pdf.ts)", () => {
   test("opens with the code made from the three pieces, and with nothing else", async () => {
     const [s, w, b] = [newPiece(), newPiece(), newPiece()];
     const code = await deriveHandoverCode(s, w, b);
-    const [pdf] = await buildFamilyPdfs({ ownerName: "Ramesh", beneficiaryName: "Anita", notes: NOTES, code, fonts: FONTS });
+    const [pdf] = await buildFamilyPdfs({ lang: "en", ownerName: "Ramesh", beneficiaryName: "Anita", notes: NOTES, code, fonts: FONTS });
 
     const opened = await PDFDocument.load(pdf, { password: code });
     assert.ok(opened.getPageCount() >= 1);
@@ -133,7 +133,7 @@ describe("the family PDF (lib/handover/pdf.ts)", () => {
 
   test("the bytes are encrypted: no note text can be read without the code", async () => {
     const code = await deriveHandoverCode(newPiece(), newPiece(), newPiece());
-    const [pdf] = await buildFamilyPdfs({ ownerName: "Ramesh", beneficiaryName: "Anita", notes: NOTES, code, fonts: FONTS });
+    const [pdf] = await buildFamilyPdfs({ lang: "en", ownerName: "Ramesh", beneficiaryName: "Anita", notes: NOTES, code, fonts: FONTS });
     const raw = Buffer.from(pdf).toString("latin1");
     assert.match(raw, /\/Encrypt\s+\d+\s+\d+\s+R/);
     assert.match(raw, /\/V 5/);
@@ -148,10 +148,10 @@ describe("the family PDF (lib/handover/pdf.ts)", () => {
 
   test("a reader with the code sees every note, in Hindi and English, and the attached file", { skip: !hasPdftotext && "pdftotext is not installed" }, async () => {
     const code = await deriveHandoverCode(newPiece(), newPiece(), newPiece());
-    const [pdf] = await buildFamilyPdfs({ ownerName: "Ramesh", beneficiaryName: "Anita", notes: NOTES, code, fonts: FONTS });
+    const [pdf] = await buildFamilyPdfs({ lang: "en", ownerName: "Ramesh", beneficiaryName: "Anita", notes: NOTES, code, fonts: FONTS });
     assert.throws(() => pdftotext(pdf), "opened without the code");
     const text = pdftotext(pdf, code);
-    for (const expected of ["Notes from Ramesh", "For Anita", "Canara Bank locker", "Locker 447", "चाबी", "LIC policy", "Attached: policy.docx", '"File 1.docx"']) {
+    for (const expected of ["Notes from Ramesh", "For Anita", "Canara Bank locker", "Locker 447", "चाबी", "LIC policy", "Attached: policy.docx", "“File 1.docx”"]) {
       assert.ok(text.includes(expected), `missing "${expected}" in:\n${text}`);
     }
     // The file itself is inside, whole.
@@ -179,7 +179,7 @@ describe("the family PDF (lib/handover/pdf.ts)", () => {
     assert.equal(splitIntoParts(notes, 1_000_000).length, 3);
 
     const code = await deriveHandoverCode(newPiece(), newPiece(), newPiece());
-    const parts = await buildFamilyPdfs({ ownerName: "Ramesh", beneficiaryName: "Anita", notes, code, fonts: FONTS, maxPartBytes: 1_300_000 });
+    const parts = await buildFamilyPdfs({ lang: "en", ownerName: "Ramesh", beneficiaryName: "Anita", notes, code, fonts: FONTS, maxPartBytes: 1_300_000 });
     assert.equal(parts.length, 2);
     for (const part of parts) await PDFDocument.load(part, { password: code });
   });

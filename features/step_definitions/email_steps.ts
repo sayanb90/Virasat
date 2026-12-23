@@ -55,9 +55,9 @@ function build(template: string): EmailMessage {
     case "billing-concern":
       return billingConcern(CTX, { ownerName: "Mr Sharma", ownerEmail: "sharma@example.com", key: "user-1:2026-12-22" });
     case "check-on-owner":
-      return checkOnOwner(CTX, { to: "meera@example.com", name: "Meera", ownerName: "Mr Sharma", role: "witness", cycleKey: "cycle-1", holderId: "wit-1" });
+      return checkOnOwner(CTX, { to: "meera@example.com", name: "Meera", ownerName: "Mr Sharma", role: "witness", cycleKey: "cycle-1", holderId: "wit-1", invitation: "Please keep this email — from Mr Sharma" });
     case "confirm-other-side":
-      return confirmOtherSide(CTX, { to: "anita@example.com", name: "Anita", ownerName: "Mr Sharma", confirmerName: "Meera", releaseId: "rel-1", holderId: "ben-1" });
+      return confirmOtherSide(CTX, { to: "anita@example.com", name: "Anita", ownerName: "Mr Sharma", confirmerName: "Meera", releaseId: "rel-1", holderId: "ben-1", invitation: "Please keep this email — from Mr Sharma" });
     case "release-warning":
       return releaseWarning(CTX, {
         to: "sharma@example.com",

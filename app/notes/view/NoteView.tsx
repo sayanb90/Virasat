@@ -98,7 +98,7 @@ export default function NoteView() {
 
     try {
       await deleteNote(note.id);
-      if (vaultKey) refreshFamilyCopiesInBackground(vaultKey, user?.name ?? "");
+      if (vaultKey && user) refreshFamilyCopiesInBackground(vaultKey, user);
       router.replace(categoryHref(subcategoryId));
     } catch (err) {
       console.error("Delete failed:", err);

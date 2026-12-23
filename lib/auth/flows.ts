@@ -14,6 +14,8 @@
  * skips the Face ID prompt still cannot reach anyone's notes.
  */
 
+import { languageFor } from "../i18n/languages";
+import { text } from "../i18n/translate";
 import { verify as verifySignature } from "node:crypto";
 import { authStore as store } from "./store";
 import { now, nowMs } from "./clock";
@@ -1083,8 +1085,8 @@ export async function beginKitRecovery(
   // The phones too: of everyone, the Owner most needs to see this in time.
   // Nothing on the lock screen says what legaCrypt holds.
   await notifyOwnerPhones(user.id, {
-    title: "Is someone getting into your legaCrypt?",
-    body: "Someone has started using your Recovery Kit. Open legaCrypt to stop it if it is not you.",
+    title: text(languageFor(user), "push.recovery.title"),
+    body: text(languageFor(user), "push.recovery.body"),
     data: { kind: "recovery-started" },
   });
 
@@ -1396,6 +1398,7 @@ export function describeSession(session: SessionRecord) {
       ? {
           name: user.name,
           email: user.email,
+          language: languageFor(user),
           hasRecoveryKit: !!user.recovery,
           linkedProviders: store.identitiesFor(user.id).map((i) => i.provider),
         }
