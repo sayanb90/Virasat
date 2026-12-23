@@ -53,6 +53,7 @@ interface Owner {
   userId: string;
   name: string;
   email: string;
+  language?: string;
 }
 
 interface Found {
@@ -68,7 +69,7 @@ function fail<T = never>(status: number, error: string): Outcome<T> {
 
 function ownerOf(userId: string): Owner | null {
   const user = authStore.users.get(userId);
-  return user ? { userId, name: user.name, email: user.email } : null;
+  return user ? { userId, name: user.name, email: user.email, language: user.language } : null;
 }
 
 /** The person whose link this is, in whichever Owner's vault names them. */
@@ -204,7 +205,7 @@ export async function confirmDeath(
   const firstOfRole = before?.[role] === undefined;
 
   if (firstOfRole) {
-    const ctx = templateContext();
+    const ctx = templateContext(owner);
     // Ask the other side, unless they have already confirmed.
     const other: HolderRole = role === "witness" ? "beneficiary" : "witness";
     if (!release[other]) {
@@ -251,7 +252,7 @@ async function warnOwner(
       ? new Date(release.coolingOffEndsAt)
       : undefined;
 
-  const message = releaseWarning(templateContext(), {
+  const message = releaseWarning(templateContext(owner), {
     to: owner.email,
     ownerName: owner.name,
     confirmers,
@@ -291,7 +292,7 @@ async function warnOwner(
 async function stop(found: { vault: MockZeroKnowledgeDatabase; owner: Owner }, reason: string): Promise<boolean> {
   const stopped = found.vault.stopRelease(reason);
   if (!stopped) return false;
-  const ctx = templateContext();
+  const ctx = templateContext(found.owner);
   for (const c of [stopped.witness, stopped.beneficiary]) {
     if (!c) continue;
     const person = [...found.vault.getWitnesses(), ...found.vault.getBeneficiaries()].find((p) => p.id === c.holderId);
@@ -421,7 +422,7 @@ async function deliver(
     return out;
   }
 
-  const ctx = templateContext();
+  const ctx = templateContext(owner);
   let failed = 0;
   for (const b of vault.getBeneficiaries()) {
     const copy = vault.getFamilyCopy(b.id);

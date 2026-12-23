@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   // too, so an Owner who opens the app sees the state they were emailed
   // about. The dispatcher is idempotent and never throws, so this cannot
   // send twice and cannot stop a user from telling us they are alive.
-  const emails = await dispatchDueEmails(db, { name: caller.user.name, email: caller.user.email });
+  const emails = await dispatchDueEmails(db, caller.user);
 
   return NextResponse.json({
     success: true,

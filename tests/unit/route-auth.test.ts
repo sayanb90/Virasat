@@ -21,6 +21,7 @@ import { buildNewAccount, buildRecoveryKit, loginProof } from "@/lib/crypto/acco
 import { resetVaultsForTesting, vaultFor } from "@/lib/state/mockDatabase";
 import { record as recordEmail } from "@/lib/email/outbox";
 import { record as recordLedger, resetLedger } from "@/lib/billing/ledger";
+import { LANGUAGES } from "@/lib/i18n/languages";
 import { ensureBillingAccount, resetBillingAccounts } from "@/lib/billing/accounts";
 import { effects, ENTITLEMENT_STATES } from "@/lib/billing/entitlement";
 import { quietConsole, resetServer } from "./harness";
@@ -434,6 +435,29 @@ describe("one Owner, another Owner's data", () => {
     const his = await get("/api/billing/subscription", arjun.token);
     assert.equal(his.subscription.state, "active", "never billed means full access");
     assert.equal(his.subscription.effects.access, "full");
+  });
+
+  test("can choose only a language that is switched on, for their own account", async () => {
+    const { meera, arjun } = await twoOwners();
+    const set = (language: unknown) =>
+      handler("/api/settings", "PATCH")(
+        new Request("http://legacrypt.test/api/settings", {
+          method: "PATCH",
+          headers: { authorization: `Bearer ${meera.token}`, "content-type": "application/json" },
+          body: JSON.stringify({ language }),
+        })
+      );
+    assert.deepEqual((await get("/api/settings", meera.token)).languages, [{ code: "en", name: "English" }]);
+    assert.equal((await set("de")).status, 400, "German is not signed off");
+    assert.equal((await set("en")).status, 200);
+    LANGUAGES.de.signedOffBy = "a test";
+    try {
+      assert.equal((await set("de")).status, 200);
+      assert.equal((await get("/api/settings", meera.token)).language, "de");
+      assert.equal((await get("/api/settings", arjun.token)).language, "en");
+    } finally {
+      LANGUAGES.de.signedOffBy = null;
+    }
   });
 
   test("is shown the plans and prices, with no gateway ids, and nothing is for sale while billing is off", async () => {

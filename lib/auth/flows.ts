@@ -272,7 +272,7 @@ async function sendCode(purpose: CodePurpose, email: string): Promise<void> {
     store.lastCodesForTesting.set(email, code);
   }
   await sendEmail(
-    verificationCode(templateContext(), { email, code, purpose, sendId: randomHex(8) })
+    verificationCode(templateContext(store.userByEmail(email)), { email, code, purpose, sendId: randomHex(8) })
   );
 }
 
@@ -345,7 +345,7 @@ export async function startSignup(rawEmail: unknown): Promise<Outcome<{ sent: tr
   const email = normaliseEmail(rawEmail);
   if (!email) return fail(400, "Please enter a valid email address.");
   if (store.userByEmail(email)) {
-    await sendEmail(alreadyRegistered(templateContext(), { email, sendId: randomHex(8) }));
+    await sendEmail(alreadyRegistered(templateContext(store.userByEmail(email)), { email, sendId: randomHex(8) }));
     return ok({ sent: true });
   }
   await sendCode("signup", email);
@@ -659,7 +659,7 @@ export async function enrolDevice(
   const isNewPhone = previous.some((d) => d.id !== args.replacesDeviceId);
   if (isNewPhone) {
     await sendEmail(
-      newDeviceSignedIn(templateContext(), {
+      newDeviceSignedIn(templateContext(user), {
         email: user.email,
         name: user.name,
         deviceName: device.name,
@@ -1072,7 +1072,7 @@ export async function beginKitRecovery(
   }
 
   await sendEmail(
-    recoveryStarted(templateContext(), {
+    recoveryStarted(templateContext(user), {
       email: user.email,
       name: user.name,
       releasableAt: new Date(record.releasableAt),
@@ -1202,7 +1202,7 @@ export async function resetPassword(
 
   store.revokeAllFor(user.id, session.family);
   await sendEmail(
-    passwordChanged(templateContext(), { email: user.email, name: user.name, sendId: randomHex(8) })
+    passwordChanged(templateContext(user), { email: user.email, name: user.name, sendId: randomHex(8) })
   );
 
   session.purpose = "login";
@@ -1261,7 +1261,7 @@ export async function changePassword(
   user.wrappedVaultKey = input.wrappedVaultKey as WrappedKey;
   store.revokeAllFor(user.id, session.family);
   await sendEmail(
-    passwordChanged(templateContext(), { email: user.email, name: user.name, sendId: randomHex(8) })
+    passwordChanged(templateContext(user), { email: user.email, name: user.name, sendId: randomHex(8) })
   );
   return ok({ changed: true });
 }

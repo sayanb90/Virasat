@@ -58,7 +58,7 @@ function describe(state: SafetyState): {
   return {
     tone: "attention",
     headline: "We have been trying to reach you",
-    detail: `Please confirm you are well. If we do not hear from you within ${state.phaseInfo.daysRemaining} days, we will begin passing your notes on.`,
+    detail: `Please confirm you are well. If we do not hear from you within ${state.phaseInfo.daysRemaining} days, we will ask the people you chose to check on you.`,
   };
 }
 
