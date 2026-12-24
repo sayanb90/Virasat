@@ -13,6 +13,7 @@
  *                               └── locked ◀──────────┘  cold start, 5 minutes away, "Lock now"
  */
 
+import type { LanguageCode } from "../i18n/languages";
 import { apiUrl } from "@/lib/config";
 import { useSyncExternalStore } from "react";
 import { bufferToHex, hexToBuffer } from "@/lib/crypto/argon2";
@@ -665,6 +666,18 @@ export async function cancelRecoveryByLink(cancelToken: string): Promise<void> {
 /* ---------------------------------------------------------------------- */
 /* From an open app                                                       */
 /* ---------------------------------------------------------------------- */
+
+/** Changes the family's language: every screen here at once, and everything sent from now on. */
+export async function setLanguage(language: LanguageCode): Promise<void> {
+  const res = await apiFetch("/api/settings", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ language }),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error ?? "Something went wrong. Please try again.");
+  if (state.user) set({ user: { ...state.user, language } });
+}
 
 /** A new Recovery Kit, replacing the old one. Returns the code to show. */
 export async function makeNewRecoveryKit(): Promise<{ recoveryCode: string }> {

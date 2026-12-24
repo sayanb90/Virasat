@@ -43,7 +43,7 @@ export const en = {
 
   "registered.subject": "You already have a legaCrypt account",
   "registered.tried": "Someone tried to create a new legaCrypt account with this email address. You already have one, so nothing new was made.",
-  "registered.signin": "To get back in, open legaCrypt and sign in. If you have forgotten your password, choose <q>Forgot password?</q> on the sign-in screen.",
+  "registered.signin": "To get back in, open legaCrypt and sign in. If you have forgotten your password, choose <q>Forgot your password?</q> on the sign-in screen.",
 
   "device.subject": "A new phone signed in to legaCrypt",
   "device.setup": "Your legaCrypt account was just set up on a new phone: <b>{device}</b>.",

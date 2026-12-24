@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/app/useT";
 import React from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -24,8 +27,9 @@ export function Breadcrumb({
   parent: { label: string; href: string };
   current: string;
 }) {
+  const t = useT();
   return (
-    <nav aria-label="Breadcrumb" className="mb-3 text-[15px] leading-snug">
+    <nav aria-label={t("Breadcrumb")} className="mb-3 text-[15px] leading-snug">
       <Link
         href={parent.href}
         className="font-bold uppercase tracking-wide text-[var(--action)] hover:underline"

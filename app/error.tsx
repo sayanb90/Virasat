@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import { useEffect } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Eyebrow, PageTitle } from "@/components/ui/Page";
@@ -19,6 +20,7 @@ export default function RouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     // No telemetry service wired in yet; the console is the record.
     console.error(error);
@@ -26,28 +28,26 @@ export default function RouteError({
 
   return (
     <div className="pb-10">
-      <Eyebrow>Something went wrong</Eyebrow>
-      <PageTitle>This screen could not load</PageTitle>
+      <Eyebrow>{t("Something went wrong")}</Eyebrow>
+      <PageTitle>{t("This screen could not load")}</PageTitle>
 
       <div className="px-6">
         <p className="text-[17px] leading-relaxed text-[var(--text-muted)] max-w-[36ch]">
-          Nothing has been lost. Your notes are still encrypted and safe — this
-          was a problem showing you this one screen.
+          {t("Nothing has been lost. Your notes are still encrypted and safe — this was a problem showing you this one screen.")}
         </p>
 
         <div className="mt-8 space-y-3">
           <Button size="lg" onClick={reset}>
-            Try again
+            {t("Try again")}
           </Button>
           <ButtonLink href="/" size="lg" variant="secondary">
-            Go to the home screen
+            {t("Go to the home screen")}
           </ButtonLink>
         </div>
 
         {error.digest && (
           <p className="mt-8 text-[14px] text-[var(--text-muted)]">
-            If you need to tell us about this, the reference is{" "}
-            <span className="font-mono">{error.digest}</span>.
+            {t("If you need to tell us about this, the reference is {reference}.", { reference: error.digest })}
           </p>
         )}
       </div>

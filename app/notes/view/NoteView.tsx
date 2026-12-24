@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { categoryHref, newNoteHref } from "@/lib/routes";
@@ -18,6 +19,7 @@ import { decryptNoteBody, deleteNote, fetchBeneficiaries, fetchNotes, type Note 
 import type { BeneficiaryRecord } from "@/lib/state/mockDatabase";
 
 export default function NoteView() {
+  const t = useT();
   // Both travel in the query string: note ids are minted at runtime, and the
   // app is a static export. `sub` is carried as well as `id` because the
   // breadcrumb and back link are drawn before the note loads — and still have
@@ -60,12 +62,12 @@ export default function NoteView() {
             setBody(decrypted.body);
             setFileName(decrypted.fileName);
           } catch {
-            if (!cancelled) setError("We could not open this note with your current passphrase.");
+            if (!cancelled) setError(t("We could not open this note with your current passphrase."));
           }
         }
       } catch (err) {
         console.error("Could not load note:", err);
-        if (!cancelled) setError("We could not load this note.");
+        if (!cancelled) setError(t("We could not load this note."));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -74,7 +76,7 @@ export default function NoteView() {
     return () => {
       cancelled = true;
     };
-  }, [vaultKey, noteId, reloadToken]);
+  }, [vaultKey, noteId, reloadToken, t]);
 
   useEffect(() => {
     fetchBeneficiaries().then(setBeneficiaries).catch(() => setBeneficiaries([]));
@@ -92,7 +94,7 @@ export default function NoteView() {
   const handleDelete = async () => {
     if (!note) return;
     const ok = window.confirm(
-      `Delete "${note.title}"? Your family will no longer receive this note. This cannot be undone.`
+      t("Delete <q>{title}</q>? Your family will no longer receive this note. This cannot be undone.", { title: note.title })
     );
     if (!ok) return;
 
@@ -102,7 +104,7 @@ export default function NoteView() {
       router.replace(categoryHref(subcategoryId));
     } catch (err) {
       console.error("Delete failed:", err);
-      setError("We could not delete this note. Please try again.");
+      setError(t("We could not delete this note. Please try again."));
     }
   };
 
@@ -110,15 +112,15 @@ export default function NoteView() {
   if (!ready) return null;
 
   if (loading) {
-    return <p className="py-14 text-center text-[17px] text-[var(--text-muted)]">Opening your note…</p>;
+    return <p className="py-14 text-center text-[17px] text-[var(--text-muted)]">{t("Opening your note…")}</p>;
   }
 
   if (!note) {
     return (
       <EmptyState
-        title="We could not find that note"
-        body="It may have been deleted, or the link may be out of date."
-        action={<ButtonLink href="/notes" size="lg">Back to categories</ButtonLink>}
+        title={t("We could not find that note")}
+        body={t("It may have been deleted, or the link may be out of date.")}
+        action={<ButtonLink href="/notes" size="lg">{t("Back to categories")}</ButtonLink>}
       />
     );
   }
@@ -162,11 +164,7 @@ export default function NoteView() {
         <p className="mt-2 flex items-center gap-2 text-[16px] text-[var(--text-faint)]">
           <Calendar className="h-[18px] w-[18px]" aria-hidden="true" />
           <time dateTime={note.updatedAt}>
-            {updated.toLocaleDateString(undefined, {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
+            {t.date(updated)}
           </time>
         </p>
 
@@ -182,7 +180,7 @@ export default function NoteView() {
           </p>
         ) : (
           <p className="mt-6 text-[17px] italic text-[var(--text-faint)]">
-            This note has a title but no details yet.
+            {t("This note has a title but no details yet.")}
           </p>
         )}
 
@@ -196,24 +194,24 @@ export default function NoteView() {
         {recipient && beneficiaries.length > 1 && (
           <p className="mt-6 flex items-center gap-2 text-[17px] text-[var(--text-muted)]">
             <UserRound className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-            Goes to {recipient.name}
+            {t("Goes to {name}", { name: recipient.name })}
           </p>
         )}
 
         <div className="mt-10">
           <Button variant="danger" onClick={handleDelete}>
             <Trash2 className="h-5 w-5" aria-hidden="true" />
-            Delete this note
+            {t("Delete this note")}
           </Button>
         </div>
       </div>
 
       <BottomBar>
         <ButtonLink href={newNoteHref(subcategoryId)} variant="quiet" className="flex-1">
-          New note
+          {t("New note")}
         </ButtonLink>
         <Button onClick={() => setEditing(true)} className="flex-1">
-          Edit
+          {t("Edit")}
         </Button>
       </BottomBar>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -7,6 +8,7 @@ import { ExternalLink, X } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/nav";
 
 export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -41,7 +43,7 @@ export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => voi
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Main menu"
+        aria-label={t("Main menu")}
         className={`fixed inset-y-0 left-0 z-50 w-[86%] max-w-[340px] outline-none
           bg-gradient-to-b from-[var(--ink-900)] via-[var(--ink-700)] to-[#4a5b96]
           transition-transform duration-250 ease-out flex flex-col
@@ -51,7 +53,7 @@ export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => voi
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close menu"
+            aria-label={t("Close menu")}
             className="w-12 h-12 rounded-full flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white transition-colors"
           >
             <X className="w-6 h-6" aria-hidden="true" />
@@ -75,7 +77,7 @@ export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => voi
                     {item.external && (
                       <ExternalLink className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                     )}
-                    <span>{item.label}</span>
+                    <span>{t(item.label)}</span>
                   </Link>
                 </li>
               );
@@ -84,9 +86,7 @@ export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => voi
         </nav>
 
         <p className="px-7 pb-8 text-[13px] leading-relaxed text-white/60">
-          Copyright {new Date().getFullYear()} legaCrypt.
-          <br />
-          All rights reserved.
+          {t("Copyright {year} legaCrypt. All rights reserved.", { year: new Date().getFullYear() })}
         </p>
       </div>
     </>

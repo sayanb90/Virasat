@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
@@ -35,14 +36,17 @@ export function AppHeader({
   onOpenMenu: () => void;
   alertCount?: number;
 }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const nested = isNested(pathname);
 
   const needsAttention = alertCount > 0;
   const statusLabel = needsAttention
-    ? `${alertCount} reminder${alertCount === 1 ? "" : "s"}`
-    : "All well";
+    ? alertCount === 1
+      ? t("1 reminder")
+      : t("{count} reminders", { count: alertCount })
+    : t("All well");
 
   return (
     <header className="bg-[var(--ink-900)]">
@@ -50,12 +54,12 @@ export function AppHeader({
         {/* The spine runs the full height of the band, safe area included. */}
         <div className="w-[9px] shrink-0 bg-[var(--marigold)]" aria-hidden="true" />
 
-        <div className="flex flex-1 items-center gap-2 pb-3 pl-1 pr-3 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="flex min-w-0 flex-1 items-center gap-2 pb-3 pl-1 pr-3 pt-[max(12px,env(safe-area-inset-top))]">
           {nested ? (
             <button
               type="button"
               onClick={() => router.back()}
-              aria-label="Go back"
+              aria-label={t("Go back")}
               className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white/90 transition-colors hover:bg-white/10 hover:text-white"
             >
               <ArrowLeft className="h-7 w-7" aria-hidden="true" />
@@ -64,7 +68,7 @@ export function AppHeader({
             <button
               type="button"
               onClick={onOpenMenu}
-              aria-label="Open menu"
+              aria-label={t("Open menu")}
               className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white/90 transition-colors hover:bg-white/10 hover:text-white"
             >
               <Menu className="h-7 w-7" aria-hidden="true" />
@@ -73,20 +77,20 @@ export function AppHeader({
 
           <Link
             href="/notes"
-            aria-label="legaCrypt home"
+            aria-label={t("legaCrypt home")}
             className="flex min-w-0 flex-col rounded-lg py-1 transition-opacity hover:opacity-90"
           >
             <span className="font-serif text-[27px] font-semibold leading-none tracking-[0.005em] text-white">
               legaCrypt
             </span>
-            <span className="mt-[6px] truncate text-[10.5px] font-semibold uppercase leading-none tracking-[0.16em] text-[var(--marigold)]">
-              Your legacy, kept safe
+            <span className="mt-[2px] truncate text-[10.5px] font-semibold uppercase leading-[1.8] tracking-[0.16em] text-[var(--marigold)]">
+              {t("Your legacy, kept safe")}
             </span>
           </Link>
 
           <Link
             href="/heartbeat"
-            aria-label={`Safety status: ${statusLabel}`}
+            aria-label={t("Safety status: {status}", { status: statusLabel })}
             className={`ml-auto flex min-h-[46px] shrink-0 items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
               needsAttention
                 ? "bg-[var(--marigold)]/20 text-white hover:bg-[var(--marigold)]/30"

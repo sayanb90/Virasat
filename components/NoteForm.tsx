@@ -1,12 +1,13 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Breadcrumb } from "@/components/ui/Page";
-import { saveNote, type NoteDraft } from "@/lib/vault/notes";
+import { NoteRefused, saveNote, type NoteDraft } from "@/lib/vault/notes";
 import { refreshFamilyCopiesInBackground } from "@/lib/handover/familyCopy";
 import { useAuth } from "@/lib/auth/client";
 import type { BeneficiaryRecord } from "@/lib/state/mockDatabase";
@@ -42,6 +43,7 @@ export function NoteForm({
   onCancel,
   onSaved,
 }: NoteFormProps) {
+  const t = useT();
   const router = useRouter();
   const { user } = useAuth();
   const [title, setTitle] = useState(initialTitle);
@@ -76,7 +78,7 @@ export function NoteForm({
 
   const handleSave = async () => {
     if (!title.trim()) {
-      setError("Please give this note a title so your family can find it.");
+      setError(t("Please give this note a title so your family can find it."));
       return;
     }
 
@@ -98,7 +100,8 @@ export function NoteForm({
       router.refresh();
     } catch (err) {
       console.error("Save failed:", err);
-      setError("We could not save this note. Please try again.");
+      // A refusal explains itself (a plan that has ended); anything else is a hiccup.
+      setError(err instanceof NoteRefused ? err.message : t("We could not save this note. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -112,11 +115,11 @@ export function NoteForm({
         <Breadcrumb parent={{ label: groupLabel, href: "/notes" }} current={subcategoryLabel} />
 
         <h1 className="mb-6 text-[30px] font-bold leading-tight tracking-[-0.02em] text-[var(--text)]">
-          {mode === "create" ? "New note" : "Edit note"}
+          {mode === "create" ? t("New note") : t("Edit note")}
         </h1>
 
         <div className="space-y-4">
-          <ReadOnlyField label="Category" value={subcategoryLabel} />
+          <ReadOnlyField label={t("Category")} value={subcategoryLabel} />
 
           {canChooseRecipient && (
             <div className="rounded-[14px] border border-[var(--border-strong)] bg-white px-4 py-3 focus-within:border-[var(--action)]">
@@ -124,7 +127,7 @@ export function NoteForm({
                 htmlFor="note-recipient"
                 className="block text-[15px] font-semibold text-[var(--action)]"
               >
-                Who should receive this?
+                {t("Who should receive this?")}
               </label>
               <select
                 id="note-recipient"
@@ -143,41 +146,41 @@ export function NoteForm({
 
           <div className="rounded-[14px] border border-[var(--border-strong)] bg-white px-4 py-3 focus-within:border-[var(--action)]">
             <label htmlFor="note-title" className="block text-[15px] font-semibold text-[var(--action)]">
-              Title
+              {t("Title")}
             </label>
             <input
               id="note-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="For example, your insurer's name"
+              placeholder={t("For example, your insurer's name")}
               className="w-full bg-transparent pt-1 text-[19px] text-[var(--text)] outline-none placeholder:text-[var(--text-faint)]"
             />
           </div>
 
           <div className="rounded-[14px] border border-[var(--border-strong)] bg-white px-4 py-3 focus-within:border-[var(--action)]">
             <label htmlFor="note-body" className="block text-[15px] font-semibold text-[var(--action)]">
-              Add note
+              {t("Add note")}
             </label>
             <textarea
               id="note-body"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={7}
-              placeholder="Write anything your family will need to know."
+              placeholder={t("Write anything your family will need to know.")}
               className="w-full resize-y bg-transparent pt-1 text-[19px] leading-relaxed text-[var(--text)] outline-none placeholder:text-[var(--text-faint)]"
             />
           </div>
 
           <div>
-            <p className="mb-2.5 text-[15px] font-semibold text-[var(--text-faint)]">Attachments</p>
+            <p className="mb-2.5 text-[15px] font-semibold text-[var(--text-faint)]">{t("Attachments")}</p>
             <div className="grid grid-cols-2 gap-3">
               <Button variant="secondary" onClick={() => photoInput.current?.click()}>
                 <Camera className="h-5 w-5" aria-hidden="true" />
-                Take photo
+                {t("Take photo")}
               </Button>
               <Button variant="secondary" onClick={() => fileInput.current?.click()}>
                 <Paperclip className="h-5 w-5" aria-hidden="true" />
-                Attach file
+                {t("Attach file")}
               </Button>
             </div>
 
@@ -203,7 +206,7 @@ export function NoteForm({
                     setAttachment(null);
                     setKeptFileName(undefined);
                   }}
-                  aria-label={`Remove attachment ${attachedLabel}`}
+                  aria-label={t("Remove attachment {file}", { file: attachedLabel })}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-white hover:text-[var(--danger)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
@@ -214,22 +217,22 @@ export function NoteForm({
 
           {error && (
             <p role="alert" className="text-[16px] text-[var(--danger)]">
-              {error}
+              {t(error)}
             </p>
           )}
 
           <p className="pt-1 text-[15px] leading-relaxed text-[var(--text-faint)]">
-            This note is encrypted on your device before it is saved. Nobody at legaCrypt can read it.
+            {t("This note is encrypted on your device before it is saved. Nobody at legaCrypt can read it.")}
           </p>
         </div>
       </div>
 
       <BottomBar>
         <Button variant="quiet" onClick={onCancel} disabled={saving} className="flex-1">
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button onClick={handleSave} disabled={saving} className="flex-1">
-          {saving ? "Saving…" : "Save"}
+          {saving ? t("Saving…") : t("Save")}
         </Button>
       </BottomBar>
     </div>

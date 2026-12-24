@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import { newNoteHref, noteHref } from "@/lib/routes";
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -16,6 +17,7 @@ import { decryptNoteBody, fetchNotes, type Note } from "@/lib/vault/notes";
 const ALL = "__all__";
 
 export default function CategoryView() {
+  const t = useT();
   const subcategoryId = useSearchParams().get("sub") ?? "";
   const { country, taxonomy, ready } = useLocale();
   const { vaultKey } = useVaultSession();
@@ -85,14 +87,13 @@ export default function CategoryView() {
           current={described.subcategoryLabel}
         />
         <p className="mb-5 rounded-[14px] bg-[var(--marigold-soft)] px-4 py-3 text-[16px] leading-relaxed text-[var(--text)]">
-          This section does not apply in the country you have selected, so it is hidden from your
-          categories. Your notes in it are safe, and will reappear if you switch back.
+          {t("This section does not apply in the country you have selected, so it is hidden from your categories. Your notes in it are safe, and will reappear if you switch back.")}
         </p>
 
         {orphanNotes.length === 0 ? (
           <EmptyState
-            body="There is nothing filed here."
-            action={<ButtonLink href="/notes" size="lg">Back to categories</ButtonLink>}
+            body={t("There is nothing filed here.")}
+            action={<ButtonLink href="/notes" size="lg">{t("Back to categories")}</ButtonLink>}
           />
         ) : (
           <ul className="space-y-3">
@@ -132,7 +133,7 @@ export default function CategoryView() {
 
       {chipSubs.length > 1 && (
         <div className="-mx-4 mb-5 flex gap-2.5 overflow-x-auto px-4 pb-1">
-          <Chip label="All" active={filter === ALL} onClick={() => selectFilter(ALL)} />
+          <Chip label={t("All")} active={filter === ALL} onClick={() => selectFilter(ALL)} />
           {chipSubs.map((s) => (
             <Chip
               key={s.id}
@@ -145,14 +146,14 @@ export default function CategoryView() {
       )}
 
       {loading ? (
-        <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">Opening your notes…</p>
+        <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">{t("Opening your notes…")}</p>
       ) : visible.length === 0 ? (
         <EmptyState
-          title="Nothing here yet"
+          title={t("Nothing here yet")}
           body={sub.helper}
           action={
             <ButtonLink href={newNoteHref(sub.id)} size="lg">
-              Add your first note
+              {t("Add your first note")}
             </ButtonLink>
           }
         />
@@ -184,7 +185,7 @@ export default function CategoryView() {
       {/* Floating add button, matching the reference app's anchored FAB. */}
       <Link
         href={newNoteHref(sub.id)}
-        aria-label={`Add a note under ${sub.label}`}
+        aria-label={t("Add a note under {category}", { category: sub.label })}
         className="fixed bottom-[max(28px,calc(env(safe-area-inset-bottom)+12px))] left-1/2 z-30 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-[20px] bg-[var(--action)] text-white shadow-lg transition-colors hover:bg-[var(--action-hover)]"
       >
         <Plus className="h-8 w-8" aria-hidden="true" />

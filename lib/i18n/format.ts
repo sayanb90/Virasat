@@ -2,8 +2,20 @@
 
 import { LANGUAGES, type LanguageCode } from "./languages";
 
+const DAY = { day: "numeric", month: "long", year: "numeric" } as const;
+
+/** In UTC, so an email, a page and a PDF all name the same day. */
 export function longDate(lang: LanguageCode, date: Date): string {
-  return date.toLocaleDateString(LANGUAGES[lang].locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return date.toLocaleDateString(LANGUAGES[lang].locale, { ...DAY, timeZone: "UTC" });
+}
+
+/** In the reader's own time zone, for things that happened to them. */
+export function localDate(lang: LanguageCode, date: Date): string {
+  return date.toLocaleDateString(LANGUAGES[lang].locale, DAY);
+}
+
+export function localDateTime(lang: LanguageCode, date: Date): string {
+  return date.toLocaleString(LANGUAGES[lang].locale, { ...DAY, hour: "numeric", minute: "2-digit" });
 }
 
 export function longDateTime(lang: LanguageCode, date: Date): string {

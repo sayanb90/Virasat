@@ -230,8 +230,8 @@ export async function refreshFamilyCopies(
  * failure is logged and left for the next change or the next visit to the
  * Beneficiaries screen: it must never stop the Owner saving a note.
  */
-export function refreshFamilyCopiesInBackground(vaultKey: CryptoKey, owner: CopyOwner): void {
-  void refreshFamilyCopies(vaultKey, owner).catch((err: unknown) => {
+export function refreshFamilyCopiesInBackground(vaultKey: CryptoKey, owner: CopyOwner, options?: { force: boolean }): void {
+  void refreshFamilyCopies(vaultKey, owner, options).catch((err: unknown) => {
     console.warn("Could not bring the family copies up to date:", err instanceof Error ? err.message : err);
   });
 }
