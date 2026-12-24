@@ -6,6 +6,7 @@
  * passphrases, master keys or the handover code.
  */
 
+import type { LanguageCode } from "../i18n/languages";
 import { randomBytes } from "node:crypto";
 import { now as clockNow } from "../auth/clock";
 import type { HolderRole } from "../handover/code";
@@ -54,6 +55,8 @@ interface HolderFields {
   linkId: string;
   /** When the Owner said they sent the email. Cleared when the code changes. */
   sentAt?: string;
+  /** The language that email was written in, so later ones can quote its subject. */
+  sentIn?: LanguageCode;
   /** When the person last showed they still have the email ("Check it still works"). */
   checkedAt?: string;
   createdAt: string;
@@ -438,11 +441,11 @@ export class MockZeroKnowledgeDatabase {
   }
 
   /** Records that the Owner sent this person their email, or that the person checked it. */
-  public markHolder(id: string, field: "sentAt" | "checkedAt", at: Date = clockNow()): boolean {
+  public markHolder(id: string, field: "sentAt" | "checkedAt", at: Date = clockNow(), sentIn?: LanguageCode): boolean {
     for (const map of [this.witnesses, this.beneficiaries] as Array<Map<string, HolderFields>>) {
       const holder = map.get(id);
       if (holder) {
-        map.set(id, { ...holder, [field]: at.toISOString() });
+        map.set(id, { ...holder, [field]: at.toISOString(), ...(field === "sentAt" ? { sentIn } : {}) });
         return true;
       }
     }

@@ -63,7 +63,7 @@ export type Requirement = "device" | "email-code";
 export interface AuthState {
   status: AuthStatus;
   needs: Requirement[];
-  user: { name: string; email: string } | null;
+  user: { name: string; email: string; language?: string } | null;
   device: { biometric: boolean; email: string } | null;
   vaultKey: CryptoKey | null;
   vaultKeyHex: string;
@@ -442,7 +442,7 @@ export async function signInWithPassword(email: string, password: string, linkTi
   const { authKeyHex } = await loginProof(password, kdf);
   const device = await loadDevice();
   const usable = device && device.email.toLowerCase() === email.trim().toLowerCase();
-  const result = await call<Grant & { user: { name: string; email: string }; wrappedVaultKey: WrappedKey }>(
+  const result = await call<Grant & { user: { name: string; email: string; language?: string }; wrappedVaultKey: WrappedKey }>(
     "/api/auth/login",
     { email, authKeyHex, deviceId: usable ? device.deviceId : undefined, linkTicket }
   );
@@ -514,7 +514,7 @@ export async function finishSignUp(args: {
 export type SocialProvider = "apple" | "google" | "facebook";
 
 export type SocialResult =
-  | { status: "signed-in"; user: { name: string; email: string }; needs: Requirement[] }
+  | { status: "signed-in"; user: { name: string; email: string; language?: string }; needs: Requirement[] }
   | { status: "password-required"; email: string }
   | { status: "link-required"; email: string; linkTicket: string }
   | { status: "signup"; signupTicket: string; email: string | null; name: string | null; emailVerified: boolean };
@@ -638,7 +638,7 @@ export async function kitRecoveryStatus(): Promise<{ state: RecoveryState; relea
  */
 export async function completeKitRecovery(code: string, newPassword: string): Promise<{ recoveryCode: string }> {
   const recoveryToken = await deviceBridge().loadRecoveryToken();
-  const done = await call<Grant & { wrappedVaultKey: WrappedKey; user: { name: string; email: string } }>(
+  const done = await call<Grant & { wrappedVaultKey: WrappedKey; user: { name: string; email: string; language?: string } }>(
     "/api/auth/recovery/kit/complete",
     { recoveryToken }
   );

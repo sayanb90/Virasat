@@ -16,6 +16,10 @@
 
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
 import * as fontkit from "fontkit";
+import { familyText, type FamilyKey } from "../i18n/family";
+import type { Params } from "../i18n/fill";
+import { fileSize, longDate } from "../i18n/format";
+import type { LanguageCode } from "../i18n/languages";
 
 export interface PdfNote {
   title: string;
@@ -188,15 +192,9 @@ export function attachmentName(n: number, original: string): string {
   return `File ${n}${ext ? `.${ext}` : ""}`;
 }
 
-function fileSize(bytes: number): string {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-function dateOf(iso: string): string {
+function dateOf(lang: LanguageCode, iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? ""
-    : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return Number.isNaN(d.getTime()) ? "" : longDate(lang, d);
 }
 
 /** Groups notes so each group's files fit one email. A single larger file gets a part of its own. */
@@ -224,7 +222,10 @@ async function buildOne(args: {
   part: number;
   parts: number;
   preparedAt: Date;
+  lang: LanguageCode;
 }): Promise<Uint8Array> {
+  const { lang } = args;
+  const t = (key: FamilyKey, params?: Params) => familyText(lang, key, params);
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const fonts: Fonts = {
@@ -232,30 +233,30 @@ async function buildOne(args: {
     bold: await doc.embedFont(args.fonts.bold, { subset: true }),
     devanagari: await doc.embedFont(args.fonts.devanagari, { subset: true }),
   };
-  doc.setTitle(`Notes from ${args.ownerName}`);
+  doc.setTitle(t("pdf.title", { owner: args.ownerName }));
+  doc.setLanguage(lang);
   doc.setAuthor(args.ownerName);
   doc.setCreator("legaCrypt");
   doc.setProducer("legaCrypt");
 
   const w = new Writer(doc, fonts);
   let attached = 0;
-  w.text(`Notes from ${args.ownerName}`, { size: 26, bold: true, gapAfter: 6 });
-  w.text(`For ${args.beneficiaryName}`, { size: 16, color: MUTED, gapAfter: 18 });
-  if (args.parts > 1) w.text(`Part ${args.part} of ${args.parts}`, { size: 13, color: MUTED, gapAfter: 10 });
+  w.text(t("pdf.title", { owner: args.ownerName }), { size: 26, bold: true, gapAfter: 6 });
+  w.text(t("pdf.for", { name: args.beneficiaryName }), { size: 16, color: MUTED, gapAfter: 18 });
+  if (args.parts > 1) w.text(t("pdf.part", { part: args.part, parts: args.parts }), { size: 13, color: MUTED, gapAfter: 10 });
   w.text(
-    `${args.ownerName} wrote these down for you in legaCrypt, so that you would have them when you needed them. ` +
-      `This copy was last brought up to date on ${dateOf(args.preparedAt.toISOString())}.`,
+    t("pdf.intro", { owner: args.ownerName, date: longDate(lang, args.preparedAt) }),
     { size: 12.5, gapAfter: 8 }
   );
   w.text(
-    `It holds ${args.notes.length === 1 ? "1 note" : `${args.notes.length} notes`}. Some details may have changed since they were written, so please check them before relying on them.`,
+    t(args.notes.length === 1 ? "pdf.count.one" : "pdf.count.many", { count: args.notes.length }),
     { size: 12.5, gapAfter: 8 }
   );
 
   for (const note of args.notes) {
     w.rule();
-    w.text(note.title || "Untitled note", { size: 18, bold: true, gapAfter: 2 });
-    w.text([note.category, note.updatedAt && `Last changed ${dateOf(note.updatedAt)}`].filter(Boolean).join("  ·  "), {
+    w.text(note.title || t("pdf.untitled"), { size: 18, bold: true, gapAfter: 2 });
+    w.text([note.category, dateOf(lang, note.updatedAt) && t("pdf.changed", { date: dateOf(lang, note.updatedAt) })].filter(Boolean).join("  ·  "), {
       size: 11,
       color: MUTED,
       gapAfter: 8,
@@ -266,11 +267,11 @@ async function buildOne(args: {
     if (!file) continue;
     const isImage = file.mimeType === "image/jpeg" || file.mimeType === "image/png";
     const isPdf = file.mimeType === "application/pdf";
-    w.text(`Attached: ${file.name} (${fileSize(file.bytes.length)})`, { size: 11, color: MUTED, gapAfter: 6 });
+    w.text(t("pdf.attached", { file: file.name, size: fileSize(lang, file.bytes.length) }), { size: 11, color: MUTED, gapAfter: 6 });
     let shown = false;
     if (isImage) shown = await w.image(file.bytes, file.mimeType);
     else if (isPdf) {
-      w.text("Its pages follow.", { size: 11, color: MUTED });
+      w.text(t("pdf.pages"), { size: 11, color: MUTED });
       shown = await w.mergePdf(file.bytes);
     }
     if (!shown) {
@@ -278,7 +279,7 @@ async function buildOne(args: {
       const label = attachmentName(attached, file.name);
       await doc.attach(file.bytes, label, { mimeType: file.mimeType });
       w.text(
-        `This file is inside this PDF as "${label}". Most PDF readers show it under Attachments (a paperclip), where you can open or save it.`,
+        t("pdf.inside", { file: label }),
         { size: 11, color: MUTED, gapAfter: 6 }
       );
     }
@@ -318,6 +319,8 @@ export async function buildFamilyPdfs(args: {
   fonts: PdfFonts;
   preparedAt?: Date;
   maxPartBytes?: number;
+  /** The family's language. The notes themselves stay as they were written. */
+  lang: LanguageCode;
 }): Promise<Uint8Array[]> {
   const groups = splitIntoParts(args.notes, args.maxPartBytes);
   const out: Uint8Array[] = [];

@@ -7,7 +7,8 @@
  * hold every piece and could make the code whenever it liked.
  */
 
-import { holderEmailSubject } from "../email/templates";
+import { familyText, type FamilyKey } from "../i18n/family";
+import type { LanguageCode } from "../i18n/languages";
 import { handoverPath } from "../routes";
 import type { HolderRole } from "./code";
 
@@ -28,42 +29,32 @@ export function holderEmail(args: {
   person: { name: string; email: string; linkId: string };
   piece: string;
   webBase: string;
+  /** The family's language; the page behind the link opens in it too. */
+  lang: LanguageCode;
 }): HolderEmail {
-  const link = `${args.webBase.replace(/\/+$/, "")}${handoverPath(args.person.linkId, args.piece)}`;
+  const t = (key: FamilyKey, params?: Record<string, string>) => familyText(args.lang, key, params);
+  const link = `${args.webBase.replace(/\/+$/, "")}${handoverPath(args.person.linkId, args.piece, args.lang)}`;
   const first = args.person.name.split(/\s+/)[0] || args.person.name;
-  const body =
+  const [who, keep, bye] =
     args.role === "witness"
-      ? [
-          `Dear ${first},`,
-          "",
-          `I have named you as a Witness in legaCrypt, which looks after my important papers for the family.`,
-          "",
-          `Please keep this email. If anything happens to me, you will be asked to confirm it by opening the link below. You will never be sent my papers, and nothing happens on your word alone.`,
-          "",
-          `Confirm with legaCrypt:`,
-          link,
-          "",
-          `If you would like to check now that the link works, open it and choose "Check it works". That tells nobody anything.`,
-          "",
-          `Thank you,`,
-          args.ownerName,
-        ]
-      : [
-          `Dear ${first},`,
-          "",
-          `I use legaCrypt to keep my important papers safe for the family. If anything happens to me, you will receive my papers by email.`,
-          "",
-          `Please keep this email. If anything happens to me, open the link below to let legaCrypt know. Your papers will then reach you, after someone else has confirmed it too and a waiting period has passed.`,
-          "",
-          `Confirm with legaCrypt:`,
-          link,
-          "",
-          `If you would like to check now that the link works, open it and choose "Check it works". That tells nobody anything.`,
-          "",
-          `With love,`,
-          args.ownerName,
-        ];
-  return { to: args.person.email, subject: holderEmailSubject(args.ownerName), body: body.join("\n"), link };
+      ? [t("invite.witness.named"), t("invite.witness.keep"), t("invite.witness.bye")]
+      : [t("invite.beneficiary.uses"), t("invite.beneficiary.keep"), t("invite.beneficiary.bye")];
+  const body = [
+    t("invite.dear", { name: first }),
+    "",
+    who,
+    "",
+    keep,
+    "",
+    t("invite.link"),
+    link,
+    "",
+    t("invite.check"),
+    "",
+    bye,
+    args.ownerName,
+  ];
+  return { to: args.person.email, subject: t("invite.subject", { owner: args.ownerName }), body: body.join("\n"), link };
 }
 
 /** A `mailto:` link that opens the Owner's mail app with the email written. */

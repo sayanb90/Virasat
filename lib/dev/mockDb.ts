@@ -333,6 +333,7 @@ export async function generateMockDb(options: {
         .filter(({ theirs }) => theirs.length > 0);
       for (const { b, theirs } of copies) {
         const parts = await buildFamilyPdfs({
+          lang: "en",
           ownerName: seed.name,
           beneficiaryName: b.name,
           notes: theirs.map(({ n, item }) => {

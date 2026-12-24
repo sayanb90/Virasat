@@ -15,7 +15,7 @@ import {
 } from "@/lib/state/heartbeatMachine";
 import { sendEmail, templateContext } from "./index";
 import { alreadySent, record } from "./outbox";
-import { safetyCheckIn, checkOnOwner, type LadderTone } from "./templates";
+import { safetyCheckIn, checkOnOwner, invitationSubject, type LadderTone } from "./templates";
 
 /** Who the ladder is addressed to: the signed-in account's own details. */
 export interface Owner {
@@ -132,6 +132,7 @@ export async function dispatchDueEmails(
               role,
               cycleKey: db.cycleId,
               holderId: person.id,
+              invitation: invitationSubject(OWNER, person),
             })
           )
         );

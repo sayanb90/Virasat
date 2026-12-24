@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Heading, messageOf } from "@/components/auth/Fields";
 import { apiUrl } from "@/lib/config";
+import { serverError } from "@/lib/i18n/serverErrors";
+import { useLinkLanguage } from "@/lib/i18n/useLinkLanguage";
 
 /**
  * "I am here — stop it", from the warning email legaCrypt sends the Owner
@@ -14,6 +16,7 @@ import { apiUrl } from "@/lib/config";
  * delay a release, never expose anything.
  */
 export default function StopReleasePage() {
+  const { lang, t } = useLinkLanguage();
   const [state, setState] = useState<"working" | "done" | "failed">("working");
   const [error, setError] = useState("");
 
@@ -27,7 +30,7 @@ export default function StopReleasePage() {
           body: JSON.stringify({ token }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) throw new Error(data.error ?? "This link has already been used, or has expired.");
+        if (!res.ok || !data.success) throw new Error(data.error ?? "There is nothing to stop. This link may already have been used.");
         setState("done");
       } catch (err) {
         setError(messageOf(err));
@@ -43,13 +46,13 @@ export default function StopReleasePage() {
       <ShieldCheck className="mx-auto mt-10 h-14 w-14 text-[var(--success)]" strokeWidth={1.5} aria-hidden="true" />
       {state === "done" ? (
         <Heading
-          title="Stopped. We are glad you are well."
-          body="Nothing has been sent to anyone. The people who confirmed have been told it was a mistake. Your notes are exactly as they were."
+          title={t("stop.done.title")}
+          body={t("stop.done.body")}
         />
       ) : (
         <Heading
-          title="We could not stop it from this link"
-          body={`${error} If a release is still under way, open the legaCrypt app: the banner on the check-in screen stops it.`}
+          title={t("stop.failed.title")}
+          body={`${serverError(lang, error)} ${t("stop.failed.hint")}`}
         />
       )}
     </div>

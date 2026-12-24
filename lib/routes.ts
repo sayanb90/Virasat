@@ -13,6 +13,9 @@
  * path is therefore extensionless.
  */
 
+import type { LanguageCode } from "./i18n/languages";
+import { withLanguage } from "./i18n/link";
+
 export function categoryHref(subcategoryId: string): string {
   return `/notes/category?sub=${encodeURIComponent(subcategoryId)}`;
 }
@@ -31,8 +34,8 @@ export function noteHref(subcategoryId: string, noteId: string): string {
  * never send that part to a server, and mail providers' link scanners do
  * not see it, so their piece of the code reaches nobody until they confirm.
  */
-export function handoverPath(linkId: string, piece: string): string {
-  return `/handover#l=${encodeURIComponent(linkId)}&k=${encodeURIComponent(piece)}`;
+export function handoverPath(linkId: string, piece: string, lang: LanguageCode = "en"): string {
+  return withLanguage(`/handover#l=${encodeURIComponent(linkId)}&k=${encodeURIComponent(piece)}`, lang);
 }
 
 /** Reads a handover link's `#` part back. */

@@ -3,8 +3,18 @@ import { afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { LANGUAGES, isLanguageOn, languageFor, languageOptions, type LanguageCode } from "@/lib/i18n/languages";
 import { MESSAGES, type MessageKey } from "@/lib/i18n/messages";
-import { html, list, longDate, text } from "@/lib/i18n/translate";
+import { html, text } from "@/lib/i18n/translate";
+import { fileSize, list, longDate } from "@/lib/i18n/format";
+import { FAMILY, type FamilyKey } from "@/lib/i18n/family";
+import { SERVER_ERRORS, serverError } from "@/lib/i18n/serverErrors";
+import { withLanguage } from "@/lib/i18n/link";
+import { holderEmail } from "@/lib/handover/invite";
+import { readHandoverHash } from "@/lib/routes";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import * as fontkit from "fontkit";
 import * as templates from "@/lib/email/templates";
+import { invitationSubject } from "@/lib/email/templates";
 import { sendEmail, sentForTesting, templateContext } from "@/lib/email";
 import { dispatchDueEmails } from "@/lib/email/dispatch";
 import { authStore } from "@/lib/auth/store";
@@ -41,9 +51,9 @@ function everyEmail(lang: LanguageCode, owner = "Meera", person = "Anil"): Array
     ["recovery", templates.recoveryStarted(ctx, { email: to, name: owner, releasableAt: at, cancelToken: "t", recoveryId: "r" })],
     ...(["witness", "beneficiary"] as const).map((role): [string, EmailMessage] => [
       `check ${role}`,
-      templates.checkOnOwner(ctx, { to, name: person, ownerName: owner, role, cycleKey: "c", holderId: "h" }),
+      templates.checkOnOwner(ctx, { to, name: person, ownerName: owner, role, cycleKey: "c", holderId: "h", invitation: "S" }),
     ]),
-    ["confirm", templates.confirmOtherSide(ctx, { to, name: person, ownerName: owner, confirmerName: person, ...ids })],
+    ["confirm", templates.confirmOtherSide(ctx, { to, name: person, ownerName: owner, confirmerName: person, invitation: "S", ...ids })],
     ["warning dated", templates.releaseWarning(ctx, { to, ownerName: owner, confirmers: [person, owner], deliverOn: at, stopToken: "t", step: "s", ...ids })],
     ["warning first", templates.releaseWarning(ctx, { to, ownerName: owner, confirmers: [person], stopToken: "t", step: "s", ...ids })],
     ["stopped", templates.releaseStopped(ctx, { to, name: person, ownerName: owner, ...ids })],
@@ -86,6 +96,75 @@ describe("every language pack", () => {
   }
 });
 
+describe("what a family member reads outside our emails", () => {
+  const FKEYS = Object.keys(FAMILY.en) as FamilyKey[];
+  for (const code of CODES) {
+    test(`${code}: has every text, with the same blanks and marks as the English`, () => {
+      assert.deepEqual(Object.keys(FAMILY[code]).sort(), [...FKEYS].sort());
+      for (const key of FKEYS) {
+        assert.ok(FAMILY[code][key].trim(), `${code} ${key} is empty`);
+        assert.deepEqual(placeholders(FAMILY[code][key]), placeholders(FAMILY.en[key]), `${code} ${key}: {blanks}`);
+        assert.deepEqual(tags(FAMILY[code][key]), tags(FAMILY.en[key]), `${code} ${key}: tags`);
+        if (code !== "en") assert.notEqual(FAMILY[code][key], FAMILY.en[key], `${code} ${key} was not translated`);
+      }
+    });
+
+    test(`${code}: the invitation names the button the page really has, and its link opens in the language`, () => {
+      assert.ok(FAMILY[code]["invite.check"].includes(`<q>${FAMILY[code]["check.button"]}</q>`));
+      for (const role of ["witness", "beneficiary"] as const) {
+        const person = { name: "Anil Rao", email: "a@example.com", linkId: "link" };
+        const mail = holderEmail({ role, ownerName: "Meera", person, piece: "0f", webBase: "https://legacrypt.test/", lang: code });
+        assert.doesNotMatch(mail.subject + mail.body, /\{\w+\}|<\/?\w+>|undefined/);
+        const link = new URL(mail.link);
+        assert.equal(link.searchParams.get("lang"), code === "en" ? null : code);
+        assert.deepEqual(readHandoverHash(link.hash), { linkId: "link", piece: "0f" });
+        assert.ok(mail.body.includes(mail.link));
+      }
+    });
+
+    test(`${code}: the PDF's fonts can draw every letter of its texts`, () => {
+      const font = (f: string) => fontkit.create(readFileSync(path.join(__dirname, "../../public/fonts", f))) as unknown as { hasGlyphForCodePoint(c: number): boolean };
+      const latin = [font("NotoSans-Regular.ttf"), font("NotoSans-Bold.ttf")];
+      const hindi = [font("NotoSansDevanagari-Regular.ttf")];
+      const date = longDate(code, new Date("2027-01-25"));
+      for (const text of [date, ...FKEYS.filter((k) => k.startsWith("pdf.")).map((k) => FAMILY[code][k])]) {
+        for (const ch of text) {
+          const fonts = /[\u0900-\u097F]/.test(ch) ? hindi : latin;
+          assert.ok(fonts.every((f) => f.hasGlyphForCodePoint(ch.codePointAt(0)!)), `${code}: "${ch}" in "${text}"`);
+        }
+      }
+    });
+  }
+
+  test("each translated error is a sentence the server really says", () => {
+    const code = ["lib/handover/release.ts", "lib/auth/flows.ts"].map((f) => readFileSync(path.join(__dirname, "../..", f), "utf8")).join("");
+    for (const [sentence, translations] of Object.entries(SERVER_ERRORS)) {
+      assert.ok(code.includes(`"${sentence}"`), `nobody says: ${sentence}`);
+      assert.deepEqual(Object.keys(translations).sort(), CODES.filter((c) => c !== "en").sort());
+    }
+    assert.equal(serverError("de", "Something new"), "Something new", "English rather than nothing");
+    // And the other way round: every sentence the handover pages can be answered with.
+    const release = readFileSync(path.join(__dirname, "../../lib/handover/release.ts"), "utf8");
+    for (const [, said] of release.matchAll(/fail\(\d+, "([^"]+)"/g)) assert.ok(SERVER_ERRORS[said], `not translated: ${said}`);
+    assert.doesNotMatch(release, /fail\(\d+, `/, "a sentence with a name in it cannot be looked up");
+  });
+
+  test("a link carries its language before the #, and English carries nothing", () => {
+    assert.equal(withLanguage("/handover/stop#tok", "en"), "/handover/stop#tok");
+    assert.equal(withLanguage("/handover/stop#tok", "de"), "/handover/stop?lang=de#tok");
+    assert.equal(withLanguage("/a?b=1#c#d", "hi"), "/a?b=1&lang=hi#c#d");
+    for (const [name, m] of everyEmail("fr").filter(([n]) => /warning|recovery/.test(n))) assert.match(m.text, /\?lang=fr#t/, name);
+  });
+
+  test("a later email quotes the subject of the invitation that was really sent", () => {
+    const german = { name: "Meera", language: "de" };
+    assert.equal(invitationSubject(german, { sentAt: "t", sentIn: "en" }), "Please keep this email — from Meera");
+    assert.equal(invitationSubject(german, { sentAt: "t" }), "Please keep this email — from Meera", "sent before we recorded it");
+    assert.equal(invitationSubject({ name: "Meera" }, { sentAt: "t", sentIn: "de" }), "Bitte bewahren Sie diese E-Mail auf – von Meera");
+    assert.equal(invitationSubject({ name: "Meera" }, {}), "Please keep this email — from Meera");
+  });
+});
+
 describe("what people write is never markup", () => {
   test("a name cannot add a link or a tag to an email, in any language", () => {
     const evil = `<a href="https://evil.test">Tap here</a>`;
@@ -115,6 +194,9 @@ test("dates and lists are written as the language writes them", () => {
   assert.equal(longDate("es", d), "25 de enero de 2027");
   assert.equal(list("en", ["Meera", "Anil"]), "Meera and Anil");
   assert.equal(list("de", ["Meera", "Anil"]), "Meera und Anil");
+  assert.equal(fileSize("en", 1.5 * 1024 * 1024), "1.5 MB");
+  assert.equal(fileSize("de", 1.5 * 1024 * 1024), "1,5 MB");
+  assert.equal(fileSize("en", 10), "1 KB");
 });
 
 test("a reminder never says that silence sends the notes: it does not", () => {
