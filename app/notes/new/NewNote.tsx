@@ -5,7 +5,7 @@ import { noteHref } from "@/lib/routes";
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "@/lib/locale/LocaleProvider";
-import { locateSubcategory, withNotes } from "@/lib/taxonomy";
+import { locateSubcategory } from "@/lib/taxonomy";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
 import { NoteForm } from "@/components/NoteForm";
@@ -18,7 +18,7 @@ export default function NewNote() {
   const t = useT();
   const subcategoryId = useSearchParams().get("sub") ?? "";
   const router = useRouter();
-  const { taxonomy, ready } = useLocale();
+  const { taxonomyWith, ready } = useLocale();
   const { vaultKey } = useVaultSession();
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryRecord[]>([]);
 
@@ -26,7 +26,7 @@ export default function NewNote() {
     fetchBeneficiaries().then(setBeneficiaries).catch(() => setBeneficiaries([]));
   }, []);
 
-  const location = locateSubcategory(withNotes(taxonomy, [subcategoryId]), subcategoryId);
+  const location = locateSubcategory(taxonomyWith([subcategoryId]), subcategoryId);
 
   if (!vaultKey) return <UnlockScreen />;
   if (!ready) return null;

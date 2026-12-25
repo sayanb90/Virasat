@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { categoryHref, newNoteHref } from "@/lib/routes";
 import { Calendar, Paperclip, Trash2, UserRound } from "lucide-react";
 import { useLocale } from "@/lib/locale/LocaleProvider";
-import { describeSubcategory, locateSubcategory } from "@/lib/taxonomy";
+import { locateSubcategory } from "@/lib/taxonomy";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { useAuth } from "@/lib/auth/client";
 import { UnlockScreen } from "@/components/UnlockScreen";
@@ -28,7 +28,7 @@ export default function NoteView() {
   const subcategoryId = params.get("sub") ?? "";
   const noteId = params.get("id") ?? "";
   const router = useRouter();
-  const { country, taxonomy, ready } = useLocale();
+  const { taxonomy, describe, ready } = useLocale();
   const { vaultKey } = useVaultSession();
   const { user } = useAuth();
 
@@ -89,7 +89,7 @@ export default function NoteView() {
   // telling them it does not exist.
   const labels = location
     ? { groupLabel: location.group.label, subcategoryLabel: location.subcategory.label }
-    : describeSubcategory(country, subcategoryId);
+    : describe(subcategoryId);
 
   const handleDelete = async () => {
     if (!note) return;

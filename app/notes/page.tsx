@@ -4,7 +4,6 @@ import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
-import { withNotes } from "@/lib/taxonomy";
 import { useLocale } from "@/lib/locale/LocaleProvider";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
@@ -15,7 +14,7 @@ import { useKitPending } from "@/lib/auth/kitReminder";
 
 export default function CategoriesPage() {
   const t = useT();
-  const { taxonomy, ready } = useLocale();
+  const { taxonomyWith, ready } = useLocale();
   const { vaultKey } = useVaultSession();
   const kitPending = useKitPending();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -62,7 +61,7 @@ export default function CategoriesPage() {
         </Link>
       )}
       <ul className="divide-y divide-[var(--border)]">
-        {withNotes(taxonomy, Object.keys(counts)).map((group) => {
+        {taxonomyWith(Object.keys(counts)).map((group) => {
           const open = openGroups[group.id] ?? false;
           const panelId = `group-${group.id}`;
           const groupCount = group.subcategories.reduce(

@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useLocale } from "@/lib/locale/LocaleProvider";
-import { describeSubcategory, locateSubcategory, withNotes } from "@/lib/taxonomy";
+import { locateSubcategory } from "@/lib/taxonomy";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
 import { Breadcrumb, EmptyState } from "@/components/ui/Page";
@@ -19,7 +19,7 @@ const ALL = "__all__";
 export default function CategoryView() {
   const t = useT();
   const subcategoryId = useSearchParams().get("sub") ?? "";
-  const { country, taxonomy, ready } = useLocale();
+  const { taxonomyWith, describe, ready } = useLocale();
   const { vaultKey } = useVaultSession();
 
   const [notes, setNotes] = useState<Note[]>([]);
@@ -36,7 +36,7 @@ export default function CategoryView() {
   const selectFilter = (value: string) => setOverride({ for: subcategoryId, value });
 
   // Sections of another country that hold a note are shown like any other.
-  const location = locateSubcategory(withNotes(taxonomy, notes.map((n) => n.subcategoryId)), subcategoryId);
+  const location = locateSubcategory(taxonomyWith(notes.map((n) => n.subcategoryId)), subcategoryId);
 
   useEffect(() => {
     if (!vaultKey) return;
@@ -100,7 +100,7 @@ export default function CategoryView() {
 
   if (!location) {
     if (loading) return <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">{t("Opening your notes…")}</p>;
-    const described = describeSubcategory(country, subcategoryId);
+    const described = describe(subcategoryId);
     return (
       <div className="pb-28">
         <Breadcrumb parent={{ label: described.groupLabel, href: "/notes" }} current={described.subcategoryLabel} />
