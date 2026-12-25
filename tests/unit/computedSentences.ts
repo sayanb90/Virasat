@@ -42,6 +42,7 @@ export const EXPLAINED: Record<string, () => string[]> = {
   error: () => [
     "Something went wrong. Please try again.",
     "Please sign in.",
+    ...[...read("components/Safety.tsx").matchAll(/setError\("([^"]+)"/g)].map((m) => m[1]),
     "Please finish unlocking legaCrypt first.",
     // Written with a number in it: appText puts the number back.
     "That PIN is not right. {count} tries left.",
@@ -59,5 +60,6 @@ export const EXPLAINED: Record<string, () => string[]> = {
     ...[...read("lib/billing/access.ts").matchAll(/"([A-Z][^"]+\.)"/g)].map((m) => m[1]),
   ],
   kitError: () => [],
+  settingsError: () => [...read("app/settings/page.tsx").matchAll(/setSettingsError\("([^"]+)"/g)].map((m) => m[1]),
   languageError: () => ["That language is not available yet."],
 };

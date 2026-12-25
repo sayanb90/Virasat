@@ -478,10 +478,6 @@ export const de: Record<string, string> = {
     "<q>{phone}</q> entfernen? Es wird abgemeldet, und seine PIN gilt nicht mehr.",
   "Remove":
     "Entfernen",
-  "1 reminder":
-    "1 Erinnerung",
-  "{count} reminders":
-    "{count} Erinnerungen",
   "All well":
     "Alles gut",
   "Go back":
@@ -876,4 +872,24 @@ export const de: Record<string, string> = {
     "Weiter mit Google",
   "Continue with Facebook":
     "Weiter mit Facebook",
+  "Please look":
+    "Bitte ansehen",
+  "Not connected":
+    "Keine Verbindung",
+  "Stopped. Your notes are not being sent to anyone.":
+    "Gestoppt. Ihre Notizen werden an niemanden geschickt.",
+  "We could not reach legaCrypt, so this may not have been stopped. Please check your connection and press the button again.":
+    "Wir konnten legaCrypt nicht erreichen. Vielleicht wurde dies also nicht gestoppt. Bitte prüfen Sie Ihre Verbindung und tippen Sie noch einmal auf die Schaltfläche.",
+  "We could not reach legaCrypt, so your check-in may not have been noted. Please check your connection and press the button again.":
+    "Wir konnten legaCrypt nicht erreichen. Vielleicht wurde Ihr Lebenszeichen also nicht notiert. Bitte prüfen Sie Ihre Verbindung und tippen Sie noch einmal auf die Schaltfläche.",
+  "We could not find out how things stand. Please check your connection and try again.":
+    "Wir konnten nicht feststellen, wie es gerade steht. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
+  "We could not load your settings. Please check your connection and try again.":
+    "Wir konnten Ihre Einstellungen nicht laden. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
+  "We could not save that. Please check your connection and try again.":
+    "Wir konnten das nicht speichern. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
+  "We could not remove {name}. Please check your connection and try again.":
+    "Wir konnten {name} nicht entfernen. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
+  "We could not note that you sent the email. Please check your connection and press the button again.":
+    "Wir konnten nicht notieren, dass Sie die E-Mail abgeschickt haben. Bitte prüfen Sie Ihre Verbindung und tippen Sie noch einmal auf die Schaltfläche.",
 };

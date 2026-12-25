@@ -437,6 +437,26 @@ describe("one Owner, another Owner's data", () => {
     assert.equal(his.subscription.effects.access, "full");
   });
 
+  test("is told when it is too late to stop, and when we have started asking after them", async () => {
+    const { meera } = await twoOwners();
+    const vault = vaultFor(meera.userId);
+    const stop = () => call(handler("/api/handover/stop", "POST"), "/api/handover/stop", "POST", meera.token);
+    assert.equal((await get("/api/handover", meera.token)).checkInDue, false);
+    vault.simulatedElapsedDays = 400;
+    assert.equal((await get("/api/handover", meera.token)).checkInDue, true);
+    vault.startVacation(new Date(Date.now() + 86_400_000));
+    assert.equal((await get("/api/handover", meera.token)).checkInDue, false, "paused is not due");
+
+    vault.recordConfirmation("witness", { id: "w", name: "Priya" }, "p1");
+    assert.deepEqual(await (await stop()).json(), { success: true, stopped: true });
+    vault.recordConfirmation("witness", { id: "w", name: "Priya" }, "p1");
+    vault.recordConfirmation("beneficiary", { id: "b", name: "Anita" }, "p2");
+    vault.markDelivered();
+    const late = await stop();
+    assert.equal(late.status, 409);
+    assert.deepEqual(await late.json(), { success: false, error: "Your notes have already been sent to your family." });
+  });
+
   test("can choose only a language that is switched on, for their own account", async () => {
     const { meera, arjun } = await twoOwners();
     const set = (language: unknown) =>

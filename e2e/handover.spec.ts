@@ -85,6 +85,16 @@ test.describe("Handover", () => {
     await gotoUnlocked(page, "/heartbeat");
     await expect(page.getByRole("heading", { name: /Someone has told us you have passed away/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /I am here — stop it/ })).toBeVisible();
+    // Not only there: they may open the app anywhere.
+    await gotoUnlocked(page, "/notes");
+    await expect(page.getByRole("heading", { name: /Someone has told us you have passed away/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Safety status: Please look" })).toBeVisible();
+    // A stop that never arrives says so, and the button is still there.
+    await page.route("**/api/handover/stop", (r) => r.abort());
+    await page.getByRole("button", { name: /I am here — stop it/ }).click();
+    await expect(page.getByText(/this may not have been stopped/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /I am here — stop it/ })).toBeEnabled();
+    await page.unroute("**/api/handover/stop");
 
     // Nothing goes before the 21 days are up.
     await daysPass(request, 20);
@@ -105,6 +115,11 @@ test.describe("Handover", () => {
 
     // The Witness never receives the notes or the code.
     expect((await inbox(request, "priya@example.com")).filter((m) => /^handover-/.test(m.idempotencyKey))).toEqual([]);
+
+    // Too late to stop. Three weeks on, the app wants the phone unlocked first.
+    await gotoUnlocked(page, "/notes");
+    await expect(page.getByText("Your notes have already been sent to your family.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /I am here — stop it/ })).toBeHidden();
   });
 
   test("the Owner stops a release from the link in the warning email", async ({ page, browser, request }) => {

@@ -3,6 +3,7 @@ import { isResponse, readJson, requireSession } from "@/lib/auth/http";
 import { isPiece } from "@/lib/handover/code";
 import { readiness, replaceHandover, stateOf } from "@/lib/handover/release";
 import { requestPersist } from "@/lib/persistence/signal";
+import { getPhaseFromElapsedDays } from "@/lib/state/heartbeatMachine";
 
 /**
  * The Owner's handover code (the Authentication design page (Notion) §7), as the server
@@ -32,6 +33,7 @@ export async function GET(req: Request) {
       parts: c.parts.length,
     })),
     readiness: readiness(db),
+    checkInDue: !db.isOnVacation() && getPhaseFromElapsedDays(db.elapsedDays(), db.getSettings().checkInCycleDays).phase > 0,
     release: release && {
       state: stateOf(release),
       startedAt: release.startedAt,

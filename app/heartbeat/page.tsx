@@ -1,7 +1,6 @@
 "use client";
 
 import { useT, type Translate } from "@/lib/i18n/app/useT";
-import { list } from "@/lib/i18n/format";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CircleCheck, Pause, ShieldCheck, TriangleAlert } from "lucide-react";
@@ -9,7 +8,8 @@ import { Eyebrow, PageTitle } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
 import type { PhaseInfo } from "@/lib/state/heartbeatMachine";
 import { apiFetch } from "@/lib/auth/client";
-import type { HandoverStatus, ReleaseSummary } from "@/lib/handover/familyCopy";
+import { useSafety } from "@/components/Safety";
+import { withTimeout } from "@/lib/withTimeout";
 
 interface SafetyState {
   simulatedElapsedDays: number;
@@ -72,24 +72,22 @@ export default function SafetyCheckInPage() {
   const [saving, setSaving] = useState(false);
   const [justCheckedIn, setJustCheckedIn] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
-  const [release, setRelease] = useState<ReleaseSummary | null>(null);
-  const [readiness, setReadiness] = useState<HandoverStatus["readiness"] | null>(null);
-  const [stopping, setStopping] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
+  const { status: safety, refresh } = useSafety();
+  const readiness = safety?.readiness;
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiFetch("/api/heartbeat");
-        const data = await res.json();
-        if (!cancelled && data.success) setState(data);
-        const handover = await (await apiFetch("/api/handover")).json();
-        if (!cancelled && handover.success) {
-          setRelease(handover.release);
-          setReadiness(handover.readiness);
-        }
+        const data = await withTimeout(async (signal) => (await apiFetch("/api/heartbeat", { signal })).json());
+        if (cancelled) return;
+        if (data.success) setState(data);
+        setFailed(!data.success);
       } catch (err) {
         console.error("Could not load safety state:", err);
+        if (!cancelled) setFailed(true);
       }
     })();
     return () => {
@@ -99,34 +97,42 @@ export default function SafetyCheckInPage() {
 
   const checkIn = useCallback(async () => {
     setSaving(true);
+    setError("");
+    setJustCheckedIn(false);
     try {
-      const res = await apiFetch("/api/heartbeat", { method: "POST" });
-      if ((await res.json()).success) {
-        setJustCheckedIn(true);
-        setReloadToken((n) => n + 1);
-      }
+      const data = await withTimeout(async (signal) =>
+        (await apiFetch("/api/heartbeat", { method: "POST", signal })).json()
+      );
+      if (!data.success) throw new Error(data.error);
+      setJustCheckedIn(true);
+      setReloadToken((n) => n + 1);
+      await refresh(); // a check-in also stops a release
     } catch (err) {
       console.error("Check-in failed:", err);
+      setError(t("We could not reach legaCrypt, so your check-in may not have been noted. Please check your connection and press the button again."));
     } finally {
       setSaving(false);
     }
-  }, []);
+  }, [refresh, t]);
 
-  const stopRelease = async () => {
-    setStopping(true);
-    try {
-      const res = await apiFetch("/api/handover/stop", { method: "POST" });
-      if ((await res.json()).success) {
-        setJustCheckedIn(true);
-        setReloadToken((n) => n + 1);
-      }
-    } catch (err) {
-      console.error("Stopping the release failed:", err);
-    } finally {
-      setStopping(false);
-    }
-  };
-
+  if (!state && failed) {
+    return (
+      <div role="alert" className="py-14 text-center">
+        <p className="mb-5 text-[17px] leading-relaxed text-[var(--text)]">
+          {t("We could not find out how things stand. Please check your connection and try again.")}
+        </p>
+        <Button
+          onClick={() => {
+            setFailed(false);
+            setReloadToken((n) => n + 1);
+            void refresh();
+          }}
+        >
+          {t("Try again")}
+        </Button>
+      </div>
+    );
+  }
   if (!state) {
     return <p className="py-14 text-center text-[17px] text-[var(--text-muted)]">{t("Loading…")}</p>;
   }
@@ -148,7 +154,7 @@ export default function SafetyCheckInPage() {
       <Eyebrow>{t("Safety check-in")}</Eyebrow>
       <PageTitle>{t("Are you well?")}</PageTitle>
 
-      {readiness && !readiness.ready && !release && (
+      {readiness && !readiness.ready && !safety?.release && (
         <div role="alert" className="mb-6 rounded-[18px] bg-[var(--marigold-soft)] p-5">
           <h2 className="text-[20px] font-bold leading-snug text-[var(--text)]">{t("Your notes cannot reach your family yet")}</h2>
           <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">
@@ -164,25 +170,6 @@ export default function SafetyCheckInPage() {
             <Link href="/witnesses" className="text-[17px] font-semibold text-[var(--action)] hover:underline">{t("Witnesses")}</Link>
             <Link href="/beneficiaries" className="text-[17px] font-semibold text-[var(--action)] hover:underline">{t("Beneficiaries")}</Link>
           </div>
-        </div>
-      )}
-
-      {release && release.state !== "delivered" && (
-        <div role="alert" className="mb-6 rounded-[18px] border-2 border-[var(--danger)] bg-white p-5">
-          <h2 className="text-[22px] font-bold leading-snug text-[var(--text)]">
-            {t("Someone has told us you have passed away")}
-          </h2>
-          <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">
-            {t(release.confirmedBy.length > 1 ? "{names} have confirmed it." : "{names} has confirmed it.", {
-              names: list(t.lang, release.confirmedBy),
-            })}{" "}
-            {release.coolingOffEndsAt
-              ? t("Your notes go to your family on {date} unless you stop it.", { date: t.date(release.coolingOffEndsAt) })
-              : t("Nothing is sent until a Witness and a Beneficiary have both confirmed and 21 days have passed.")}
-          </p>
-          <Button size="lg" variant="danger" onClick={stopRelease} disabled={stopping} className="mt-4 w-full">
-            {stopping ? t("Stopping…") : t("I am here — stop it")}
-          </Button>
         </div>
       )}
 
@@ -205,6 +192,12 @@ export default function SafetyCheckInPage() {
       {justCheckedIn && (
         <p role="status" className="mt-4 text-[17px] font-semibold text-[var(--success)]">
           {t("Thank you — we have noted that you are well.")}
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-4 text-[17px] font-semibold leading-relaxed text-[var(--danger)]">
+          {error}
         </p>
       )}
 

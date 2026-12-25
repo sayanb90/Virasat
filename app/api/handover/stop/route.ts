@@ -16,7 +16,11 @@ export async function POST(req: Request) {
   const session = sessionForToken(bearer(req));
   const user = session && stageOf(session) === "full" ? userFor(session) : null;
   if (user) {
-    const stopped = await stopForOwner(user.id, vaultFor(user.id), "Stopped by you, in the app.");
+    const vault = vaultFor(user.id);
+    if (vault.getRelease()?.deliveredAt) {
+      return NextResponse.json({ success: false, error: "Your notes have already been sent to your family." }, { status: 409 });
+    }
+    const stopped = await stopForOwner(user.id, vault, "Stopped by you, in the app.");
     return NextResponse.json({ success: true, stopped });
   }
   const limited = limitByAddress(req, "code");

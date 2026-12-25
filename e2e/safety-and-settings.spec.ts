@@ -1,3 +1,4 @@
+import type { Route } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
 import { resetServer, signUp, gotoUnlocked } from "./support/app";
 
@@ -20,6 +21,57 @@ test.describe("Safety check-in and Settings", () => {
     await page.getByRole("button", { name: /I am safe and well/i }).click();
 
     await expect(page.getByText(/we have noted that you are well/i)).toBeVisible();
+  });
+
+  test("a check-in that does not arrive is never acknowledged", async ({ page }) => {
+    await gotoUnlocked(page, "/heartbeat");
+    await expect(page.getByRole("link", { name: "Safety status: All well" })).toBeVisible();
+    const lose = (r: Route) => (r.request().method() === "POST" ? r.abort() : r.continue());
+    await page.route("**/api/heartbeat", lose);
+    await page.getByRole("button", { name: /I am safe and well/i }).click();
+    await expect(page.getByText(/your check-in may not have been noted/)).toBeVisible();
+    await expect(page.getByText(/we have noted that you are well/i)).toBeHidden();
+
+    await page.unroute("**/api/heartbeat", lose);
+    await page.getByRole("button", { name: /I am safe and well/i }).click();
+    await expect(page.getByText(/we have noted that you are well/i)).toBeVisible();
+    await expect(page.getByText(/your check-in may not have been noted/)).toBeHidden();
+  });
+
+  test("with no connection the app does not claim that all is well", async ({ page }) => {
+    await page.route(/\/api\/(handover|heartbeat|settings)$/, (r) => r.abort());
+    await gotoUnlocked(page, "/heartbeat");
+    await expect(page.getByRole("link", { name: "Safety status: Not connected" })).toBeVisible();
+    await expect(page.getByText(/could not find out how things stand/)).toBeVisible();
+
+    await page.unrouteAll();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("You are all set")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Safety status: All well" })).toBeVisible();
+  });
+
+  test("the stop button stops, and a setting that is not saved says so", async ({ page }) => {
+    // A release as the server would report it, until it is stopped.
+    let stopped = false;
+    await page.route(/\/api\/handover$/, async (r) => {
+      const res = await r.fetch();
+      const release = { state: "cooling_off", startedAt: "2026-12-01T00:00:00.000Z", confirmedBy: ["Priya", "Anita"], coolingOffEndsAt: "2027-01-01T00:00:00.000Z", deliveredAt: null };
+      await r.fulfill({ response: res, json: { ...(await res.json()), release: stopped ? null : release } });
+    });
+    await page.route("**/api/handover/stop", (r) => {
+      stopped = true;
+      return r.fulfill({ json: { success: true, stopped: true } });
+    });
+    await page.route("**/api/settings", (r) => (r.request().method() === "PATCH" ? r.abort() : r.continue()));
+    await gotoUnlocked(page, "/settings");
+    await expect(page.getByText(/Priya and Anita have confirmed it/)).toBeVisible();
+    await page.getByRole("button", { name: /I am here — stop it/ }).click();
+    await expect(page.getByText("Stopped. Your notes are not being sent to anyone.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Safety status: All well" })).toBeVisible();
+
+    await page.getByRole("button", { name: /^Check-in interval/ }).click();
+    await page.getByRole("button", { name: "Every 6 months" }).click();
+    await expect(page.getByText(/We could not save that/)).toBeVisible();
   });
 
   test("the check-in interval reaches the escalation engine", async ({ page, api }) => {

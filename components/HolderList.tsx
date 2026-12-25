@@ -172,7 +172,14 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
 
   const remove = async (person: Holder) => {
     if (!window.confirm(t(copy.removeWarning, { name: person.name }))) return;
-    await apiFetch(`${copy.endpoint}?id=${encodeURIComponent(person.id)}`, { method: "DELETE" });
+    setError("");
+    try {
+      const res = await apiFetch(`${copy.endpoint}?id=${encodeURIComponent(person.id)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      console.error("Could not remove a person:", err);
+      setError(t("We could not remove {name}. Please check your connection and try again.", { name: person.name }));
+    }
     reload();
   };
 
@@ -204,11 +211,19 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
 
   const confirmSent = async () => {
     if (!pending) return;
-    await apiFetch(`${copy.endpoint}?id=${encodeURIComponent(pending.person.id)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sent: true, language: languageFor(user) }),
-    });
+    setError("");
+    try {
+      const res = await apiFetch(`${copy.endpoint}?id=${encodeURIComponent(pending.person.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sent: true, language: languageFor(user) }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      console.error("Could not note that an email was sent:", err);
+      setError(t("We could not note that you sent the email. Please check your connection and press the button again."));
+      return;
+    }
     setPending(null);
     reload();
   };

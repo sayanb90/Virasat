@@ -478,10 +478,6 @@ export const es: Record<string, string> = {
     "¿Quitar <q>{phone}</q>? Se cerrará su sesión y su PIN dejará de funcionar.",
   "Remove":
     "Quitar",
-  "1 reminder":
-    "1 recordatorio",
-  "{count} reminders":
-    "{count} recordatorios",
   "All well":
     "Todo bien",
   "Go back":
@@ -876,4 +872,24 @@ export const es: Record<string, string> = {
     "Continuar con Google",
   "Continue with Facebook":
     "Continuar con Facebook",
+  "Please look":
+    "Mírelo, por favor",
+  "Not connected":
+    "Sin conexión",
+  "Stopped. Your notes are not being sent to anyone.":
+    "Detenido. Sus notas no se envían a nadie.",
+  "We could not reach legaCrypt, so this may not have been stopped. Please check your connection and press the button again.":
+    "No hemos podido conectar con legaCrypt, así que puede que esto no se haya detenido. Compruebe su conexión y pulse de nuevo el botón.",
+  "We could not reach legaCrypt, so your check-in may not have been noted. Please check your connection and press the button again.":
+    "No hemos podido conectar con legaCrypt, así que puede que su aviso no se haya anotado. Compruebe su conexión y pulse de nuevo el botón.",
+  "We could not find out how things stand. Please check your connection and try again.":
+    "No hemos podido saber cómo está todo. Compruebe su conexión e inténtelo de nuevo.",
+  "We could not load your settings. Please check your connection and try again.":
+    "No hemos podido cargar sus ajustes. Compruebe su conexión e inténtelo de nuevo.",
+  "We could not save that. Please check your connection and try again.":
+    "No hemos podido guardarlo. Compruebe su conexión e inténtelo de nuevo.",
+  "We could not remove {name}. Please check your connection and try again.":
+    "No hemos podido quitar a {name}. Compruebe su conexión e inténtelo de nuevo.",
+  "We could not note that you sent the email. Please check your connection and press the button again.":
+    "No hemos podido anotar que ha enviado el correo. Compruebe su conexión y pulse de nuevo el botón.",
 };
