@@ -171,11 +171,12 @@ describe("note titles", () => {
   test("stored audit entries from before the change lose the titles they quoted", () => {
     const vault = new MockZeroKnowledgeDatabase();
     const snap = vault.toSnapshot();
+    const old = { id: "a", action: "Ciphertext Blob Uploaded", category: "ZeroKnowledgeSync", timestamp: "9:00:00 AM 1/1/2026" };
     snap.auditLogs = [
-      { ...snap.auditLogs[0], details: "Stored note 'HDFC locker' (banks.nominees) as AES-256-GCM ciphertext." },
-      { ...snap.auditLogs[0], details: "Re-encrypted note 'Will — Mr Sharma's' and replaced the stored ciphertext." },
-      { ...snap.auditLogs[0], details: "Purged ciphertext record 'SBI nomination'" },
-      { ...snap.auditLogs[0], details: "Safety timer resumed." },
+      { ...old, details: "Stored note 'HDFC locker' (banks.nominees) as AES-256-GCM ciphertext." },
+      { ...old, details: "Re-encrypted note 'Will — Mr Sharma's' and replaced the stored ciphertext." },
+      { ...old, details: "Purged ciphertext record 'SBI nomination'" },
+      { ...old, details: "Safety timer resumed." },
     ];
     const loaded = JSON.stringify(MockZeroKnowledgeDatabase.fromSnapshot(snap).toSnapshot().auditLogs);
     for (const title of ["HDFC locker", "Mr Sharma", "SBI nomination"]) assert.ok(!loaded.includes(title), title);

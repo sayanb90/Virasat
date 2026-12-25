@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     if (vault.getRelease()?.deliveredAt) {
       return NextResponse.json({ success: false, error: "Your notes have already been sent to your family." }, { status: 409 });
     }
-    const stopped = await stopForOwner(user.id, vault, "Stopped by you, in the app.");
+    const stopped = await stopForOwner(user.id, vault, "releaseStoppedInApp");
     return NextResponse.json({ success: true, stopped });
   }
   const limited = limitByAddress(req, "code");

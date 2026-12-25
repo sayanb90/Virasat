@@ -498,12 +498,8 @@ export const es: Record<string, string> = {
     "Copyright {year} legaCrypt. Todos los derechos reservados.",
   "Breadcrumb":
     "Ruta de navegación",
-  "Encryption":
-    "Cifrado",
   "Saved securely":
     "Guardado con seguridad",
-  "Reminders":
-    "Recordatorios",
   "Handover":
     "Entrega",
   "Something went wrong. Please try again.":
@@ -892,4 +888,108 @@ export const es: Record<string, string> = {
     "No hemos podido quitar a {name}. Compruebe su conexión e inténtelo de nuevo.",
   "We could not note that you sent the email. Please check your connection and press the button again.":
     "No hemos podido anotar que ha enviado el correo. Compruebe su conexión y pulse de nuevo el botón.",
+  "Your people":
+    "Sus personas",
+  "Your account is ready":
+    "Su cuenta está lista",
+  "Your encrypted notes were set up.":
+    "Se prepararon sus notas cifradas.",
+  "Note saved":
+    "Nota guardada",
+  "A note in {section} was encrypted on your phone and saved.":
+    "Una nota en {section} se cifró en su teléfono y se guardó.",
+  "Note changed":
+    "Nota modificada",
+  "A note in {section} was encrypted on your phone and saved again.":
+    "Una nota en {section} se cifró en su teléfono y se volvió a guardar.",
+  "Note deleted":
+    "Nota eliminada",
+  "A note in {section} was deleted.":
+    "Se eliminó una nota en {section}.",
+  "Witness named":
+    "Testigo nombrado",
+  "You named {name} as a Witness.":
+    "Nombró a {name} como testigo.",
+  "Witness removed":
+    "Testigo quitado",
+  "You removed {name}. Everyone needs a new email from you.":
+    "Quitó a {name}. Todos necesitan un correo nuevo de usted.",
+  "Beneficiary named":
+    "Beneficiario nombrado",
+  "You named {name} as a Beneficiary.":
+    "Nombró a {name} como beneficiario.",
+  "Beneficiary removed":
+    "Beneficiario quitado",
+  "New handover code":
+    "Nuevo código de entrega",
+  "Your phone made a new handover code. legaCrypt keeps only one of its three pieces.":
+    "Su teléfono creó un nuevo código de entrega. legaCrypt guarda solo una de sus tres partes.",
+  "You told us you are well":
+    "Nos dijo que está bien",
+  "The safety timer started again from the beginning.":
+    "El reloj de seguridad empezó de nuevo desde el principio.",
+  "Check-in interval changed":
+    "Frecuencia de los avisos cambiada",
+  "legaCrypt now stays silent for {days} days before it asks whether you are well.":
+    "legaCrypt permanece ahora {days} días en silencio antes de preguntar si está bien.",
+  "Vacation mode on":
+    "Modo vacaciones activado",
+  "The safety timer is paused until {date}.":
+    "El reloj de seguridad está en pausa hasta el {date}.",
+  "Vacation mode off":
+    "Modo vacaciones desactivado",
+  "The safety timer is running again. Days given back to you: {days}.":
+    "El reloj de seguridad vuelve a funcionar. Días que se le devolvieron: {days}.",
+  "Reminders sent":
+    "Recordatorios enviados",
+  "We had not heard from you for a while. Emails sent: {count}.":
+    "Hacía tiempo que no sabíamos de usted. Correos enviados: {count}.",
+  "Some reminders did not go out":
+    "Algunos recordatorios no se enviaron",
+  "Emails that could not be sent: {count}.":
+    "Correos que no se pudieron enviar: {count}.",
+  "Someone told us you have passed away":
+    "Alguien nos comunicó que usted ha fallecido",
+  "{name}, a Witness, confirmed it.":
+    "Lo confirmó {name}, testigo.",
+  "{name}, a Beneficiary, confirmed it.":
+    "Lo confirmó {name}, beneficiario.",
+  "The 21 days have started":
+    "Han empezado los 21 días",
+  "The 21 days start again":
+    "Los 21 días empiezan de nuevo",
+  "We could not warn you until now, so you have the full time from today. Your notes go to your family on {date} unless you stop it.":
+    "No pudimos avisarle hasta ahora, así que tiene todo el plazo desde hoy. Sus notas se entregarán a su familia el {date} si no lo detiene.",
+  "Handover stopped":
+    "Entrega detenida",
+  "You told us you are well. What had been confirmed was deleted.":
+    "Nos dijo que está bien. Lo que se había confirmado se borró.",
+  "You stopped it in the app. What had been confirmed was deleted.":
+    "La detuvo en la aplicación. Lo que se había confirmado se borró.",
+  "It was stopped with the link in our email to you. What had been confirmed was deleted.":
+    "Se detuvo con el enlace del correo que le enviamos. Lo que se había confirmado se borró.",
+  "You made a new handover code. What had been confirmed was deleted.":
+    "Creó un nuevo código de entrega. Lo que se había confirmado se borró.",
+  "A confirmation ran out":
+    "Una confirmación caducó",
+  "Nobody from the other side confirmed within {days} days, so it was deleted.":
+    "Nadie de la otra parte lo confirmó en {days} días, así que se borró.",
+  "Notes sent to your family":
+    "Notas enviadas a su familia",
+  "Every Beneficiary was sent their PDF and its code. legaCrypt deleted the pieces of the code it held.":
+    "Cada beneficiario recibió su PDF y el código. legaCrypt borró las partes del código que tenía.",
+  "Notes not sent":
+    "Notas no enviadas",
+  "{name} had no copy of your notes made with the newest handover code.":
+    "{name} no tenía una copia de sus notas hecha con el código de entrega más reciente.",
+  "Please enter their name.":
+    "Escriba el nombre de la persona.",
+  "That name or address is too long.":
+    "Ese nombre o esa dirección es demasiado larga.",
+  "That is your own address. Please name someone else.":
+    "Esa es su propia dirección. Nombre a otra persona.",
+  "You have already named that person.":
+    "Ya ha nombrado a esa persona.",
+  "You can name at most {count} Witnesses.":
+    "Puede nombrar como máximo a {count} testigos.",
 };

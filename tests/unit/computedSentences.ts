@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { NAV_ITEMS } from "@/lib/nav";
+import { ACTIVITY } from "@/lib/state/activity";
 import { CYCLE_OPTIONS, VACATION_PRESETS } from "@/lib/state/heartbeatMachine";
 import { COUNTRY_OPTIONS } from "@/lib/taxonomy";
 
@@ -18,7 +19,9 @@ function quoted(file: string, from: string, to: string): string[] {
 }
 
 export const EXPLAINED: Record<string, () => string[]> = {
-  "CATEGORY_LABELS[log.category] ?? log.category": () => quoted("app/audit/page.tsx", "CATEGORY_LABELS:", "};"),
+  "entry.about": () => Object.values(ACTIVITY).map((a) => a.about),
+  "entry.title": () => Object.values(ACTIVITY).map((a) => a.title),
+  "entry.details": () => Object.values(ACTIVITY).map((a) => a.details),
   'COUNTRY_OPTIONS.find((c) => c.code === country)?.name ?? ""': () => COUNTRY_OPTIONS.map((o) => o.name),
   "o.name": () => COUNTRY_OPTIONS.map((o) => o.name),
   "option.name": () => COUNTRY_OPTIONS.map((o) => o.name),
@@ -44,6 +47,12 @@ export const EXPLAINED: Record<string, () => string[]> = {
     "Please sign in.",
     ...[...read("components/Safety.tsx").matchAll(/setError\("([^"]+)"/g)].map((m) => m[1]),
     "Please finish unlocking legaCrypt first.",
+    // Naming a person (lib/handover/holders.ts).
+    "Please enter their name.",
+    "That name or address is too long.",
+    "That is your own address. Please name someone else.",
+    "You have already named that person.",
+    "You can name at most {count} Witnesses.",
     // Written with a number in it: appText puts the number back.
     "That PIN is not right. {count} tries left.",
     "That PIN is not right. {count} try left.",

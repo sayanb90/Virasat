@@ -125,7 +125,7 @@ When(/^(\d+) days? goe?s? by with the check-in job running daily$/, async functi
 
 When("the Owner checks in", async function () {
   vault.checkIn();
-  await quietly(() => stopForOwner(ownerId, vault, "You checked in."));
+  await quietly(() => stopForOwner(ownerId, vault, "releaseStoppedByCheckIn"));
 });
 
 When('the Owner taps "I am here" in the warning', async function () {

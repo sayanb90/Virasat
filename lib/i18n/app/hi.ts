@@ -498,12 +498,8 @@ export const hi: Record<string, string> = {
     "कॉपीराइट {year} legaCrypt. सर्वाधिकार सुरक्षित।",
   "Breadcrumb":
     "आप यहाँ हैं",
-  "Encryption":
-    "लॉक करना",
   "Saved securely":
     "सुरक्षित सहेजा गया",
-  "Reminders":
-    "याद-दहानियाँ",
   "Handover":
     "सौंपना",
   "Something went wrong. Please try again.":
@@ -892,4 +888,108 @@ export const hi: Record<string, string> = {
     "हम {name} को नहीं हटा पाए। कृपया अपना इंटरनेट जाँचें और फिर कोशिश करें।",
   "We could not note that you sent the email. Please check your connection and press the button again.":
     "हम यह दर्ज नहीं कर पाए कि आपने ईमेल भेज दिया है। कृपया अपना इंटरनेट जाँचें और बटन फिर से दबाएँ।",
+  "Your people":
+    "आपके लोग",
+  "Your account is ready":
+    "आपका खाता तैयार है",
+  "Your encrypted notes were set up.":
+    "आपके लॉक किए हुए नोट्स की जगह बना दी गई।",
+  "Note saved":
+    "नोट सहेजा गया",
+  "A note in {section} was encrypted on your phone and saved.":
+    "{section} का एक नोट आपके फ़ोन पर लॉक करके सहेजा गया।",
+  "Note changed":
+    "नोट बदला गया",
+  "A note in {section} was encrypted on your phone and saved again.":
+    "{section} का एक नोट आपके फ़ोन पर लॉक करके फिर से सहेजा गया।",
+  "Note deleted":
+    "नोट मिटाया गया",
+  "A note in {section} was deleted.":
+    "{section} का एक नोट मिटा दिया गया।",
+  "Witness named":
+    "गवाह चुना गया",
+  "You named {name} as a Witness.":
+    "आपने {name} को गवाह चुना।",
+  "Witness removed":
+    "गवाह हटाया गया",
+  "You removed {name}. Everyone needs a new email from you.":
+    "आपने {name} को हटाया। सबको आपसे नया ईमेल चाहिए।",
+  "Beneficiary named":
+    "लाभार्थी चुना गया",
+  "You named {name} as a Beneficiary.":
+    "आपने {name} को लाभार्थी चुना।",
+  "Beneficiary removed":
+    "लाभार्थी हटाया गया",
+  "New handover code":
+    "सौंपने का नया कोड",
+  "Your phone made a new handover code. legaCrypt keeps only one of its three pieces.":
+    "आपके फ़ोन ने सौंपने का नया कोड बनाया। legaCrypt उसके तीन हिस्सों में से केवल एक रखता है।",
+  "You told us you are well":
+    "आपने बताया कि आप ठीक हैं",
+  "The safety timer started again from the beginning.":
+    "सुरक्षा घड़ी फिर से शुरू से चलने लगी।",
+  "Check-in interval changed":
+    "हाल पूछने का अंतर बदला गया",
+  "legaCrypt now stays silent for {days} days before it asks whether you are well.":
+    "अब legaCrypt {days} दिन शांत रहने के बाद ही पूछेगा कि आप ठीक हैं या नहीं।",
+  "Vacation mode on":
+    "छुट्टी मोड चालू हुआ",
+  "The safety timer is paused until {date}.":
+    "सुरक्षा घड़ी {date} तक रुकी हुई है।",
+  "Vacation mode off":
+    "छुट्टी मोड बंद हुआ",
+  "The safety timer is running again. Days given back to you: {days}.":
+    "सुरक्षा घड़ी फिर चल रही है। आपको वापस मिले दिन: {days}।",
+  "Reminders sent":
+    "याद दिलाई गई",
+  "We had not heard from you for a while. Emails sent: {count}.":
+    "काफ़ी समय से आपकी ख़बर नहीं मिली थी। भेजे गए ईमेल: {count}।",
+  "Some reminders did not go out":
+    "कुछ ईमेल नहीं जा पाए",
+  "Emails that could not be sent: {count}.":
+    "जो ईमेल नहीं भेजे जा सके: {count}।",
+  "Someone told us you have passed away":
+    "किसी ने हमें बताया कि आपका निधन हो गया है",
+  "{name}, a Witness, confirmed it.":
+    "{name} (गवाह) ने इसकी पुष्टि की।",
+  "{name}, a Beneficiary, confirmed it.":
+    "{name} (लाभार्थी) ने इसकी पुष्टि की।",
+  "The 21 days have started":
+    "21 दिन शुरू हो गए हैं",
+  "The 21 days start again":
+    "21 दिन फिर से शुरू हो रहे हैं",
+  "We could not warn you until now, so you have the full time from today. Your notes go to your family on {date} unless you stop it.":
+    "हम आपको अब तक सूचना नहीं दे पाए थे, इसलिए आपको आज से पूरा समय मिलता है। अगर आपने नहीं रोका, तो आपके नोट्स {date} को आपके परिवार को भेजे जाएँगे।",
+  "Handover stopped":
+    "सौंपना रोका गया",
+  "You told us you are well. What had been confirmed was deleted.":
+    "आपने बताया कि आप ठीक हैं। जो पुष्टि हुई थी, उसे मिटा दिया गया।",
+  "You stopped it in the app. What had been confirmed was deleted.":
+    "आपने इसे ऐप में रोका। जो पुष्टि हुई थी, उसे मिटा दिया गया।",
+  "It was stopped with the link in our email to you. What had been confirmed was deleted.":
+    "इसे हमारे ईमेल के लिंक से रोका गया। जो पुष्टि हुई थी, उसे मिटा दिया गया।",
+  "You made a new handover code. What had been confirmed was deleted.":
+    "आपने सौंपने का नया कोड बनाया। जो पुष्टि हुई थी, उसे मिटा दिया गया।",
+  "A confirmation ran out":
+    "एक पुष्टि का समय ख़त्म हो गया",
+  "Nobody from the other side confirmed within {days} days, so it was deleted.":
+    "दूसरी ओर से {days} दिनों में किसी ने पुष्टि नहीं की, इसलिए इसे मिटा दिया गया।",
+  "Notes sent to your family":
+    "नोट्स आपके परिवार को भेजे गए",
+  "Every Beneficiary was sent their PDF and its code. legaCrypt deleted the pieces of the code it held.":
+    "हर लाभार्थी को उनकी PDF और कोड भेज दिए गए। legaCrypt ने अपने पास रखे कोड के हिस्से मिटा दिए।",
+  "Notes not sent":
+    "नोट्स नहीं भेजे गए",
+  "{name} had no copy of your notes made with the newest handover code.":
+    "{name} के लिए सबसे नए कोड से बनी आपके नोट्स की कोई प्रति नहीं थी।",
+  "Please enter their name.":
+    "कृपया उनका नाम लिखें।",
+  "That name or address is too long.":
+    "यह नाम या पता बहुत लंबा है।",
+  "That is your own address. Please name someone else.":
+    "यह आपका अपना पता है। कृपया किसी और को चुनें।",
+  "You have already named that person.":
+    "आप इस व्यक्ति को पहले ही चुन चुके हैं।",
+  "You can name at most {count} Witnesses.":
+    "आप ज़्यादा से ज़्यादा {count} गवाह चुन सकते हैं।",
 };

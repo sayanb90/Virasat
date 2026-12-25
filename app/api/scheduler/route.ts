@@ -42,12 +42,6 @@ export async function POST(req: Request) {
     const phaseInfo = getPhaseFromElapsedDays(newElapsedDays, checkInCycleDays);
     const notifications = generateNotificationsForElapsedDays(newElapsedDays, checkInCycleDays);
 
-    db.logAudit(
-      "Time Machine Simulator Triggered",
-      "Escalation",
-      `Fast-forwarded simulated time to Day ${newElapsedDays} (${phaseInfo.name}). ${notifications.length} escalation alerts generated.`
-    );
-
     return NextResponse.json({
       success: true,
       simulatedElapsedDays: newElapsedDays,

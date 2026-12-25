@@ -107,6 +107,34 @@ test.describe("Safety check-in and Settings", () => {
   });
 });
 
+test.describe("Security log", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+
+  test("says what happened in plain words, at the reader's own time, and says when it cannot load", async ({ page, request }) => {
+    await resetServer(request);
+    await signUp(page);
+    await page.route("**/api/audit", async (r) => {
+      const res = await r.fetch();
+      const { logs } = await res.json();
+      const saved = { id: "x", event: "noteSaved", facts: { section: "banks.nominees" }, at: "2026-12-25T20:00:00.000Z" };
+      const old = { id: "y", action: "Safety timer resumed", category: "Heartbeat", details: "From an older version.", timestamp: "9:00:00 AM 1/1/2026" };
+      await r.fulfill({ json: { success: true, logs: [saved, old, ...logs] } });
+    });
+    await gotoUnlocked(page, "/audit");
+    await expect(page.getByText(/^A note in .+ was encrypted on your phone and saved\.$/)).toBeVisible();
+    await expect(page.getByText(/banks\.nominees/)).toBeHidden();
+    await expect(page.getByText(/26 December 2026 at 1:30/)).toBeVisible();
+    await expect(page.getByText("From an older version.")).toBeVisible();
+    await expect(page.getByText("Your account is ready")).toBeVisible();
+
+    await page.unrouteAll();
+    await page.route("**/api/audit", (r) => r.abort());
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(page.getByText(/We could not load this list/)).toBeVisible();
+    await expect(page.getByText(/Nothing has happened on your account/)).toBeHidden();
+  });
+});
+
 test.describe("Vacation mode", () => {
   test.beforeEach(async ({ page, request }) => {
     await resetServer(request);

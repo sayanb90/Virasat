@@ -6,6 +6,7 @@
  * passphrases, master keys or the handover code.
  */
 
+import type { ActivityEvent, AuditLogRecord, StopReason } from "./activity";
 import type { LanguageCode } from "../i18n/languages";
 import { randomBytes } from "node:crypto";
 import { now as clockNow } from "../auth/clock";
@@ -153,14 +154,7 @@ export interface AccountSettings {
   vacationStartedAt: string | null;
 }
 
-export interface AuditLogRecord {
-  id: string;
-  action: string;
-  category: "Crypto" | "ZeroKnowledgeSync" | "Heartbeat" | "Escalation" | "BeneficiaryClaim";
-  details: string;
-  timestamp: string;
-  ipAddress: string;
-}
+export type { AuditLogRecord } from "./activity";
 
 /**
  * One account's vault. Every route reaches it through `vaultFor(userId)`
@@ -222,21 +216,16 @@ export class MockZeroKnowledgeDatabase {
     // A new account starts empty. The demo beneficiary that used to be seeded
     // here belonged to nobody, and with real accounts it would appear in
     // every one of them.
-    this.logAudit(
-      "Database Initialized",
-      "ZeroKnowledgeSync",
-      "Initialized Zero-Knowledge Storage Engine & Cryptographic State"
-    );
+    this.log("accountReady");
   }
 
-  public logAudit(action: string, category: AuditLogRecord["category"], details: string) {
+  /** Records an event for the security log. The words are in ./activity.ts. */
+  public log(event: ActivityEvent, facts?: Record<string, string | number>, at: Date = clockNow()): void {
     this.auditLogs.unshift({
-      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      action,
-      category,
-      details,
-      timestamp: new Date().toLocaleTimeString() + " " + new Date().toLocaleDateString(),
-      ipAddress: "127.0.0.1 (Client-Encrypted)",
+      id: `audit-${randomBytes(6).toString("hex")}`,
+      event,
+      ...(facts ? { facts } : {}),
+      at: at.toISOString(),
     });
   }
 
@@ -247,11 +236,7 @@ export class MockZeroKnowledgeDatabase {
 
   public addVaultItem(item: VaultItemRecord): VaultItemRecord {
     this.vaultItems.set(item.id, item);
-    this.logAudit(
-      "Ciphertext Blob Uploaded",
-      "ZeroKnowledgeSync",
-      `Stored a note (${item.subcategoryId}) as AES-256-GCM ciphertext.`
-    );
+    this.log("noteSaved", { section: item.subcategoryId });
     return item;
   }
 
@@ -272,11 +257,7 @@ export class MockZeroKnowledgeDatabase {
       updatedAt: new Date().toISOString(),
     };
     this.vaultItems.set(id, updated);
-    this.logAudit(
-      "Ciphertext Blob Replaced",
-      "ZeroKnowledgeSync",
-      `Re-encrypted a note (${updated.subcategoryId}) and replaced the stored ciphertext.`
-    );
+    this.log("noteChanged", { section: updated.subcategoryId });
     return updated;
   }
 
@@ -288,7 +269,7 @@ export class MockZeroKnowledgeDatabase {
     const item = this.vaultItems.get(id);
     if (item) {
       this.vaultItems.delete(id);
-      this.logAudit("Vault Item Deleted", "ZeroKnowledgeSync", `Purged a note's ciphertext (${item.subcategoryId}).`);
+      this.log("noteDeleted", { section: item.subcategoryId });
       return true;
     }
     return false;
@@ -301,7 +282,7 @@ export class MockZeroKnowledgeDatabase {
 
   public addBeneficiary(ben: BeneficiaryRecord): BeneficiaryRecord {
     this.beneficiaries.set(ben.id, ben);
-    this.logAudit("Beneficiary Added", "Crypto", `Named ${ben.name} as a Beneficiary.`);
+    this.log("beneficiaryNamed", { name: ben.name });
     return ben;
   }
 
@@ -310,7 +291,7 @@ export class MockZeroKnowledgeDatabase {
     if (!ben) return false;
     this.beneficiaries.delete(id);
     this.familyCopies.delete(id);
-    this.holderRemoved(ben.name, "Beneficiary");
+    this.holderRemoved(ben.name, "beneficiary");
     return true;
   }
 
@@ -321,11 +302,7 @@ export class MockZeroKnowledgeDatabase {
 
   public updateSettings(patch: Partial<AccountSettings>): AccountSettings {
     this.settings = { ...this.settings, ...patch };
-    this.logAudit(
-      "Settings Updated",
-      "Heartbeat",
-      `Changed ${Object.keys(patch).join(", ")}.`
-    );
+    if (patch.checkInCycleDays !== undefined) this.log("cycleChanged", { days: patch.checkInCycleDays });
     return this.getSettings();
   }
 
@@ -342,11 +319,7 @@ export class MockZeroKnowledgeDatabase {
       vacationUntil: until.toISOString(),
       vacationStartedAt: now.toISOString(),
     };
-    this.logAudit(
-      "Vacation Mode Started",
-      "Heartbeat",
-      `Safety timer paused until ${until.toISOString().slice(0, 10)}.`
-    );
+    this.log("vacationStarted", { date: until.toISOString() }, now);
     return this.getSettings();
   }
 
@@ -383,11 +356,7 @@ export class MockZeroKnowledgeDatabase {
     }
 
     this.settings = { ...this.settings, vacationUntil: null, vacationStartedAt: null };
-    this.logAudit(
-      "Vacation Mode Ended",
-      "Heartbeat",
-      `Safety timer resumed. ${pausedDays} paused day(s) credited back.`
-    );
+    this.log("vacationEnded", { days: pausedDays }, now);
     return this.getSettings();
   }
 
@@ -405,7 +374,7 @@ export class MockZeroKnowledgeDatabase {
 
   public addWitness(witness: WitnessRecord): WitnessRecord {
     this.witnesses.set(witness.id, witness);
-    this.logAudit("Witness Added", "Heartbeat", `Named ${witness.name} as a Witness.`);
+    this.log("witnessNamed", { name: witness.name });
     return witness;
   }
 
@@ -413,7 +382,7 @@ export class MockZeroKnowledgeDatabase {
     const witness = this.witnesses.get(id);
     if (!witness) return false;
     this.witnesses.delete(id);
-    this.holderRemoved(witness.name, "Witness");
+    this.holderRemoved(witness.name, "witness");
     return true;
   }
 
@@ -422,9 +391,9 @@ export class MockZeroKnowledgeDatabase {
    * working at once (the lookup is by their record), and the phone is told
    * to make a new code, which makes the old email useless.
    */
-  private holderRemoved(name: string, role: string): void {
+  private holderRemoved(name: string, role: HolderRole): void {
     if (this.handover) this.handover = { ...this.handover, rotateNeeded: true };
-    this.logAudit(`${role} Removed`, "Heartbeat", `Removed ${name}. A new handover code is needed.`);
+    this.log(role === "witness" ? "witnessRemoved" : "beneficiaryRemoved", { name });
   }
 
   /** A Witness or Beneficiary, found by the private id in their link. */
@@ -468,8 +437,8 @@ export class MockZeroKnowledgeDatabase {
     for (const map of [this.witnesses, this.beneficiaries] as Array<Map<string, HolderFields>>) {
       for (const [id, holder] of map) map.set(id, { ...holder, sentAt: undefined, checkedAt: undefined });
     }
-    if (this.release && !this.release.deliveredAt) this.stopRelease("The Owner made a new handover code.");
-    this.logAudit("Handover Code Made", "Crypto", `Handover code version ${version}. legaCrypt holds one of its three pieces.`);
+    if (this.release && !this.release.deliveredAt) this.stopRelease("releaseStoppedByNewCode");
+    this.log("codeMade", undefined, at);
     return this.getHandover()!;
   }
 
@@ -515,19 +484,11 @@ export class MockZeroKnowledgeDatabase {
     // changes nothing, and nor does a Beneficiary confirming twice.
     if (!release[role]) {
       release[role] = { holderId: holder.id, name: holder.name, at: at.toISOString(), piece };
-      this.logAudit(
-        "Release Confirmation",
-        "BeneficiaryClaim",
-        `${holder.name} (${role === "witness" ? "Witness" : "Beneficiary"}) told us you have passed away.`
-      );
+      this.log(role === "witness" ? "witnessConfirmed" : "beneficiaryConfirmed", { name: holder.name }, at);
     }
     if (release.witness && release.beneficiary && !release.coolingOffEndsAt) {
       release.coolingOffEndsAt = new Date(at.getTime() + COOLING_OFF_DAYS * 86_400_000).toISOString();
-      this.logAudit(
-        "Release Cooling-Off Started",
-        "BeneficiaryClaim",
-        `Your notes go to your family on ${release.coolingOffEndsAt.slice(0, 10)} unless you stop it.`
-      );
+      this.log("releaseStarted", { date: release.coolingOffEndsAt }, at);
     }
     this.release = release;
     return { ...release };
@@ -542,11 +503,7 @@ export class MockZeroKnowledgeDatabase {
     const moved = this.release.coolingOffEndsAt !== endsAt.toISOString();
     this.release = { ...this.release, ownerWarnedAt: at.toISOString(), coolingOffEndsAt: endsAt.toISOString() };
     if (moved) {
-      this.logAudit(
-        "Release Date Moved",
-        "BeneficiaryClaim",
-        `We could not warn you until now, so your ${COOLING_OFF_DAYS} days start today. Your notes go to your family on ${endsAt.toISOString().slice(0, 10)} unless you stop it.`
-      );
+      this.log("releaseMoved", { date: endsAt.toISOString() }, at);
     }
   }
 
@@ -557,11 +514,11 @@ export class MockZeroKnowledgeDatabase {
   }
 
   /** The Owner's veto (or a new code, or a check-in). The pieces are deleted. */
-  public stopRelease(reason: string): ReleaseRecord | null {
+  public stopRelease(reason: StopReason): ReleaseRecord | null {
     const stopped = this.release;
     if (!stopped || stopped.deliveredAt) return null;
     this.release = null;
-    this.logAudit("Release Stopped", "BeneficiaryClaim", `${reason} The confirmations and their pieces were deleted.`);
+    this.log(reason);
     return stopped;
   }
 
@@ -571,11 +528,7 @@ export class MockZeroKnowledgeDatabase {
     if (!r || r.coolingOffEndsAt || r.deliveredAt) return null;
     if (at.getTime() - new Date(r.startedAt).getTime() < LONE_CONFIRMATION_DAYS * 86_400_000) return null;
     this.release = null;
-    this.logAudit(
-      "Release Confirmation Expired",
-      "BeneficiaryClaim",
-      `Nobody from the other side confirmed within ${LONE_CONFIRMATION_DAYS} days. The piece was deleted.`
-    );
+    this.log("releaseExpired", { days: LONE_CONFIRMATION_DAYS }, at);
     return r;
   }
 
@@ -590,7 +543,7 @@ export class MockZeroKnowledgeDatabase {
       beneficiary: beneficiary && { ...beneficiary, piece: "" },
     };
     if (this.handover) this.handover = { ...this.handover, serverPiece: "" };
-    this.logAudit("Notes Delivered", "BeneficiaryClaim", "Every Beneficiary was sent their PDF and the code. All pieces were deleted.");
+    this.log("notesDelivered", undefined, at);
   }
 
   /**
@@ -692,8 +645,8 @@ function withoutChestKey(item: VaultItemRecord): VaultItemRecord {
  * write leaves no plaintext title in the stored log.
  */
 const TITLED_ENTRY = /^(Stored note|Re-encrypted note|Purged ciphertext record) '[\s\S]*'/;
-function withoutNoteTitle<T extends { details: string }>(entry: T): T {
-  if (!TITLED_ENTRY.test(entry.details)) return entry;
+function withoutNoteTitle(entry: AuditLogRecord): AuditLogRecord {
+  if ("event" in entry || !TITLED_ENTRY.test(entry.details)) return entry;
   return { ...entry, details: entry.details.replace(/ '[\s\S]*'/, " (title removed)") };
 }
 

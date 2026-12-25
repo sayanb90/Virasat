@@ -234,7 +234,7 @@ describe("the 21 days", () => {
     const s = await setUp();
     await confirm(s.witnesses[0], s.secrets.witnessPiece, T0);
     await confirm(s.beneficiaries[0], s.secrets.beneficiaryPiece, T0);
-    assert.equal(await stopForOwner(s.userId, s.vault, "You checked in."), true);
+    assert.equal(await stopForOwner(s.userId, s.vault, "releaseStoppedByCheckIn"), true);
     assert.equal(s.vault.getRelease(), null);
     assert.ok(!JSON.stringify(s.vault.toSnapshot()).includes(s.secrets.witnessPiece), "the Witness piece was kept");
     assert.ok(!JSON.stringify(s.vault.toSnapshot()).includes(s.secrets.beneficiaryPiece), "the Beneficiary piece was kept");

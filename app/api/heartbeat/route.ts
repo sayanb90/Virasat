@@ -48,18 +48,13 @@ export async function POST(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const db = caller.vault;
-  const previousDays = db.simulatedElapsedDays;
   const { checkInCycleDays } = db.getSettings();
 
   db.checkIn();
   // Someone checking in is alive: a release in progress stops.
-  await stopForOwner(caller.user.id, db, "You checked in.");
+  await stopForOwner(caller.user.id, db, "releaseStoppedByCheckIn");
 
-  db.logAudit(
-    "Heartbeat Check-In Recorded",
-    "Heartbeat",
-    `User reset the safety timer from Day ${previousDays} back to Day 0. ${checkInCycleDays}-day cycle restarted.`
-  );
+  db.log("checkedIn");
 
   return NextResponse.json({
     success: true,
