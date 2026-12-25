@@ -1,5 +1,6 @@
 "use client";
 
+import { useSafety } from "@/components/Safety";
 import { useT } from "@/lib/i18n/app/useT";
 import React from "react";
 import Link from "next/link";
@@ -31,22 +32,25 @@ function isNested(pathname: string): boolean {
  */
 export function AppHeader({
   onOpenMenu,
-  alertCount = 0,
+  showStatus,
 }: {
   onOpenMenu: () => void;
-  alertCount?: number;
+  /** Only once signed in: before that there is nothing we could say. */
+  showStatus: boolean;
 }) {
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const nested = isNested(pathname);
 
-  const needsAttention = alertCount > 0;
-  const statusLabel = needsAttention
-    ? alertCount === 1
-      ? t("1 reminder")
-      : t("{count} reminders", { count: alertCount })
-    : t("All well");
+  const { light } = useSafety();
+  const needsAttention = light === "attention";
+  const statusLabel = {
+    checking: t("Checking…"),
+    well: t("All well"),
+    attention: t("Please look"),
+    unknown: t("Not connected"),
+  }[light];
 
   return (
     <header className="bg-[var(--ink-900)]">
@@ -88,23 +92,25 @@ export function AppHeader({
             </span>
           </Link>
 
-          <Link
-            href="/heartbeat"
-            aria-label={t("Safety status: {status}", { status: statusLabel })}
-            className={`ml-auto flex min-h-[46px] shrink-0 items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
-              needsAttention
-                ? "bg-[var(--marigold)]/20 text-white hover:bg-[var(--marigold)]/30"
-                : "bg-white/[0.08] text-white/85 hover:bg-white/[0.14] hover:text-white"
-            }`}
-          >
-            <span
-              className={`h-[8px] w-[8px] shrink-0 rounded-full ${
-                needsAttention ? "bg-[var(--marigold)]" : "bg-[#5fcf9b]"
+          {showStatus && (
+            <Link
+              href="/heartbeat"
+              aria-label={t("Safety status: {status}", { status: statusLabel })}
+              className={`ml-auto flex min-h-[46px] shrink-0 items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                needsAttention
+                  ? "bg-[var(--marigold)]/20 text-white hover:bg-[var(--marigold)]/30"
+                  : "bg-white/[0.08] text-white/85 hover:bg-white/[0.14] hover:text-white"
               }`}
-              aria-hidden="true"
-            />
-            <span className="whitespace-nowrap">{statusLabel}</span>
-          </Link>
+            >
+              <span
+                className={`h-[8px] w-[8px] shrink-0 rounded-full ${
+                  needsAttention ? "bg-[var(--marigold)]" : light === "well" ? "bg-[#5fcf9b]" : "bg-white/50"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="whitespace-nowrap">{statusLabel}</span>
+            </Link>
+          )}
         </div>
       </div>
     </header>

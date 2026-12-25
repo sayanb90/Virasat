@@ -478,10 +478,6 @@ export const hi: Record<string, string> = {
     "<q>{phone}</q> को हटाएँ? वह साइन आउट हो जाएगा और उसका PIN काम नहीं करेगा।",
   "Remove":
     "हटाएँ",
-  "1 reminder":
-    "1 याद-दहानी",
-  "{count} reminders":
-    "{count} याद-दहानियाँ",
   "All well":
     "सब ठीक है",
   "Go back":
@@ -876,4 +872,24 @@ export const hi: Record<string, string> = {
     "Google से आगे बढ़ें",
   "Continue with Facebook":
     "Facebook से आगे बढ़ें",
+  "Please look":
+    "कृपया देखें",
+  "Not connected":
+    "कनेक्शन नहीं है",
+  "Stopped. Your notes are not being sent to anyone.":
+    "रोक दिया गया। आपके नोट्स किसी को नहीं भेजे जा रहे हैं।",
+  "We could not reach legaCrypt, so this may not have been stopped. Please check your connection and press the button again.":
+    "legaCrypt से संपर्क नहीं हो पाया, इसलिए हो सकता है कि इसे रोका न गया हो। कृपया अपना इंटरनेट जाँचें और बटन फिर से दबाएँ।",
+  "We could not reach legaCrypt, so your check-in may not have been noted. Please check your connection and press the button again.":
+    "legaCrypt से संपर्क नहीं हो पाया, इसलिए हो सकता है कि आपकी ख़बर दर्ज न हुई हो। कृपया अपना इंटरनेट जाँचें और बटन फिर से दबाएँ।",
+  "We could not find out how things stand. Please check your connection and try again.":
+    "हम मौजूदा स्थिति नहीं जान पाए। कृपया अपना इंटरनेट जाँचें और फिर कोशिश करें।",
+  "We could not load your settings. Please check your connection and try again.":
+    "हम आपकी सेटिंग्स लोड नहीं कर पाए। कृपया अपना इंटरनेट जाँचें और फिर कोशिश करें।",
+  "We could not save that. Please check your connection and try again.":
+    "हम इसे सहेज नहीं पाए। कृपया अपना इंटरनेट जाँचें और फिर कोशिश करें।",
+  "We could not remove {name}. Please check your connection and try again.":
+    "हम {name} को नहीं हटा पाए। कृपया अपना इंटरनेट जाँचें और फिर कोशिश करें।",
+  "We could not note that you sent the email. Please check your connection and press the button again.":
+    "हम यह दर्ज नहीं कर पाए कि आपने ईमेल भेज दिया है। कृपया अपना इंटरनेट जाँचें और बटन फिर से दबाएँ।",
 };

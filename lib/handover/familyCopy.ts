@@ -40,10 +40,12 @@ export interface HandoverStatus {
   familyCopies: FamilyCopySummary[];
   release: ReleaseSummary | null;
   readiness: { ready: boolean; missing: Array<"code" | "witness" | "beneficiary"> };
+  /** We have started asking the Owner, or their people, whether all is well. */
+  checkInDue: boolean;
 }
 
-export async function fetchHandoverStatus(): Promise<HandoverStatus> {
-  const res = await apiFetch("/api/handover");
+export async function fetchHandoverStatus(signal?: AbortSignal): Promise<HandoverStatus> {
+  const res = await apiFetch("/api/handover", { signal });
   const data = await res.json();
   if (!data.success) throw new Error(data.error ?? "Could not load the handover code.");
   return data as HandoverStatus;

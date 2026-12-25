@@ -478,10 +478,6 @@ export const it: Record<string, string> = {
     "Rimuovere <q>{phone}</q>? Verrà disconnesso e il suo PIN smetterà di funzionare.",
   "Remove":
     "Rimuovi",
-  "1 reminder":
-    "1 promemoria",
-  "{count} reminders":
-    "{count} promemoria",
   "All well":
     "Tutto bene",
   "Go back":
@@ -876,4 +872,24 @@ export const it: Record<string, string> = {
     "Continua con Google",
   "Continue with Facebook":
     "Continua con Facebook",
+  "Please look":
+    "Da vedere",
+  "Not connected":
+    "Non connesso",
+  "Stopped. Your notes are not being sent to anyone.":
+    "Bloccato. Le Sue note non vengono inviate a nessuno.",
+  "We could not reach legaCrypt, so this may not have been stopped. Please check your connection and press the button again.":
+    "Non siamo riusciti a contattare legaCrypt, quindi potrebbe non essere stato bloccato. Controlli la connessione e prema di nuovo il pulsante.",
+  "We could not reach legaCrypt, so your check-in may not have been noted. Please check your connection and press the button again.":
+    "Non siamo riusciti a contattare legaCrypt, quindi il Suo segnale potrebbe non essere stato annotato. Controlli la connessione e prema di nuovo il pulsante.",
+  "We could not find out how things stand. Please check your connection and try again.":
+    "Non siamo riusciti a sapere come stanno le cose. Controlli la connessione e riprovi.",
+  "We could not load your settings. Please check your connection and try again.":
+    "Non siamo riusciti a caricare le Sue impostazioni. Controlli la connessione e riprovi.",
+  "We could not save that. Please check your connection and try again.":
+    "Non siamo riusciti a salvare. Controlli la connessione e riprovi.",
+  "We could not remove {name}. Please check your connection and try again.":
+    "Non siamo riusciti a rimuovere {name}. Controlli la connessione e riprovi.",
+  "We could not note that you sent the email. Please check your connection and press the button again.":
+    "Non siamo riusciti ad annotare che ha inviato l'e-mail. Controlli la connessione e prema di nuovo il pulsante.",
 };

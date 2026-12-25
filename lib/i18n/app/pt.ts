@@ -478,10 +478,6 @@ export const pt: Record<string, string> = {
     "Remover <q>{phone}</q>? A sessão será terminada e o PIN deixará de funcionar.",
   "Remove":
     "Remover",
-  "1 reminder":
-    "1 lembrete",
-  "{count} reminders":
-    "{count} lembretes",
   "All well":
     "Tudo bem",
   "Go back":
@@ -876,4 +872,24 @@ export const pt: Record<string, string> = {
     "Continuar com a Google",
   "Continue with Facebook":
     "Continuar com o Facebook",
+  "Please look":
+    "Veja, por favor",
+  "Not connected":
+    "Sem ligação",
+  "Stopped. Your notes are not being sent to anyone.":
+    "Parado. As suas notas não vão ser enviadas a ninguém.",
+  "We could not reach legaCrypt, so this may not have been stopped. Please check your connection and press the button again.":
+    "Não conseguimos contactar a legaCrypt, por isso pode não ter sido parado. Verifique a sua ligação e toque de novo no botão.",
+  "We could not reach legaCrypt, so your check-in may not have been noted. Please check your connection and press the button again.":
+    "Não conseguimos contactar a legaCrypt, por isso o seu sinal de vida pode não ter sido registado. Verifique a sua ligação e toque de novo no botão.",
+  "We could not find out how things stand. Please check your connection and try again.":
+    "Não conseguimos saber em que ponto está tudo. Verifique a sua ligação e tente novamente.",
+  "We could not load your settings. Please check your connection and try again.":
+    "Não conseguimos carregar as suas definições. Verifique a sua ligação e tente novamente.",
+  "We could not save that. Please check your connection and try again.":
+    "Não conseguimos guardar isso. Verifique a sua ligação e tente novamente.",
+  "We could not remove {name}. Please check your connection and try again.":
+    "Não conseguimos remover {name}. Verifique a sua ligação e tente novamente.",
+  "We could not note that you sent the email. Please check your connection and press the button again.":
+    "Não conseguimos registar que enviou o e-mail. Verifique a sua ligação e toque de novo no botão.",
 };

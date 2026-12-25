@@ -478,10 +478,6 @@ export const fr: Record<string, string> = {
     "Retirer <q>{phone}</q> ? Il sera déconnecté et son code PIN ne fonctionnera plus.",
   "Remove":
     "Retirer",
-  "1 reminder":
-    "1 rappel",
-  "{count} reminders":
-    "{count} rappels",
   "All well":
     "Tout va bien",
   "Go back":
@@ -876,4 +872,24 @@ export const fr: Record<string, string> = {
     "Continuer avec Google",
   "Continue with Facebook":
     "Continuer avec Facebook",
+  "Please look":
+    "À voir",
+  "Not connected":
+    "Non connecté",
+  "Stopped. Your notes are not being sent to anyone.":
+    "Arrêté. Vos notes ne sont envoyées à personne.",
+  "We could not reach legaCrypt, so this may not have been stopped. Please check your connection and press the button again.":
+    "Nous n'avons pas pu joindre legaCrypt : il se peut que rien n'ait été arrêté. Vérifiez votre connexion et appuyez à nouveau sur le bouton.",
+  "We could not reach legaCrypt, so your check-in may not have been noted. Please check your connection and press the button again.":
+    "Nous n'avons pas pu joindre legaCrypt : il se peut que votre signe de vie n'ait pas été noté. Vérifiez votre connexion et appuyez à nouveau sur le bouton.",
+  "We could not find out how things stand. Please check your connection and try again.":
+    "Nous n'avons pas pu savoir où en sont les choses. Vérifiez votre connexion et réessayez.",
+  "We could not load your settings. Please check your connection and try again.":
+    "Nous n'avons pas pu charger vos réglages. Vérifiez votre connexion et réessayez.",
+  "We could not save that. Please check your connection and try again.":
+    "Nous n'avons pas pu l'enregistrer. Vérifiez votre connexion et réessayez.",
+  "We could not remove {name}. Please check your connection and try again.":
+    "Nous n'avons pas pu retirer {name}. Vérifiez votre connexion et réessayez.",
+  "We could not note that you sent the email. Please check your connection and press the button again.":
+    "Nous n'avons pas pu noter que vous avez envoyé l'e-mail. Vérifiez votre connexion et appuyez à nouveau sur le bouton.",
 };

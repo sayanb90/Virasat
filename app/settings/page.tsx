@@ -1,5 +1,6 @@
 "use client";
 
+import { useSafety } from "@/components/Safety";
 import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -36,6 +37,7 @@ export default function SettingsPage() {
   const t = useT();
   const { country, setCountry, taxonomy } = useLocale();
   const { vaultKey, vaultKeyHex, lock } = useVaultSession();
+  const { refresh } = useSafety();
 
   const [open, setOpen] = useState<string | null>(null);
   const [settings, setSettings] = useState<AccountSettings | null>(null);
@@ -43,6 +45,7 @@ export default function SettingsPage() {
   const [vacationPresets, setVacationPresets] = useState<VacationPreset[]>([]);
   const [onVacation, setOnVacation] = useState(false);
   const [languages, setLanguages] = useState<Array<{ code: LanguageCode; name: string }>>([]);
+  const [settingsError, setSettingsError] = useState("");
   const [languageError, setLanguageError] = useState("");
   const [saving, setSaving] = useState(false);
   const [revealKey, setRevealKey] = useState(false);
@@ -68,7 +71,8 @@ export default function SettingsPage() {
       try {
         const res = await apiFetch("/api/settings");
         const data = await res.json();
-        if (cancelled || !data.success) return;
+        if (cancelled) return;
+        if (!data.success) throw new Error(data.error);
         setSettings(data.settings);
         setLanguages(data.languages ?? []);
         setCycleOptions(data.cycleOptions);
@@ -76,6 +80,7 @@ export default function SettingsPage() {
         setOnVacation(data.onVacation);
       } catch (err) {
         console.error("Could not load settings:", err);
+        if (!cancelled) setSettingsError("We could not load your settings. Please check your connection and try again.");
       }
     })();
     return () => {
@@ -85,6 +90,7 @@ export default function SettingsPage() {
 
   const patch = async (body: Record<string, unknown>) => {
     setSaving(true);
+    setSettingsError("");
     try {
       const res = await apiFetch("/api/settings", {
         method: "PATCH",
@@ -92,12 +98,13 @@ export default function SettingsPage() {
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (data.success) {
-        setSettings(data.settings);
-        setOnVacation(data.onVacation);
-      }
+      if (!data.success) throw new Error(data.error);
+      setSettings(data.settings);
+      setOnVacation(data.onVacation);
+      void refresh();
     } catch (err) {
       console.error("Could not save settings:", err);
+      setSettingsError("We could not save that. Please check your connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -194,6 +201,7 @@ export default function SettingsPage() {
               />
             ))}
           </div>
+          <ErrorText>{t(settingsError)}</ErrorText>
           <SettingsLink href="/heartbeat" label={t("See where you are in the cycle")} />
         </Accordion>
 
@@ -243,6 +251,7 @@ export default function SettingsPage() {
               </p>
             </>
           )}
+          <ErrorText>{t(settingsError)}</ErrorText>
         </Accordion>
 
         <Accordion id="data" label={t("My data")} open={open === "data"} onToggle={toggle}>
