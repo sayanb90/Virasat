@@ -44,6 +44,7 @@ import {
 import { languageFor } from "../i18n/languages";
 import { text } from "../i18n/translate";
 import { requestPersist } from "../persistence/signal";
+import type { StopReason } from "../state/activity";
 import { applyLiveEvent } from "../billing/apply";
 import { deriveHandoverCode, isPiece, pieceHash, type HolderRole } from "./code";
 
@@ -292,7 +293,7 @@ async function warnOwner(
 }
 
 /** Ends a release and tells the people who confirmed. */
-async function stop(found: { vault: MockZeroKnowledgeDatabase; owner: Owner }, reason: string): Promise<boolean> {
+async function stop(found: { vault: MockZeroKnowledgeDatabase; owner: Owner }, reason: StopReason): Promise<boolean> {
   const stopped = found.vault.stopRelease(reason);
   if (!stopped) return false;
   const ctx = templateContext(found.owner);
@@ -323,14 +324,14 @@ export async function stopByToken(token: unknown): Promise<Outcome<{ stopped: tr
     const owner = ownerOf(userId);
     if (!owner) break;
     if (release.deliveredAt) return fail(409, "Your notes have already been sent to your family.");
-    await stop({ vault, owner }, "Stopped by you, from the email link.");
+    await stop({ vault, owner }, "releaseStoppedByEmail");
     return { ok: true, data: { stopped: true } };
   }
   return fail(404, "There is nothing to stop. This link may already have been used.");
 }
 
 /** The Owner, signed in, stops a release: the button on the Safety screen, or a check-in. */
-export async function stopForOwner(userId: string, vault: MockZeroKnowledgeDatabase, reason: string): Promise<boolean> {
+export async function stopForOwner(userId: string, vault: MockZeroKnowledgeDatabase, reason: StopReason): Promise<boolean> {
   const owner = ownerOf(userId);
   if (!owner) return Boolean(vault.stopRelease(reason));
   return stop({ vault, owner }, reason);
@@ -346,7 +347,7 @@ export async function replaceHandover(
   vault: MockZeroKnowledgeDatabase,
   upload: Parameters<MockZeroKnowledgeDatabase["setHandover"]>[0]
 ): Promise<HandoverRecord> {
-  await stopForOwner(userId, vault, "You made a new handover code.");
+  await stopForOwner(userId, vault, "releaseStoppedByNewCode");
   return vault.setHandover(upload);
 }
 
@@ -432,7 +433,7 @@ async function deliver(
     if (!copy || copy.handoverVersion !== handover.version) {
       // Nothing to send that the code would open. The Owner cannot fix this
       // now, so it is recorded rather than retried for ever.
-      vault.logAudit("Delivery Skipped", "BeneficiaryClaim", `${b.name} had no family copy made with the current code.`);
+      vault.log("deliverySkipped", { name: b.name });
       out.errors.push(`${owner.userId}: ${b.id} has no current family copy.`);
       continue;
     }

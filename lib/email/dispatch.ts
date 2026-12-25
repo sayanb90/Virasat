@@ -8,6 +8,7 @@
  * fact the expected pattern.
  */
 
+import { now } from "../auth/clock";
 import type { MockZeroKnowledgeDatabase } from "@/lib/state/mockDatabase";
 import {
   getPhaseFromElapsedDays,
@@ -140,13 +141,12 @@ export async function dispatchDueEmails(
     }
   }
 
-  if (summary.sent > 0) {
-    db.logAudit(
-      "Escalation Email Dispatched",
-      "Escalation",
-      `Sent ${summary.sent} email(s) for Day ${elapsed} of a ${checkInCycleDays}-day cycle.` +
-        (summary.failed > 0 ? ` ${summary.failed} failed.` : "")
-    );
+  if (summary.sent > 0) db.log("remindersSent", { count: summary.sent });
+  if (summary.failed > 0) {
+    // Tried again each day and each time the app opens: one line a day will do.
+    const today = now().toISOString().slice(0, 10);
+    const told = db.getAuditLogs().some((e) => "event" in e && e.event === "remindersFailed" && e.at.startsWith(today));
+    if (!told) db.log("remindersFailed", { count: summary.failed });
   }
 
   return summary;

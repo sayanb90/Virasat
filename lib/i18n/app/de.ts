@@ -498,12 +498,8 @@ export const de: Record<string, string> = {
     "Copyright {year} legaCrypt. Alle Rechte vorbehalten.",
   "Breadcrumb":
     "Navigationspfad",
-  "Encryption":
-    "Verschlüsselung",
   "Saved securely":
     "Sicher gespeichert",
-  "Reminders":
-    "Erinnerungen",
   "Handover":
     "Übergabe",
   "Something went wrong. Please try again.":
@@ -892,4 +888,108 @@ export const de: Record<string, string> = {
     "Wir konnten {name} nicht entfernen. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
   "We could not note that you sent the email. Please check your connection and press the button again.":
     "Wir konnten nicht notieren, dass Sie die E-Mail abgeschickt haben. Bitte prüfen Sie Ihre Verbindung und tippen Sie noch einmal auf die Schaltfläche.",
+  "Your people":
+    "Ihre Vertrauten",
+  "Your account is ready":
+    "Ihr Konto ist bereit",
+  "Your encrypted notes were set up.":
+    "Ihre verschlüsselten Notizen wurden eingerichtet.",
+  "Note saved":
+    "Notiz gespeichert",
+  "A note in {section} was encrypted on your phone and saved.":
+    "Eine Notiz unter {section} wurde auf Ihrem Telefon verschlüsselt und gespeichert.",
+  "Note changed":
+    "Notiz geändert",
+  "A note in {section} was encrypted on your phone and saved again.":
+    "Eine Notiz unter {section} wurde auf Ihrem Telefon verschlüsselt und neu gespeichert.",
+  "Note deleted":
+    "Notiz gelöscht",
+  "A note in {section} was deleted.":
+    "Eine Notiz unter {section} wurde gelöscht.",
+  "Witness named":
+    "Zeuge benannt",
+  "You named {name} as a Witness.":
+    "Sie haben {name} als Zeugen benannt.",
+  "Witness removed":
+    "Zeuge entfernt",
+  "You removed {name}. Everyone needs a new email from you.":
+    "Sie haben {name} entfernt. Alle brauchen eine neue E-Mail von Ihnen.",
+  "Beneficiary named":
+    "Begünstigter benannt",
+  "You named {name} as a Beneficiary.":
+    "Sie haben {name} als Begünstigten benannt.",
+  "Beneficiary removed":
+    "Begünstigter entfernt",
+  "New handover code":
+    "Neuer Übergabe-Code",
+  "Your phone made a new handover code. legaCrypt keeps only one of its three pieces.":
+    "Ihr Telefon hat einen neuen Übergabe-Code erstellt. legaCrypt bewahrt nur einen seiner drei Teile auf.",
+  "You told us you are well":
+    "Sie haben sich gemeldet",
+  "The safety timer started again from the beginning.":
+    "Die Sicherheitsuhr hat wieder von vorn begonnen.",
+  "Check-in interval changed":
+    "Abstand der Lebenszeichen geändert",
+  "legaCrypt now stays silent for {days} days before it asks whether you are well.":
+    "legaCrypt bleibt jetzt {days} Tage still, bevor es fragt, ob es Ihnen gut geht.",
+  "Vacation mode on":
+    "Urlaubsmodus eingeschaltet",
+  "The safety timer is paused until {date}.":
+    "Die Sicherheitsuhr ist bis zum {date} angehalten.",
+  "Vacation mode off":
+    "Urlaubsmodus ausgeschaltet",
+  "The safety timer is running again. Days given back to you: {days}.":
+    "Die Sicherheitsuhr läuft wieder. Ihnen angerechnete Tage: {days}.",
+  "Reminders sent":
+    "Erinnerungen verschickt",
+  "We had not heard from you for a while. Emails sent: {count}.":
+    "Wir hatten eine Weile nichts von Ihnen gehört. Verschickte E-Mails: {count}.",
+  "Some reminders did not go out":
+    "Einige Erinnerungen gingen nicht hinaus",
+  "Emails that could not be sent: {count}.":
+    "Nicht verschickte E-Mails: {count}.",
+  "Someone told us you have passed away":
+    "Jemand hat uns mitgeteilt, dass Sie verstorben sind",
+  "{name}, a Witness, confirmed it.":
+    "Bestätigt von {name} (Zeuge).",
+  "{name}, a Beneficiary, confirmed it.":
+    "Bestätigt von {name} (Begünstigter).",
+  "The 21 days have started":
+    "Die 21 Tage haben begonnen",
+  "The 21 days start again":
+    "Die 21 Tage beginnen neu",
+  "We could not warn you until now, so you have the full time from today. Your notes go to your family on {date} unless you stop it.":
+    "Wir konnten Sie erst jetzt warnen. Deshalb haben Sie ab heute die volle Zeit. Ihre Notizen gehen am {date} an Ihre Familie, wenn Sie es nicht stoppen.",
+  "Handover stopped":
+    "Übergabe gestoppt",
+  "You told us you are well. What had been confirmed was deleted.":
+    "Sie haben sich gemeldet. Was bestätigt worden war, wurde gelöscht.",
+  "You stopped it in the app. What had been confirmed was deleted.":
+    "Sie haben sie in der App gestoppt. Was bestätigt worden war, wurde gelöscht.",
+  "It was stopped with the link in our email to you. What had been confirmed was deleted.":
+    "Sie wurde mit dem Link in unserer E-Mail an Sie gestoppt. Was bestätigt worden war, wurde gelöscht.",
+  "You made a new handover code. What had been confirmed was deleted.":
+    "Sie haben einen neuen Übergabe-Code erstellt. Was bestätigt worden war, wurde gelöscht.",
+  "A confirmation ran out":
+    "Eine Bestätigung ist abgelaufen",
+  "Nobody from the other side confirmed within {days} days, so it was deleted.":
+    "Von der anderen Seite hat innerhalb von {days} Tagen niemand bestätigt. Deshalb wurde sie gelöscht.",
+  "Notes sent to your family":
+    "Notizen an Ihre Familie geschickt",
+  "Every Beneficiary was sent their PDF and its code. legaCrypt deleted the pieces of the code it held.":
+    "Alle Begünstigten haben ihre PDF-Datei und den Code erhalten. legaCrypt hat die Teile des Codes gelöscht, die es hatte.",
+  "Notes not sent":
+    "Notizen nicht verschickt",
+  "{name} had no copy of your notes made with the newest handover code.":
+    "Für {name} gab es keine Kopie Ihrer Notizen mit dem neuesten Übergabe-Code.",
+  "Please enter their name.":
+    "Bitte geben Sie den Namen der Person ein.",
+  "That name or address is too long.":
+    "Dieser Name oder diese Adresse ist zu lang.",
+  "That is your own address. Please name someone else.":
+    "Das ist Ihre eigene Adresse. Bitte benennen Sie jemand anderen.",
+  "You have already named that person.":
+    "Diese Person haben Sie bereits benannt.",
+  "You can name at most {count} Witnesses.":
+    "Sie können höchstens {count} Zeugen benennen.",
 };
