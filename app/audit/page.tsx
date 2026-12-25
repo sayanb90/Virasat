@@ -8,11 +8,10 @@ import { Button } from "@/components/ui/Button";
 import { ErrorText } from "@/components/auth/Fields";
 import { ACTIVITY, type AuditLogRecord } from "@/lib/state/activity";
 import { useLocale } from "@/lib/locale/LocaleProvider";
-import { describeSubcategory, type CountryCode } from "@/lib/taxonomy";
 import { apiFetch } from "@/lib/auth/client";
 
 /** One entry in words. Entries from before events were recorded stay as they were written. */
-function inWords(log: AuditLogRecord, t: Translate, country: CountryCode) {
+function inWords(log: AuditLogRecord, t: Translate, describe: (section: string) => { subcategoryLabel: string }) {
   if (!("event" in log)) return { title: log.action, details: log.details, when: log.timestamp };
   const entry = ACTIVITY[log.event];
   const { date, section, ...facts } = log.facts ?? {};
@@ -22,7 +21,7 @@ function inWords(log: AuditLogRecord, t: Translate, country: CountryCode) {
     details: t(entry.details, {
       ...facts,
       ...(date ? { date: t.date(date) } : {}),
-      ...(section ? { section: describeSubcategory(country, String(section)).subcategoryLabel } : {}),
+      ...(section ? { section: describe(String(section)).subcategoryLabel } : {}),
     }),
     when: t.dateTime(log.at),
   };
@@ -31,7 +30,7 @@ function inWords(log: AuditLogRecord, t: Translate, country: CountryCode) {
 export default function SecurityLogPage() {
   const t = useT();
   const [logs, setLogs] = useState<AuditLogRecord[]>([]);
-  const { country } = useLocale();
+  const { describe } = useLocale();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
@@ -93,7 +92,7 @@ export default function SecurityLogPage() {
         <>
           <ol className="space-y-3">
             {logs.map((log) => {
-              const entry = inWords(log, t, country);
+              const entry = inWords(log, t, describe);
               return (
                 <li key={log.id} className="rounded-[16px] border border-[var(--border)] bg-white p-4">
                   <p className="text-[18px] font-bold leading-snug text-[var(--text)]">{entry.title}</p>

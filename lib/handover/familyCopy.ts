@@ -10,7 +10,8 @@
  */
 
 import { apiFetch, getAuthState } from "../auth/client";
-import { languageFor } from "../i18n/languages";
+import { categoryText } from "../i18n/categories";
+import { languageFor, type LanguageCode } from "../i18n/languages";
 import { appCountry } from "../locale/appCountry";
 import { describeSubcategory } from "../taxonomy";
 import type { CountryCode } from "../taxonomy/types";
@@ -134,14 +135,14 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function pdfNotes(notes: Note[], vaultKey: CryptoKey, country: CountryCode): Promise<PdfNote[]> {
+async function pdfNotes(notes: Note[], vaultKey: CryptoKey, country: CountryCode, lang: LanguageCode): Promise<PdfNote[]> {
   const out: PdfNote[] = [];
   for (const n of notes) {
     const { body, fileName, fileMimeType, fileBuffer } = await decryptNoteBody(n, vaultKey);
     const { groupLabel, subcategoryLabel } = describeSubcategory(country, n.subcategoryId);
     out.push({
       title: n.title,
-      category: `${groupLabel} · ${subcategoryLabel}`,
+      category: `${categoryText(lang, groupLabel)} · ${categoryText(lang, subcategoryLabel)}`,
       body,
       updatedAt: n.updatedAt,
       ...(fileBuffer && fileName
@@ -198,7 +199,7 @@ export async function refreshFamilyCopies(
       ownerName: owner.name,
       lang: languageFor(owner),
       beneficiaryName: b.name,
-      notes: await pdfNotes(theirs, vaultKey, options.country ?? appCountry(getAuthState().user)),
+      notes: await pdfNotes(theirs, vaultKey, options.country ?? appCountry(getAuthState().user), languageFor(owner)),
       code: secrets.code,
       fonts: await (options.fonts ?? loadBundledFonts)(),
     });
