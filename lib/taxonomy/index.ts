@@ -1,6 +1,15 @@
 import { CATEGORY_TREE } from "./tree";
-import { INTL_PACK } from "./locales/intl";
+import { AU_PACK } from "./locales/au";
+import { CA_PACK } from "./locales/ca";
+import { DE_PACK } from "./locales/de";
+import { ES_PACK } from "./locales/es";
+import { FR_PACK } from "./locales/fr";
+import { GB_PACK } from "./locales/gb";
 import { IN_PACK } from "./locales/in";
+import { INTL_PACK } from "./locales/intl";
+import { IT_PACK } from "./locales/it";
+import { PT_PACK } from "./locales/pt";
+import { US_PACK } from "./locales/us";
 import type { CategoryGroupDef, CountryCode, LocalePack, SubcategoryDef } from "./types";
 
 export * from "./types";
@@ -8,24 +17,33 @@ export { CATEGORY_TREE } from "./tree";
 
 export const LOCALE_PACKS: Record<CountryCode, LocalePack> = {
   IN: IN_PACK,
+  AU: AU_PACK,
+  CA: CA_PACK,
+  FR: FR_PACK,
+  DE: DE_PACK,
+  IT: IT_PACK,
+  PT: PT_PACK,
+  ES: ES_PACK,
+  GB: GB_PACK,
+  US: US_PACK,
   INTL: INTL_PACK,
 };
 
 export const DEFAULT_COUNTRY: CountryCode = "IN";
+export const INTERNATIONAL: CountryCode = "INTL";
 
-/** Countries offered in the onboarding picker and in Settings. */
-export const COUNTRY_OPTIONS: { code: CountryCode; name: string }[] = [
-  { code: "IN", name: IN_PACK.name },
-  { code: "INTL", name: INTL_PACK.name },
-];
+/** Countries offered on the welcome screen and in Settings: India first, then by English name. */
+export const COUNTRY_OPTIONS: { code: CountryCode; name: string }[] = Object.values(LOCALE_PACKS).map(({ code, name }) => ({
+  code,
+  name,
+}));
 
 export function isCountryCode(value: unknown): value is CountryCode {
-  return value === "IN" || value === "INTL";
+  return typeof value === "string" && Object.hasOwn(LOCALE_PACKS, value);
 }
 
 /**
- * Applies a locale pack's label/helper overrides, additions, hidden flags and
- * ordering to the universal tree. Pure — safe to call on the server, in tests,
+ * Applies a locale pack's label/helper overrides, additions and ordering to the universal tree. Pure — safe to call on the server, in tests,
  * or during render.
  */
 export function resolveTaxonomy(country: CountryCode): CategoryGroupDef[] {
@@ -34,19 +52,7 @@ export function resolveTaxonomy(country: CountryCode): CategoryGroupDef[] {
   return CATEGORY_TREE.map((group) => {
     const overrides = pack.subcategories ?? {};
 
-    const patched: SubcategoryDef[] = group.subcategories
-      .map((sub) => {
-        const o = overrides[sub.id];
-        if (!o) return sub;
-        if (o.hidden) return null;
-        return {
-          ...sub,
-          ...(o.label !== undefined ? { label: o.label } : {}),
-          ...(o.helper !== undefined ? { helper: o.helper } : {}),
-          ...(o.essential !== undefined ? { essential: o.essential } : {}),
-        };
-      })
-      .filter((s): s is SubcategoryDef => s !== null);
+    const patched: SubcategoryDef[] = group.subcategories.map((sub) => ({ ...sub, ...overrides[sub.id] }));
 
     const added = pack.additions?.[group.id] ?? [];
     const combined = [...patched, ...added];
@@ -79,6 +85,26 @@ function applyOrder(subs: SubcategoryDef[], lead: string[]): SubcategoryDef[] {
     if (byId.has(sub.id)) ordered.push(sub);
   }
   return ordered;
+}
+
+/**
+ * The tree, plus any section from another country's pack that holds a note.
+ * Someone who changes country keeps seeing everything they have written.
+ */
+export function withNotes(taxonomy: CategoryGroupDef[], subcategoryIds: Iterable<string>): CategoryGroupDef[] {
+  const shown = new Set(taxonomy.flatMap((g) => g.subcategories.map((s) => s.id)));
+  const missing = [...new Set(subcategoryIds)].filter((id) => !shown.has(id));
+  if (missing.length === 0) return taxonomy;
+  return taxonomy.map((group) => {
+    const extra = missing.flatMap((id) => {
+      for (const pack of Object.values(LOCALE_PACKS)) {
+        const match = pack.additions?.[group.id]?.find((s) => s.id === id);
+        if (match) return [match];
+      }
+      return [];
+    });
+    return extra.length ? { ...group, subcategories: [...group.subcategories, ...extra] } : group;
+  });
 }
 
 export function findGroup(country: CountryCode, groupId: string): CategoryGroupDef | undefined {

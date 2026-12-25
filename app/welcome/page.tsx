@@ -9,6 +9,7 @@ import { BottomBar } from "@/components/ui/BottomBar";
 import { useLocale } from "@/lib/locale/LocaleProvider";
 import { rememberLanguage } from "@/lib/i18n/appLanguage";
 import { languageOptions } from "@/lib/i18n/languages";
+import { chooseCountryOnThisPhone } from "@/lib/locale/appCountry";
 import { COUNTRY_OPTIONS } from "@/lib/taxonomy";
 
 const STEPS = [
@@ -35,7 +36,7 @@ const languages = languageOptions();
 export default function WelcomePage() {
   const t = useT();
   const router = useRouter();
-  const { country, setCountry } = useLocale();
+  const { country } = useLocale();
   const [accepted, setAccepted] = useState(false);
 
   return (
@@ -92,7 +93,7 @@ export default function WelcomePage() {
                       id="welcome-country"
                       label={t("Country of residence")}
                       value={country}
-                      onChange={setCountry}
+                      onChange={chooseCountryOnThisPhone}
                       options={COUNTRY_OPTIONS.map((o) => ({ value: o.code, name: t(o.name) }))}
                     />
 

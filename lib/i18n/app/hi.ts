@@ -172,10 +172,6 @@ export const hi: Record<string, string> = {
     "हो सकता है लिंक पुराना हो या थोड़ा अलग लिखा गया हो। आपके नोट्स जैसे थे वैसे ही हैं।",
   "See my notes":
     "मेरे नोट्स देखें",
-  "This section does not apply in the country you have selected, so it is hidden from your categories. Your notes in it are safe, and will reappear if you switch back.":
-    "यह हिस्सा आपके चुने हुए देश के लिए नहीं है, इसलिए छिपा दिया गया है। इसमें आपके नोट्स सुरक्षित हैं और देश वापस बदलने पर फिर दिखेंगे।",
-  "There is nothing filed here.":
-    "यहाँ कुछ नहीं रखा है।",
   "Back to categories":
     "श्रेणियों पर वापस जाएँ",
   "All":
@@ -992,4 +988,28 @@ export const hi: Record<string, string> = {
     "आप इस व्यक्ति को पहले ही चुन चुके हैं।",
   "You can name at most {count} Witnesses.":
     "आप ज़्यादा से ज़्यादा {count} गवाह चुन सकते हैं।",
+  "United States":
+    "अमेरिका",
+  "United Kingdom":
+    "ब्रिटेन",
+  "Canada":
+    "कनाडा",
+  "Australia":
+    "ऑस्ट्रेलिया",
+  "Germany":
+    "जर्मनी",
+  "France":
+    "फ़्रांस",
+  "Spain":
+    "स्पेन",
+  "Italy":
+    "इटली",
+  "Portugal":
+    "पुर्तगाल",
+  "Would you like legaCrypt in {language} too?":
+    "क्या आप legaCrypt को {language} में भी इस्तेमाल करना चाहेंगे?",
+  "This section belongs to another country, and there is nothing in it.":
+    "यह हिस्सा किसी दूसरे देश के लिए है, और इसमें कुछ नहीं है।",
+  "We could not load your notes. Please check your connection and try again.":
+    "हम आपके नोट्स लोड नहीं कर पाए। कृपया अपना इंटरनेट जाँचें और फिर कोशिश करें।",
 };

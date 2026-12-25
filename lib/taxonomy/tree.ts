@@ -240,6 +240,12 @@ export const CATEGORY_TREE: CategoryGroupDef[] = [
         essential: true,
       },
       {
+        id: "family.wishes",
+        label: "My Health Wishes",
+        helper: "Where your written wishes about medical treatment are kept, and who can speak for you if you cannot",
+        essential: true,
+      },
+      {
         id: "family.lawyers",
         label: "Lawyers & Advisers",
         helper: "Contact details for any lawyers, solicitors or agents, including any power of attorney",

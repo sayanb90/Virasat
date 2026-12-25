@@ -13,7 +13,9 @@
  * Adding a market is therefore a content task, not a refactor.
  */
 
-export type CountryCode = "IN" | "INTL";
+import type { LanguageCode } from "../i18n/languages";
+
+export type CountryCode = "IN" | "AU" | "CA" | "DE" | "ES" | "FR" | "GB" | "IT" | "PT" | "US" | "INTL";
 
 export type IconKey =
   | "insurance"
@@ -52,11 +54,21 @@ export interface LocalePack {
   code: CountryCode;
   /** Shown in the country picker. */
   name: string;
+  /**
+   * The language that comes with this country, if it is switched on. The
+   * Owner can still change it. Left out where families read several: choosing
+   * India or Canada changes nothing.
+   */
+  language?: LanguageCode;
   /** Group label overrides, keyed by group id. */
   groups?: Record<string, string>;
   /** Subcategory overrides, keyed by subcategory id. */
-  subcategories?: Record<string, Partial<Omit<SubcategoryDef, "id">> & { hidden?: boolean }>;
-  /** Extra subcategories appended to a group, keyed by group id. */
+  subcategories?: Record<string, Pick<SubcategoryDef, "label" | "helper"> & { essential?: boolean }>;
+  /**
+   * Extra subcategories appended to a group, keyed by group id. Two packs may
+   * use the same id for the same thing under another name (banks.nominees).
+   * A pack never hides a shared one: there may be a note in it.
+   */
   additions?: Record<string, SubcategoryDef[]>;
   /**
    * Explicit subcategory ordering for a group, keyed by group id. Ids listed

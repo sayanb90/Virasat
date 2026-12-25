@@ -27,6 +27,24 @@ Feature: Localised Category Taxonomy
     When the user switches their country to "INTL"
     Then the note should still describe its category as "Nominee Details"
 
+  Scenario Outline: Each country names what its families look for
+    Given the taxonomy is resolved for "<country>"
+    Then the subcategory "<section>" should be labelled "<label>"
+    And every subcategory should have a non-empty guidance line
+
+    Examples:
+      | country | section          | label                                       |
+      | US      | banks.nominees   | Beneficiary Designations                    |
+      | CA      | banks.nominees   | Beneficiaries & Successor Holders           |
+      | AU      | banks.nominees   | Super Death Benefit Nominations             |
+      | GB      | family.care      | Lasting Power of Attorney                   |
+      | DE      | family.wishes    | Living Will (Patientenverfügung)            |
+      | FR      | family.livret    | Family Record Book (Livret de famille)      |
+      | ES      | family.will      | Will & Notary (Testamento, notaría)         |
+      | IT      | family.wishes    | Advance Treatment Wishes (DAT)              |
+      | PT      | family.wishes    | Living Will (Testamento vital)              |
+      | INTL    | family.wishes    | My Health Wishes                            |
+
   Scenario: Every subcategory carries plain-English guidance
     Given the taxonomy is resolved for "IN"
     Then every subcategory should have a non-empty guidance line

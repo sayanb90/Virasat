@@ -9,9 +9,10 @@
  * finished, is the worst case; the Beneficiaries screen shows which.
  */
 
-import { apiFetch } from "../auth/client";
+import { apiFetch, getAuthState } from "../auth/client";
 import { languageFor } from "../i18n/languages";
-import { describeSubcategory, DEFAULT_COUNTRY, isCountryCode } from "../taxonomy";
+import { appCountry } from "../locale/appCountry";
+import { describeSubcategory } from "../taxonomy";
 import type { CountryCode } from "../taxonomy/types";
 import type { BeneficiaryRecord } from "../state/mockDatabase";
 import { decryptNoteBody, fetchBeneficiaries, fetchNotes, type Note } from "../vault/notes";
@@ -125,15 +126,6 @@ export function loadBundledFonts(): Promise<PdfFonts> {
   return fontCache.fonts;
 }
 
-function savedCountry(): CountryCode {
-  try {
-    const stored = globalThis.localStorage?.getItem("legacrypt.country");
-    return isCountryCode(stored) ? stored : DEFAULT_COUNTRY;
-  } catch {
-    return DEFAULT_COUNTRY;
-  }
-}
-
 export function toBase64(bytes: Uint8Array): string {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) {
@@ -206,7 +198,7 @@ export async function refreshFamilyCopies(
       ownerName: owner.name,
       lang: languageFor(owner),
       beneficiaryName: b.name,
-      notes: await pdfNotes(theirs, vaultKey, options.country ?? savedCountry()),
+      notes: await pdfNotes(theirs, vaultKey, options.country ?? appCountry(getAuthState().user)),
       code: secrets.code,
       fonts: await (options.fonts ?? loadBundledFonts)(),
     });
