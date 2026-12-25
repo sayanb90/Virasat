@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
@@ -12,6 +13,7 @@ import { categoryHref, newNoteHref } from "@/lib/routes";
 import { useKitPending } from "@/lib/auth/kitReminder";
 
 export default function CategoriesPage() {
+  const t = useT();
   const { taxonomy, ready } = useLocale();
   const { vaultKey } = useVaultSession();
   const kitPending = useKitPending();
@@ -55,8 +57,7 @@ export default function CategoriesPage() {
           href="/settings"
           className="mb-4 block rounded-[14px] border border-[var(--marigold)] bg-[var(--surface-sunken)] p-4 text-[16px] leading-relaxed text-[var(--text)]"
         >
-          <strong>Save your Recovery Kit.</strong> It is the only way back in if you forget your
-          password and lose this phone. Open Settings, then Signing in.
+          {t.rich("<b>Save your Recovery Kit.</b> It is the only way back in if you forget your password and lose this phone. Open Settings, then Signing in.")}
         </Link>
       )}
       <ul className="divide-y divide-[var(--border)]">
@@ -125,7 +126,7 @@ export default function CategoriesPage() {
 
                           <Link
                             href={newNoteHref(sub.id)}
-                            aria-label={`Add a note under ${sub.label}`}
+                            aria-label={t("Add a note under {category}", { category: sub.label })}
                             className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-[var(--action-border)] bg-white text-[var(--action)] transition-colors hover:bg-[var(--action-soft)]"
                           >
                             <Plus className="h-5 w-5" aria-hidden="true" />

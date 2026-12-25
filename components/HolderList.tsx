@@ -7,6 +7,7 @@
  * is why legaCrypt never sends it.
  */
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, CheckCircle2, Copy, Mail, Plus, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { EmptyState } from "@/components/ui/Page";
@@ -46,8 +47,8 @@ const COPY = {
     emptyBody:
       "Your notes can only reach your family once a Witness and a Beneficiary have both confirmed. Choose someone outside the family who would hear the news: a close friend, your doctor, your lawyer.",
     addLabel: "Name a Witness",
-    removeWarning: (name: string) =>
-      `Remove ${name}? Everyone will need a new email from you, because the code changes when someone is removed.`,
+    removeWarning: "Remove {name}? Everyone will need a new email from you, because the code changes when someone is removed.",
+    full: "You have named {max} Witnesses, the most you can.",
   },
   beneficiary: {
     endpoint: "/api/beneficiaries",
@@ -57,14 +58,15 @@ const COPY = {
     emptyTitle: "You have not chosen anyone yet",
     emptyBody: "Until you name someone, your notes have nowhere to go. You can change your mind at any time.",
     addLabel: "Choose a Beneficiary",
-    removeWarning: (name: string) =>
-      `Remove ${name}? They will no longer receive any of your notes, and everyone will need a new email from you.`,
+    removeWarning: "Remove {name}? They will no longer receive any of your notes, and everyone will need a new email from you.",
+    full: "You have named {max} Beneficiaries, the most you can.",
   },
 } as const;
 
 type Pending = { person: Holder; email: HolderEmail };
 
 export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
+  const t = useT();
   const copy = COPY[role];
   const { vaultKey } = useVaultSession();
   const { user } = useAuth();
@@ -107,7 +109,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
         }
       } catch (err) {
         console.error(`Could not load ${copy.plural}:`, err);
-        if (!cancelled) setError("We could not load this list. Please check your connection and try again.");
+        if (!cancelled) setError(t("We could not load this list. Please check your connection and try again."));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -115,7 +117,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
     return () => {
       cancelled = true;
     };
-  }, [reloadToken, vaultKey, copy]);
+  }, [reloadToken, vaultKey, copy, t]);
 
   // Beneficiaries: bring their family copies up to date while the screen is
   // open, so the status below is true. `refreshedFor` says which code and
@@ -153,7 +155,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
       });
       const data = await res.json();
       if (!data.success) {
-        setError(data.error ?? "We could not add that person. Please try again.");
+        setError(data.error ?? t("We could not add that person. Please try again."));
         return;
       }
       setName("");
@@ -162,14 +164,14 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
       setAdding(false);
       reload();
     } catch {
-      setError("We could not add that person. Please try again.");
+      setError(t("We could not add that person. Please try again."));
     } finally {
       setWorking(false);
     }
   };
 
   const remove = async (person: Holder) => {
-    if (!window.confirm(copy.removeWarning(person.name))) return;
+    if (!window.confirm(t(copy.removeWarning, { name: person.name }))) return;
     await apiFetch(`${copy.endpoint}?id=${encodeURIComponent(person.id)}`, { method: "DELETE" });
     reload();
   };
@@ -196,7 +198,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
       await navigator.clipboard.writeText(text);
       setCopied(true);
     } catch {
-      window.prompt("Copy this email and send it from your own mail:", text);
+      window.prompt(t("Copy this email and send it from your own mail:"), text);
     }
   };
 
@@ -219,21 +221,22 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
     <div>
       {secrets && unsent > 0 && people.length > 0 && (
         <p role="status" className="mb-4 rounded-[14px] bg-[var(--marigold-soft)] p-4 text-[16px] leading-relaxed text-[var(--text)]">
-          {unsent === 1 ? "One person is" : `${unsent} people are`} still waiting for their email from you. It
-          holds their part of the code, so it can only come from you.
+          {unsent === 1
+            ? t("One person is still waiting for their email from you. It holds their part of the code, so it can only come from you.")
+            : t("{count} people are still waiting for their email from you. It holds their part of the code, so it can only come from you.", { count: unsent })}
         </p>
       )}
 
       {loading ? (
-        <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">Loading…</p>
+        <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">{t("Loading…")}</p>
       ) : people.length === 0 && !adding ? (
         <EmptyState
-          title={copy.emptyTitle}
-          body={copy.emptyBody}
+          title={t(copy.emptyTitle)}
+          body={t(copy.emptyBody)}
           action={
             <Button size="lg" onClick={() => setAdding(true)}>
               <UserPlus className="h-5 w-5" aria-hidden="true" />
-              {copy.addLabel}
+              {t(copy.addLabel)}
             </Button>
           }
         />
@@ -263,7 +266,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
                 <button
                   type="button"
                   onClick={() => remove(person)}
-                  aria-label={`Remove ${person.name}`}
+                  aria-label={t("Remove {name}", { name: person.name })}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-white hover:text-[var(--danger)]"
                 >
                   <Trash2 className="h-5 w-5" aria-hidden="true" />
@@ -273,20 +276,20 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
               {pending?.person.id === person.id ? (
                 <div className="mt-3 space-y-3 rounded-[12px] border border-[var(--border-strong)] bg-white p-3">
                   <p className="text-[16px] leading-relaxed text-[var(--text)]">
-                    Your mail app should have opened with the email written. Did you send it?
+                    {t("Your mail app should have opened with the email written. Did you send it?")}
                   </p>
                   <div className="flex gap-3">
                     <Button variant="quiet" onClick={() => setPending(null)} className="flex-1">
-                      Not yet
+                      {t("Not yet")}
                     </Button>
                     <Button onClick={confirmSent} className="flex-1">
                       <Check className="h-5 w-5" aria-hidden="true" />
-                      Yes, it is sent
+                      {t("Yes, it is sent")}
                     </Button>
                   </div>
                   <Button variant="secondary" onClick={copyEmail} className="w-full">
                     <Copy className="h-5 w-5" aria-hidden="true" />
-                    {copied ? "Copied — paste it into an email to them" : "No mail app? Copy the email instead"}
+                    {copied ? t("Copied — paste it into an email to them") : t("No mail app? Copy the email instead")}
                   </Button>
                 </div>
               ) : (
@@ -297,7 +300,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
                   className="mt-3 w-full"
                 >
                   {person.sentAt ? <RefreshCw className="h-5 w-5" aria-hidden="true" /> : <Mail className="h-5 w-5" aria-hidden="true" />}
-                  {person.sentAt ? "Send their email again" : "Send their email"}
+                  {person.sentAt ? t("Send their email again") : t("Send their email")}
                 </Button>
               )}
             </li>
@@ -307,17 +310,17 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
 
       {adding && (
         <form onSubmit={add} className="mt-4 space-y-3 rounded-[16px] border border-[var(--border-strong)] bg-white p-4">
-          <Field id={`${role}-name`} label="Their name" value={name} onChange={setName} placeholder="For example, Meera" required />
+          <Field id={`${role}-name`} label={t("Their name")} value={name} onChange={setName} placeholder={t("For example, Meera")} required />
           {role === "beneficiary" && (
-            <Field id="ben-rel" label="How you know them" value={relationship} onChange={setRelationship} placeholder="For example, daughter" />
+            <Field id="ben-rel" label={t("How you know them")} value={relationship} onChange={setRelationship} placeholder={t("For example, daughter")} />
           )}
-          <Field id={`${role}-email`} label="Their email address" value={email} onChange={setEmail} placeholder="name@example.com" type="email" required />
+          <Field id={`${role}-email`} label={t("Their email address")} value={email} onChange={setEmail} placeholder="name@example.com" type="email" required />
           <div className="flex gap-3">
             <Button variant="quiet" onClick={() => setAdding(false)} disabled={working} className="flex-1">
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={working} className="flex-1">
-              {working ? "Adding…" : "Add"}
+              {working ? t("Adding…") : t("Add")}
             </Button>
           </div>
         </form>
@@ -325,19 +328,19 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
 
       {error && (
         <p role="alert" className="mt-3 text-[16px] text-[var(--danger)]">
-          {error}
+          {t(error)}
         </p>
       )}
 
       {!adding && people.length > 0 && !full && (
         <Button variant="secondary" onClick={() => setAdding(true)} className="mt-4 w-full">
           <Plus className="h-5 w-5" aria-hidden="true" />
-          Add another
+          {t("Add another")}
         </Button>
       )}
       {full && (
         <p className="mt-4 text-[16px] text-[var(--text-muted)]">
-          You have named {max} {copy.plural}, the most you can.
+          {t(copy.full, { max: max ?? 0 })}
         </p>
       )}
     </div>
@@ -345,17 +348,18 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
 }
 
 function HolderStatus({ person }: { person: Holder }) {
+  const t = useT();
   if (person.checkedAt) {
     return (
       <p className="mt-1.5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[var(--success)]">
         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-        They checked their link works
+        {t("They checked their link works")}
       </p>
     );
   }
   return (
     <p className={`mt-1.5 text-[15px] font-semibold ${person.sentAt ? "text-[var(--text-muted)]" : "text-[var(--marigold)]"}`}>
-      {person.sentAt ? "Email sent" : "Email not sent yet"}
+      {person.sentAt ? t("Email sent") : t("Email not sent yet")}
     </p>
   );
 }
@@ -369,17 +373,20 @@ function FamilyCopyStatus({
   version: number | undefined;
   preparing: boolean;
 }) {
+  const t = useT();
   if (copy && copy.handoverVersion === version) {
     return (
       <p className="mt-1 inline-flex items-center gap-1.5 text-[15px] text-[var(--success)]">
         <Check className="h-4 w-4" aria-hidden="true" />
-        Their copy of your notes is ready ({copy.noteIds.length} {copy.noteIds.length === 1 ? "note" : "notes"})
+        {copy.noteIds.length === 1
+          ? t("Their copy of your notes is ready (1 note)")
+          : t("Their copy of your notes is ready ({count} notes)", { count: copy.noteIds.length })}
       </p>
     );
   }
   return (
     <p className="mt-1 text-[15px] text-[var(--text-muted)]">
-      {preparing ? "Preparing their copy of your notes…" : copy ? "Their copy needs updating" : "No notes for them yet"}
+      {preparing ? t("Preparing their copy of your notes…") : copy ? t("Their copy needs updating") : t("No notes for them yet")}
     </p>
   );
 }

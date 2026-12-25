@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import { noteHref } from "@/lib/routes";
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -14,6 +15,7 @@ import { fetchBeneficiaries } from "@/lib/vault/notes";
 import type { BeneficiaryRecord } from "@/lib/state/mockDatabase";
 
 export default function NewNote() {
+  const t = useT();
   const subcategoryId = useSearchParams().get("sub") ?? "";
   const router = useRouter();
   const { taxonomy, ready } = useLocale();
@@ -32,9 +34,9 @@ export default function NewNote() {
   if (!location) {
     return (
       <EmptyState
-        title="We could not find that category"
-        body="It may have been renamed, or it may not apply in the country you have selected."
-        action={<ButtonLink href="/notes" size="lg">Back to categories</ButtonLink>}
+        title={t("We could not find that category")}
+        body={t("It may have been renamed, or it may not apply in the country you have selected.")}
+        action={<ButtonLink href="/notes" size="lg">{t("Back to categories")}</ButtonLink>}
       />
     );
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +15,7 @@ import { messageOf } from "@/components/auth/Fields";
  * leave it.
  */
 export function RecoveryBanner() {
+  const t = useT();
   const [active, setActive] = useState(false);
   const [state, setState] = useState<"idle" | "stopping" | "stopped">("idle");
   const [error, setError] = useState("");
@@ -32,8 +34,7 @@ export function RecoveryBanner() {
   if (state === "stopped") {
     return (
       <div role="status" className="mt-4 rounded-[16px] border border-[var(--border-strong)] p-4 text-[16px] leading-relaxed">
-        Stopped. Nobody can use that recovery to get into your account. If you still have your Recovery Kit, it works
-        as before.
+        {t("Stopped. Nobody can use that recovery to get into your account. If you still have your Recovery Kit, it works as before.")}
       </div>
     );
   }
@@ -41,12 +42,12 @@ export function RecoveryBanner() {
     <div role="alert" className="mt-4 rounded-[16px] border-2 border-[var(--danger)] p-4">
       <p className="flex items-start gap-2 text-[17px] font-semibold leading-snug text-[var(--text)]">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--danger)]" aria-hidden="true" />
-        Someone is using your Recovery Kit to get into your account.
+        {t("Someone is using your Recovery Kit to get into your account.")}
       </p>
       <p className="mt-2 text-[16px] leading-relaxed text-[var(--text-muted)]">
-        If this is not you, stop it now. If it is you, on another phone, you can leave it.
+        {t("If this is not you, stop it now. If it is you, on another phone, you can leave it.")}
       </p>
-      {error && <p className="mt-2 text-[15px] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-2 text-[15px] text-[var(--danger)]">{t(error)}</p>}
       <div className="mt-3">
         <Button
           variant="danger"
@@ -63,7 +64,7 @@ export function RecoveryBanner() {
             }
           }}
         >
-          {state === "stopping" ? "Stopping…" : "This is not me, stop it"}
+          {state === "stopping" ? t("Stopping…") : t("This is not me, stop it")}
         </Button>
       </div>
     </div>

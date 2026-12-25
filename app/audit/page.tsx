@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useCallback, useEffect, useState } from "react";
 import { RefreshCw, ShieldCheck } from "lucide-react";
 import { Eyebrow, PageTitle, EmptyState } from "@/components/ui/Page";
@@ -17,6 +18,7 @@ const CATEGORY_LABELS: Record<AuditLogRecord["category"], string> = {
 };
 
 export default function SecurityLogPage() {
+  const t = useT();
   const [logs, setLogs] = useState<AuditLogRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [reloadToken, setReloadToken] = useState(0);
@@ -46,8 +48,8 @@ export default function SecurityLogPage() {
 
   return (
     <div className="pb-12">
-      <Eyebrow>Security log</Eyebrow>
-      <PageTitle>What legaCrypt has done</PageTitle>
+      <Eyebrow>{t("Security log")}</Eyebrow>
+      <PageTitle>{t("What legaCrypt has done")}</PageTitle>
 
       <div className="mb-6 flex gap-3 rounded-[16px] bg-[var(--action-soft)] p-4">
         <ShieldCheck
@@ -55,15 +57,14 @@ export default function SecurityLogPage() {
           aria-hidden="true"
         />
         <p className="text-[16px] leading-relaxed text-[var(--text)]">
-          A record of every time your notes were scrambled, saved or checked. It never contains
-          what you wrote — only that something happened, and when.
+          {t("A record of every time your notes were scrambled, saved or checked. It never contains what you wrote — only that something happened, and when.")}
         </p>
       </div>
 
       {loading ? (
-        <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">Loading…</p>
+        <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">{t("Loading…")}</p>
       ) : logs.length === 0 ? (
-        <EmptyState body="Nothing has happened on your account yet. Entries will appear here as you use legaCrypt." />
+        <EmptyState body={t("Nothing has happened on your account yet. Entries will appear here as you use legaCrypt.")} />
       ) : (
         <>
           <ol className="space-y-3">
@@ -77,7 +78,7 @@ export default function SecurityLogPage() {
                     {log.action}
                   </p>
                   <span className="shrink-0 rounded-full bg-[var(--surface-sunken)] px-2.5 py-1 text-[14px] font-semibold text-[var(--text-muted)]">
-                    {CATEGORY_LABELS[log.category] ?? log.category}
+                    {t(CATEGORY_LABELS[log.category] ?? log.category)}
                   </span>
                 </div>
                 <p className="mt-1.5 text-[16px] leading-relaxed text-[var(--text-muted)]">
@@ -90,7 +91,7 @@ export default function SecurityLogPage() {
 
           <Button variant="secondary" onClick={refresh} className="mt-5 w-full">
             <RefreshCw className="h-5 w-5" aria-hidden="true" />
-            Refresh
+            {t("Refresh")}
           </Button>
         </>
       )}

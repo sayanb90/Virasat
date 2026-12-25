@@ -21,10 +21,12 @@ import { MockZeroKnowledgeDatabase, resetVaultsForTesting, vaultFor, type VaultI
 import {
   fetchNotes,
   fetchStoredNotes,
+  NoteRefused,
   restoreNote,
   saveNote,
   UNREADABLE_TITLE,
 } from "@/lib/vault/notes";
+import { ensureBillingAccount, resetBillingAccounts } from "@/lib/billing/accounts";
 import { quietConsole, resetServer } from "./harness";
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -97,6 +99,25 @@ describe("note titles", () => {
     assert.ok(!stored().includes("HDFC locker"), "the plaintext title reached the server");
     const [note] = await fetchNotes(vaultKey);
     assert.equal(note.title, "HDFC locker");
+  });
+
+  test("when a plan has ended, the note screen is given the reason, not a vague failure", async () => {
+    const keys = ["BILLING_DRIVER", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"];
+    const before = keys.map((k) => process.env[k]);
+    keys.forEach((k, i) => (process.env[k] = i ? "x" : "razorpay"));
+    ensureBillingAccount(userId).state = "grace";
+    try {
+      await assert.rejects(
+        saveNote({ title: "New", subcategoryId: "banks.nominees", body: "" }, vaultKey),
+        (err: unknown) => err instanceof NoteRefused && /Your plan has ended/.test(err.message)
+      );
+    } finally {
+      resetBillingAccounts();
+      keys.forEach((k, i) => {
+        if (before[i] === undefined) delete process.env[k];
+        else process.env[k] = before[i];
+      });
+    }
   });
 
   test("the server refuses a plaintext title, and a note without an encrypted one", async () => {

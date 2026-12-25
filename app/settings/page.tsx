@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronRight, Minus, Plus } from "lucide-react";
@@ -9,7 +10,9 @@ import { useLocale } from "@/lib/locale/LocaleProvider";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { COUNTRY_OPTIONS, type CountryCode } from "@/lib/taxonomy";
 import type { AccountSettings } from "@/lib/state/mockDatabase";
-import { apiFetch, makeNewRecoveryKit, prepareToSetUpAgain, signOut, useAuth } from "@/lib/auth/client";
+import { apiFetch, makeNewRecoveryKit, prepareToSetUpAgain, setLanguage, signOut, useAuth } from "@/lib/auth/client";
+import { refreshFamilyCopiesInBackground } from "@/lib/handover/familyCopy";
+import type { LanguageCode } from "@/lib/i18n/languages";
 import { clearKitPending } from "@/lib/auth/kitReminder";
 import { RecoveryKit } from "@/components/auth/RecoveryKit";
 import { SetUpPhone } from "@/components/auth/SetUpPhone";
@@ -30,14 +33,17 @@ interface VacationPreset {
 }
 
 export default function SettingsPage() {
+  const t = useT();
   const { country, setCountry, taxonomy } = useLocale();
-  const { vaultKeyHex, lock } = useVaultSession();
+  const { vaultKey, vaultKeyHex, lock } = useVaultSession();
 
   const [open, setOpen] = useState<string | null>(null);
   const [settings, setSettings] = useState<AccountSettings | null>(null);
   const [cycleOptions, setCycleOptions] = useState<CycleOption[]>([]);
   const [vacationPresets, setVacationPresets] = useState<VacationPreset[]>([]);
   const [onVacation, setOnVacation] = useState(false);
+  const [languages, setLanguages] = useState<Array<{ code: LanguageCode; name: string }>>([]);
+  const [languageError, setLanguageError] = useState("");
   const [saving, setSaving] = useState(false);
   const [revealKey, setRevealKey] = useState(false);
   const { user, device } = useAuth();
@@ -64,6 +70,7 @@ export default function SettingsPage() {
         const data = await res.json();
         if (cancelled || !data.success) return;
         setSettings(data.settings);
+        setLanguages(data.languages ?? []);
         setCycleOptions(data.cycleOptions);
         setVacationPresets(data.vacationPresets ?? []);
         setOnVacation(data.onVacation);
@@ -96,105 +103,128 @@ export default function SettingsPage() {
     }
   };
 
+  const chooseLanguage = async (language: LanguageCode) => {
+    if (language === t.lang) return;
+    setSaving(true);
+    setLanguageError("");
+    try {
+      await setLanguage(language);
+      // The PDFs already made for the family carry the old language.
+      if (vaultKey && user) refreshFamilyCopiesInBackground(vaultKey, { name: user.name, language }, { force: true });
+    } catch (err) {
+      setLanguageError(messageOf(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const toggle = (id: string) => setOpen((prev) => (prev === id ? null : id));
   const subcategoryCount = taxonomy.reduce((n, g) => n + g.subcategories.length, 0);
 
   return (
     <div className="pb-12">
-      <Eyebrow>Settings</Eyebrow>
-      <PageTitle>Settings</PageTitle>
+      <Eyebrow>{t("Settings")}</Eyebrow>
+      <PageTitle>{t("Settings")}</PageTitle>
 
       <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
         <Accordion
           id="country"
-          label="Country"
+          label={t("Country")}
           open={open === "country"}
           onToggle={toggle}
-          summary={COUNTRY_OPTIONS.find((c) => c.code === country)?.name}
+          summary={t(COUNTRY_OPTIONS.find((c) => c.code === country)?.name ?? "")}
         >
           <p className="mb-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Your country decides which categories and examples legaCrypt shows you. Your notes are
-            not moved or changed when you switch.
+            {t("Your country decides which categories and examples legaCrypt shows you. Your notes are not moved or changed when you switch.")}
           </p>
           <div className="space-y-2">
             {COUNTRY_OPTIONS.map((option) => (
               <Choice
                 key={option.code}
-                label={option.name}
+                label={t(option.name)}
                 selected={option.code === country}
                 onSelect={() => setCountry(option.code as CountryCode)}
               />
             ))}
           </div>
           <p className="mt-4 text-[15px] text-[var(--text-faint)]">
-            Showing {taxonomy.length} categories and {subcategoryCount} sections.
+            {t("Showing {categories} categories and {sections} sections.", { categories: taxonomy.length, sections: subcategoryCount })}
           </p>
         </Accordion>
 
+        {/* Only once a second language has been signed off (lib/i18n/languages.ts). */}
+        {languages.length > 1 && (
+          <Accordion
+            id="language"
+            label={t("Language")}
+            open={open === "language"}
+            onToggle={toggle}
+            summary={languages.find((l) => l.code === t.lang)?.name}
+          >
+            <p className="mb-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
+              {t("legaCrypt uses this language for you and for everyone you have named: every email, the handover pages and the PDF of your notes. Your notes stay as you wrote them.")}
+            </p>
+            <div className="space-y-2">
+              {languages.map((l) => (
+                <Choice key={l.code} label={l.name} selected={l.code === t.lang} disabled={saving} onSelect={() => chooseLanguage(l.code)} />
+              ))}
+            </div>
+            <ErrorText>{t(languageError)}</ErrorText>
+          </Accordion>
+        )}
+
         <Accordion
           id="checkin"
-          label="Check-in interval"
+          label={t("Check-in interval")}
           open={open === "checkin"}
           onToggle={toggle}
-          summary={cycleOptions.find((o) => o.days === settings?.checkInCycleDays)?.label}
+          summary={t(cycleOptions.find((o) => o.days === settings?.checkInCycleDays)?.label ?? "")}
         >
           <p className="mb-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-            How long legaCrypt stays completely silent before it begins gently checking that you are
-            alright. Nothing is ever passed on until the whole period has run out and you have not
-            answered.
+            {t("How long legaCrypt stays completely silent before it begins gently checking that you are alright. Nothing is ever passed on until the whole period has run out and you have not answered.")}
           </p>
           <div className="space-y-2">
             {cycleOptions.map((option) => (
               <Choice
                 key={option.days}
-                label={option.label}
+                label={t(option.label)}
                 selected={settings?.checkInCycleDays === option.days}
                 disabled={saving}
                 onSelect={() => patch({ checkInCycleDays: option.days })}
               />
             ))}
           </div>
-          <SettingsLink href="/heartbeat" label="See where you are in the cycle" />
+          <SettingsLink href="/heartbeat" label={t("See where you are in the cycle")} />
         </Accordion>
 
         <Accordion
           id="vacation"
-          label="Vacation mode"
+          label={t("Vacation mode")}
           open={open === "vacation"}
           onToggle={toggle}
-          summary={onVacation ? "On" : "Off"}
+          summary={onVacation ? t("On") : t("Off")}
         >
           <p className="mb-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Going somewhere without a phone signal? Vacation mode pauses the safety timer so you
-            will not be chased while you are away.
+            {t("Going somewhere without a phone signal? Vacation mode pauses the safety timer so you will not be chased while you are away.")}
           </p>
 
           {onVacation && settings?.vacationUntil ? (
             <>
               <p className="mb-4 rounded-[12px] bg-[var(--success-soft)] px-4 py-3 text-[17px] leading-relaxed text-[var(--text)]">
-                Paused until{" "}
-                <strong>
-                  {new Date(settings.vacationUntil).toLocaleDateString(undefined, {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </strong>
-                . We will not contact you before then, and the time you are away is added back
-                when you return.
+                {t.rich("Paused until <b>{date}</b>. We will not contact you before then, and the time you are away is added back when you return.", { date: t.date(settings.vacationUntil) })}
               </p>
               <Button
                 size="lg"
                 disabled={saving}
                 onClick={() => patch({ vacationDays: null })}
               >
-                I&apos;m back — resume now
+                {t("I'm back — resume now")}
               </Button>
             </>
           ) : (
             <>
               <p className="mb-3 text-[15px] font-semibold text-[var(--action)]">
-                How long will you be away?
+                {t("How long will you be away?")}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {vacationPresets.map((preset) => (
@@ -204,68 +234,64 @@ export default function SettingsPage() {
                     disabled={saving}
                     onClick={() => patch({ vacationDays: preset.days })}
                   >
-                    {preset.label}
+                    {t(preset.label)}
                   </Button>
                 ))}
               </div>
               <p className="mt-4 text-[16px] leading-relaxed text-[var(--text-faint)]">
-                Six months is the longest pause at one time. You can pause again as soon as you
-                are back, as often as you need.
+                {t("Six months is the longest pause at one time. You can pause again as soon as you are back, as often as you need.")}
               </p>
             </>
           )}
         </Accordion>
 
-        <Accordion id="data" label="My data" open={open === "data"} onToggle={toggle}>
+        <Accordion id="data" label={t("My data")} open={open === "data"} onToggle={toggle}>
           <p className="text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Everything you write is scrambled on your device before it is saved. legaCrypt stores
-            only the scrambled version and never holds your password, so nobody here can read
-            your notes.
+            {t("Everything you write is scrambled on your device before it is saved. legaCrypt stores only the scrambled version and never holds your password, so nobody here can read your notes.")}
           </p>
-          <SettingsLink href="/audit" label="View your security log" />
-          <SettingsLink href="/backup" label="Make a backup" />
+          <SettingsLink href="/audit" label={t("View your security log")} />
+          <SettingsLink href="/backup" label={t("Make a backup")} />
         </Accordion>
 
         <Accordion
           id="key"
-          label="Your encryption key"
+          label={t("Your encryption key")}
           open={open === "key"}
           onToggle={toggle}
         >
           <p className="mb-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-            This key locks every note. It was made on your phone when you joined and is never sent
-            to us. Your password, Face ID, PIN and Recovery Kit each open a locked copy of it.
+            {t("This key locks every note. It was made on your phone when you joined and is never sent to us. Your password, Face ID, PIN and Recovery Kit each open a locked copy of it.")}
           </p>
 
           {revealKey ? (
             <p className="break-all rounded-[12px] bg-[var(--surface-sunken)] p-4 font-mono text-[14px] text-[var(--text)]">
-              {vaultKeyHex || "Unlock your notes to see this."}
+              {vaultKeyHex || t("Unlock your notes to see this.")}
             </p>
           ) : (
             <Button variant="secondary" onClick={() => setRevealKey(true)}>
-              Show my key
+              {t("Show my key")}
             </Button>
           )}
 
           <div className="mt-5">
             <Button variant="danger" onClick={lock}>
-              Lock legaCrypt now
+              {t("Lock legaCrypt now")}
             </Button>
           </div>
         </Accordion>
 
         <Accordion
           id="signin"
-          label="Signing in"
+          label={t("Signing in")}
           open={open === "signin"}
           onToggle={toggle}
           summary={user?.email}
         >
           <p className="mb-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Signed in as <strong className="text-[var(--text)]">{user?.email}</strong>.{" "}
+            {t.rich("Signed in as <b>{email}</b>.", { email: user?.email ?? "" })}{" "}
             {device?.biometric
-              ? `This phone opens with ${biometrics.label} or your PIN.`
-              : "This phone opens with your PIN."}
+              ? t("This phone opens with {method} or your PIN.", { method: t(biometrics.label) })
+              : t("This phone opens with your PIN.")}
           </p>
 
           {/* After a new face or fingerprint switched it off, or if it was
@@ -284,7 +310,7 @@ export default function SettingsPage() {
                     setSettingUpAgain(true);
                   }}
                 >
-                  Turn on {biometrics.label}
+                  {t("Turn on {method}", { method: t(biometrics.label) })}
                 </Button>
               </div>
             )
@@ -292,7 +318,7 @@ export default function SettingsPage() {
 
           <PhoneAlertsSetting />
 
-          <h3 className="mb-1 mt-2 text-[16px] font-semibold text-[var(--text)]">Your phones</h3>
+          <h3 className="mb-1 mt-2 text-[16px] font-semibold text-[var(--text)]">{t("Your phones")}</h3>
           <div className="mb-6">
             <YourPhones />
           </div>
@@ -309,13 +335,12 @@ export default function SettingsPage() {
           ) : (
             <>
               <p className="mb-3 text-[16px] leading-relaxed text-[var(--text-muted)]">
-                Lost your Recovery Kit, or think someone else has seen it? Make a new one. The old
-                one stops working straight away.
+                {t("Lost your Recovery Kit, or think someone else has seen it? Make a new one. The old one stops working straight away.")}
               </p>
               <Button variant="secondary" onClick={makeKit}>
-                Make a new Recovery Kit
+                {t("Make a new Recovery Kit")}
               </Button>
-              <ErrorText>{kitError}</ErrorText>
+              <ErrorText>{t(kitError)}</ErrorText>
             </>
           )}
 
@@ -326,29 +351,29 @@ export default function SettingsPage() {
               </div>
             ) : (
               <Button variant="secondary" onClick={() => setChangingPassword(true)}>
-                Change my password
+                {t("Change my password")}
               </Button>
             )}
           </div>
 
           <div className="mt-5">
             <Button variant="danger" onClick={() => void signOut()}>
-              Sign out of this phone
+              {t("Sign out of this phone")}
             </Button>
           </div>
         </Accordion>
 
-        <Accordion id="version" label="App version" open={open === "version"} onToggle={toggle}>
+        <Accordion id="version" label={t("App version")} open={open === "version"} onToggle={toggle}>
           <p className="text-[17px] text-[var(--text-muted)]">legaCrypt 0.3.0</p>
         </Accordion>
       </div>
 
-      <h2 className="mb-1 mt-9 text-[15px] font-semibold text-[var(--text-faint)]">Your account</h2>
+      <h2 className="mb-1 mt-9 text-[15px] font-semibold text-[var(--text-faint)]">{t("Your account")}</h2>
       <ul className="divide-y divide-[var(--border)]">
-        <li><SettingsRow href="/beneficiaries" label="Beneficiary" /></li>
-        <li><SettingsRow href="/witnesses" label="Witnesses" /></li>
-        <li><SettingsRow href="/audit" label="Security log" /></li>
-        <li><SettingsRow href="/help" label="Get support" /></li>
+        <li><SettingsRow href="/beneficiaries" label={t("Beneficiary")} /></li>
+        <li><SettingsRow href="/witnesses" label={t("Witnesses")} /></li>
+        <li><SettingsRow href="/audit" label={t("Security log")} /></li>
+        <li><SettingsRow href="/help" label={t("Get support")} /></li>
       </ul>
     </div>
   );

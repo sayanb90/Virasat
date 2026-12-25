@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useState } from "react";
 import Link from "next/link";
 import { Fingerprint } from "lucide-react";
@@ -15,6 +16,7 @@ import { DigitsField, ErrorText, messageOf } from "./Fields";
  * phone (the Authentication design page (Notion) 3.3, 3.6).
  */
 export function DeviceUnlock({ onDone }: { onDone?: () => void }) {
+  const t = useT();
   const { device } = useAuth();
   const { label } = useBiometrics();
   const [pin, setPin] = useState("");
@@ -39,16 +41,15 @@ export function DeviceUnlock({ onDone }: { onDone?: () => void }) {
   if (locked) {
     return (
       <div className="space-y-5">
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
         <p className="text-[17px] leading-relaxed text-[var(--text-muted)]">
-          This keeps your notes safe if someone else is trying to guess your PIN. Sign in with your
-          password once, and you can set a new PIN.
+          {t("This keeps your notes safe if someone else is trying to guess your PIN. Sign in with your password once, and you can set a new PIN.")}
         </p>
         <Link
           href="/welcome/sign-in?existing=1"
           className="block text-center text-[17px] font-semibold text-[var(--action)] underline"
         >
-          Sign in with my password
+          {t("Sign in with my password")}
         </Link>
       </div>
     );
@@ -65,11 +66,11 @@ export function DeviceUnlock({ onDone }: { onDone?: () => void }) {
             onClick={() => run(unlockWithFaceId)}
           >
             <Fingerprint className="h-6 w-6" aria-hidden="true" />
-            Use {label}
+            {t("Use {method}", { method: t(label) })}
           </Button>
           <div className="flex items-center gap-3 py-1">
             <span className="h-px flex-1 bg-[var(--border)]" />
-            <span className="text-[14px] font-medium text-[var(--text-faint)]">or</span>
+            <span className="text-[14px] font-medium text-[var(--text-faint)]">{t("or")}</span>
             <span className="h-px flex-1 bg-[var(--border)]" />
           </div>
         </>
@@ -82,10 +83,10 @@ export function DeviceUnlock({ onDone }: { onDone?: () => void }) {
           if (pin.length === 6) void run(() => unlockWithPin(pin));
         }}
       >
-        <DigitsField id="unlock-pin" label="Your PIN" value={pin} onChange={setPin} secret />
-        <ErrorText>{error}</ErrorText>
+        <DigitsField id="unlock-pin" label={t("Your PIN")} value={pin} onChange={setPin} secret />
+        <ErrorText>{t(error)}</ErrorText>
         <Button type="submit" size="lg" disabled={busy || pin.length !== 6}>
-          {busy ? "Opening…" : "Open with PIN"}
+          {busy ? t("Opening…") : t("Open with PIN")}
         </Button>
       </form>
 

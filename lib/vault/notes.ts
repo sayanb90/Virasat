@@ -157,6 +157,9 @@ export async function decryptNoteBody(
   };
 }
 
+/** The server will not take changes, and its message says why (lib/billing/access.ts). */
+export class NoteRefused extends Error {}
+
 /**
  * Encrypts and persists a note. Only ciphertext and IVs leave the device.
  */
@@ -189,6 +192,7 @@ export async function saveNote(draft: NoteDraft, vaultKey: CryptoKey): Promise<N
   });
 
   const data = await res.json();
+  if (data.code === "read_only") throw new NoteRefused(data.error);
   if (!res.ok || !data.success) throw new Error(data.error ?? "Could not save this note.");
   return { ...(data.item as VaultItemRecord), title: draft.title };
 }
