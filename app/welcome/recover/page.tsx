@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, MailCheck, Smartphone, FileKey } from "lucide-react";
@@ -46,6 +47,7 @@ type Step =
   | { k: "b-ended" };
 
 export default function RecoverPage() {
+  const t = useT();
   const router = useRouter();
   const { device } = useAuth();
   const [step, setStep] = useState<Step>({ k: "loading" });
@@ -74,20 +76,20 @@ export default function RecoverPage() {
     case "choose":
       return (
         <Screen>
-          <Heading title="Forgot your password?" body="That is all right. There are two ways back in." />
+          <Heading title={t("Forgot your password?")} body={t("That is all right. There are two ways back in.")} />
           <div className="space-y-4">
             {device && (
               <Choice
                 icon={<Smartphone className="h-7 w-7" aria-hidden="true" />}
-                title="I still have this phone"
-                body="Use Face ID or your PIN, and a code from your email. Then choose a new password."
+                title={t("I still have this phone")}
+                body={t("Use Face ID or your PIN, and a code from your email. Then choose a new password.")}
                 onClick={() => setStep({ k: "a-email" })}
               />
             )}
             <Choice
               icon={<FileKey className="h-7 w-7" aria-hidden="true" />}
-              title={device ? "I have lost my phone too" : "Use my Recovery Kit"}
-              body="Use the Recovery Kit you printed when you joined. For your safety there is a 72-hour wait."
+              title={device ? t("I have lost my phone too") : t("Use my Recovery Kit")}
+              body={t("Use the Recovery Kit you printed when you joined. For your safety there is a 72-hour wait.")}
               onClick={() => setStep({ k: "b-email" })}
             />
           </div>
@@ -99,7 +101,7 @@ export default function RecoverPage() {
       return (
         <EmailStep
           initial={device?.email}
-          body="We will send a code to this address."
+          body={t("We will send a code to this address.")}
           onSubmit={async (email) => {
             await startResetOnThisPhone(email);
             setStep({ k: "a-verify" });
@@ -116,7 +118,7 @@ export default function RecoverPage() {
     case "b-email":
       return (
         <EmailStep
-          body="Enter the email address on your legaCrypt account. We will send a code to it."
+          body={t("Enter the email address on your legaCrypt account. We will send a code to it.")}
           onSubmit={async (email) => {
             await startKitRecovery(email);
             setStep({ k: "b-code" });
@@ -129,8 +131,8 @@ export default function RecoverPage() {
     case "b-kit":
       return (
         <KitStep
-          title="Enter your recovery code"
-          body="It is on your Recovery Kit: twenty letters and numbers, in groups of four."
+          title={t("Enter your recovery code")}
+          body={t("It is on your Recovery Kit: twenty letters and numbers, in groups of four.")}
           onSubmit={async (code) => {
             const { releasableAt } = await beginKitRecovery(code);
             setStep({ k: "b-waiting", releasableAt });
@@ -142,18 +144,14 @@ export default function RecoverPage() {
         <Screen>
           <Clock className="mx-auto mt-8 h-14 w-14 text-[var(--action)]" strokeWidth={1.5} aria-hidden="true" />
           <Heading
-            title="Please come back in 72 hours"
-            body={
-              <>
-                For your safety, you can choose a new password from{" "}
-                <strong className="text-[var(--text)]">{new Date(step.releasableAt).toLocaleString()}</strong>.
-                We have emailed your account to say a recovery has started, so that if it is not you, it
-                can be stopped.
-              </>
-            }
+            title={t("Please come back in 72 hours")}
+            body={t.rich(
+              "For your safety, you can choose a new password from <b>{when}</b>. We have emailed your account to say a recovery has started, so that if it is not you, it can be stopped.",
+              { when: t.dateTime(step.releasableAt) }
+            )}
           />
           <Button variant="secondary" size="lg" onClick={() => router.replace("/welcome")}>
-            Close
+            {t("Close")}
           </Button>
         </Screen>
       );
@@ -167,8 +165,7 @@ export default function RecoverPage() {
       return (
         <Screen>
           <p className="mt-6 rounded-[14px] bg-[var(--action-soft)] p-4 text-[16px] leading-relaxed text-[var(--text)]">
-            Your old Recovery Kit has been used up. Here is a new one — please print it and throw the
-            old one away.
+            {t("Your old Recovery Kit has been used up. Here is a new one — please print it and throw the old one away.")}
           </p>
           <RecoveryKit code={step.code} email={step.email} onDone={() => setStep({ k: "b-setup" })} />
         </Screen>
@@ -183,8 +180,8 @@ export default function RecoverPage() {
       return (
         <Screen>
           <Heading
-            title="This recovery was stopped"
-            body="Someone tapped “This is not me” in the email we sent. If that was a mistake, you can start again."
+            title={t("This recovery was stopped")}
+            body={t("Someone tapped <q>This is not me</q> in the email we sent. If that was a mistake, you can start again.")}
           />
           <Button
             size="lg"
@@ -193,7 +190,7 @@ export default function RecoverPage() {
               setStep({ k: "choose" });
             }}
           >
-            Start again
+            {t("Start again")}
           </Button>
         </Screen>
       );
@@ -260,24 +257,25 @@ function EmailStep({
   onSubmit: (email: string) => Promise<void>;
   onBack: () => void;
 }) {
+  const t = useT();
   const [email, setEmail] = useState(initial ?? "");
   const { busy, error, run } = useAction();
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   return (
     <Screen>
-      <Heading title="Your email address" body={body} />
-      <Field id="recover-email" label="Email address">
+      <Heading title={t("Your email address")} body={body} />
+      <Field id="recover-email" label={t("Email address")}>
         <input id="recover-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT} />
       </Field>
       <div className="mt-4">
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
       </div>
       <BottomBar>
         <Button variant="quiet" onClick={onBack}>
-          Back
+          {t("Back")}
         </Button>
         <Button size="lg" className="flex-1" disabled={!valid || busy} onClick={() => run(() => onSubmit(email.trim()))}>
-          Send me a code
+          {t("Send me a code")}
         </Button>
       </BottomBar>
     </Screen>
@@ -285,15 +283,16 @@ function EmailStep({
 }
 
 function CodeStep({ onDone }: { onDone: () => void }) {
+  const t = useT();
   const [code, setCode] = useState("");
   const { busy, error, run } = useAction();
   return (
     <Screen>
       <MailCheck className="mx-auto mt-8 h-14 w-14 text-[var(--success)]" strokeWidth={1.5} aria-hidden="true" />
-      <Heading title="Check your email" body="We sent six numbers to your email address. They work for 10 minutes." />
-      <DigitsField id="recover-code" label="The code from the email" value={code} onChange={setCode} autoFocus />
+      <Heading title={t("Check your email")} body={t("We sent six numbers to your email address. They work for 10 minutes.")} />
+      <DigitsField id="recover-code" label={t("The code from the email")} value={code} onChange={setCode} autoFocus />
       <div className="mt-4">
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
       </div>
       <BottomBar>
         <Button
@@ -306,7 +305,7 @@ function CodeStep({ onDone }: { onDone: () => void }) {
             })
           }
         >
-          Confirm
+          {t("Confirm")}
         </Button>
       </BottomBar>
     </Screen>
@@ -315,6 +314,7 @@ function CodeStep({ onDone }: { onDone: () => void }) {
 
 /** Path A: Face ID / PIN and the email code, in whichever order. */
 function VerifyBoth({ onDone }: { onDone: () => void }) {
+  const t = useT();
   const { needs } = useAuth();
   useEffect(() => {
     if (needs.length === 0) onDone();
@@ -322,7 +322,7 @@ function VerifyBoth({ onDone }: { onDone: () => void }) {
   if (needs.includes("device")) {
     return (
       <Screen>
-        <Heading title="Confirm it is you" body="Look at your phone, or enter your PIN." />
+        <Heading title={t("Confirm it is you")} body={t("Look at your phone, or enter your PIN.")} />
         <DeviceUnlock />
       </Screen>
     );
@@ -332,22 +332,23 @@ function VerifyBoth({ onDone }: { onDone: () => void }) {
 }
 
 function NewPassword({ onSubmit }: { onSubmit: (password: string) => Promise<void> }) {
+  const t = useT();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const { busy, error, run } = useAction();
   const problem = password ? passwordProblem(password) : null;
-  const mismatch = confirm && confirm !== password ? "The two passwords are not the same." : null;
+  const mismatch = confirm && confirm !== password ? t("The two passwords are not the same.") : null;
   return (
     <Screen>
-      <Heading title="Choose a new password" body="Your notes stay exactly as they are." />
+      <Heading title={t("Choose a new password")} body={t("Your notes stay exactly as they are.")} />
       <div className="space-y-5">
-        <Field id="new-password" label="New password" hint="At least 10 characters.">
+        <Field id="new-password" label={t("New password")} hint={t("At least 10 characters.")}>
           <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={INPUT} />
         </Field>
-        <Field id="new-password-confirm" label="Type it again">
+        <Field id="new-password-confirm" label={t("Type it again")}>
           <input id="new-password-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={INPUT} />
         </Field>
-        <ErrorText>{problem || mismatch || error}</ErrorText>
+        <ErrorText>{problem ? t(problem) : mismatch || t(error)}</ErrorText>
       </div>
       <BottomBar>
         <Button
@@ -355,7 +356,7 @@ function NewPassword({ onSubmit }: { onSubmit: (password: string) => Promise<voi
           disabled={!password || !!problem || confirm !== password || busy}
           onClick={() => run(() => onSubmit(password))}
         >
-          {busy ? "Saving…" : "Save my new password"}
+          {busy ? t("Saving…") : t("Save my new password")}
         </Button>
       </BottomBar>
     </Screen>
@@ -371,13 +372,14 @@ function KitStep({
   body: string;
   onSubmit: (code: string) => Promise<void>;
 }) {
+  const t = useT();
   const [code, setCode] = useState("");
   const { busy, error, run } = useAction();
   const valid = normaliseRecoveryCode(code) !== null;
   return (
     <Screen>
       <Heading title={title} body={body} />
-      <Field id="kit-code" label="Recovery code">
+      <Field id="kit-code" label={t("Recovery code")}>
         <input
           id="kit-code"
           autoCapitalize="characters"
@@ -390,11 +392,11 @@ function KitStep({
         />
       </Field>
       <div className="mt-4">
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
       </div>
       <BottomBar>
         <Button size="lg" disabled={!valid || busy} onClick={() => run(() => onSubmit(code))}>
-          Continue
+          {t("Continue")}
         </Button>
       </BottomBar>
     </Screen>
@@ -403,6 +405,7 @@ function KitStep({
 
 /** Path B after the hold: the kit code again, and the new password. */
 function KitAndPassword({ onDone }: { onDone: (newCode: string, email: string) => void }) {
+  const t = useT();
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -412,9 +415,9 @@ function KitAndPassword({ onDone }: { onDone: (newCode: string, email: string) =
 
   return (
     <Screen>
-      <Heading title="Welcome back" body="The wait is over. Enter your recovery code once more, and choose a new password." />
+      <Heading title={t("Welcome back")} body={t("The wait is over. Enter your recovery code once more, and choose a new password.")} />
       <div className="space-y-5">
-        <Field id="kit-code-again" label="Recovery code">
+        <Field id="kit-code-again" label={t("Recovery code")}>
           <input
             id="kit-code-again"
             autoCapitalize="characters"
@@ -425,13 +428,13 @@ function KitAndPassword({ onDone }: { onDone: (newCode: string, email: string) =
             className={`${INPUT} font-mono uppercase tracking-[0.06em]`}
           />
         </Field>
-        <Field id="kit-new-password" label="New password" hint="At least 10 characters.">
+        <Field id="kit-new-password" label={t("New password")} hint={t("At least 10 characters.")}>
           <input id="kit-new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={INPUT} />
         </Field>
-        <Field id="kit-new-password-confirm" label="Type it again">
+        <Field id="kit-new-password-confirm" label={t("Type it again")}>
           <input id="kit-new-password-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={INPUT} />
         </Field>
-        <ErrorText>{problem || (confirm && confirm !== password ? "The two passwords are not the same." : null) || error}</ErrorText>
+        <ErrorText>{problem ? t(problem) : confirm && confirm !== password ? t("The two passwords are not the same.") : t(error)}</ErrorText>
       </div>
       <BottomBar>
         <Button
@@ -444,7 +447,7 @@ function KitAndPassword({ onDone }: { onDone: (newCode: string, email: string) =
             })
           }
         >
-          {busy ? "Opening your notes…" : "Save my new password"}
+          {busy ? t("Opening your notes…") : t("Save my new password")}
         </Button>
       </BottomBar>
     </Screen>

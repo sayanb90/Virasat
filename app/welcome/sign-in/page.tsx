@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -54,6 +55,7 @@ export default function SignInPage() {
 }
 
 function SignInFlow() {
+  const t = useT();
   const router = useRouter();
   // "Sign in with my password" from the unlock screen lands here directly.
   const startExisting = useSearchParams().get("existing") !== null;
@@ -70,7 +72,7 @@ function SignInFlow() {
         setStep({
           k: "existing",
           email: r.email,
-          notice: "This phone has not been set up for legaCrypt yet. Please enter your password once.",
+          notice: t("This phone has not been set up for legaCrypt yet. Please enter your password once."),
         });
         break;
       case "link-required":
@@ -78,7 +80,7 @@ function SignInFlow() {
           k: "existing",
           email: r.email,
           linkTicket: r.linkTicket,
-          notice: "You already have a legaCrypt account with this email. Enter your password to connect it.",
+          notice: t("You already have a legaCrypt account with this email. Enter your password to connect it."),
         });
         break;
       case "signup":
@@ -133,7 +135,7 @@ function SignInFlow() {
     case "device":
       return (
         <Screen>
-          <Heading title="Confirm it is you" body="Look at your phone, or enter your PIN." />
+          <Heading title={t("Confirm it is you")} body={t("Look at your phone, or enter your PIN.")} />
           <DeviceUnlock onDone={done} />
         </Screen>
       );
@@ -175,26 +177,26 @@ function Choose({
   onExisting: () => void;
   onSocial: (r: SocialResult) => void;
 }) {
+  const t = useT();
   return (
     <Screen>
       <div className="mt-4 flex items-start gap-3 rounded-[16px] bg-[var(--action-soft)] p-4">
         <ShieldCheck className="mt-[2px] h-6 w-6 shrink-0 text-[var(--action)]" aria-hidden="true" />
         <p className="text-[16px] leading-relaxed text-[var(--text)]">
-          Your notes are locked on your own phone. We cannot read them, and we never share your
-          information with anyone.
+          {t("Your notes are locked on your own phone. We cannot read them, and we never share your information with anyone.")}
         </p>
       </div>
 
       <h1 className="mt-10 text-center text-[30px] font-bold leading-tight tracking-[-0.02em] text-[var(--text)]">
-        Welcome to legaCrypt
+        {t("Welcome to legaCrypt")}
       </h1>
 
       <div className="mt-9 space-y-3">
         <Button size="lg" onClick={onNew}>
-          I am new to legaCrypt
+          {t("I am new to legaCrypt")}
         </Button>
         <Button variant="secondary" size="lg" onClick={onExisting}>
-          I already use legaCrypt
+          {t("I already use legaCrypt")}
         </Button>
       </div>
 
@@ -212,6 +214,7 @@ function NewEmail({
   onSent: (email: string) => void;
   onBack: () => void;
 }) {
+  const t = useT();
   const [email, setEmail] = useState(initial ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -232,7 +235,7 @@ function NewEmail({
 
   return (
     <Screen>
-      <Heading title="Your email address" body="We will send a code to this address to make sure it is yours." />
+      <Heading title={t("Your email address")} body={t("We will send a code to this address to make sure it is yours.")} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -240,7 +243,7 @@ function NewEmail({
         }}
         className="space-y-4"
       >
-        <Field id="signup-email" label="Email address">
+        <Field id="signup-email" label={t("Email address")}>
           <input
             id="signup-email"
             type="email"
@@ -251,15 +254,15 @@ function NewEmail({
             className={INPUT}
           />
         </Field>
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
         <button type="submit" className="sr-only" aria-hidden="true" tabIndex={-1} />
       </form>
       <BottomBar>
         <Button variant="quiet" onClick={onBack}>
-          Back
+          {t("Back")}
         </Button>
         <Button size="lg" className="flex-1" disabled={!valid || busy} onClick={submit}>
-          Send me a code
+          {t("Send me a code")}
         </Button>
       </BottomBar>
     </Screen>
@@ -277,6 +280,7 @@ function NewCode({
   onVerified: (signupTicket: string) => void;
   onBack: () => void;
 }) {
+  const t = useT();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -298,31 +302,26 @@ function NewCode({
     <Screen>
       <MailCheck className="mx-auto mt-8 h-14 w-14 text-[var(--success)]" strokeWidth={1.5} aria-hidden="true" />
       <Heading
-        title="Check your email"
-        body={
-          <>
-            We sent six numbers to <strong className="text-[var(--text)]">{email}</strong>. They work for
-            10 minutes.
-          </>
-        }
+        title={t("Check your email")}
+        body={t.rich("We sent six numbers to <b>{email}</b>. They work for 10 minutes.", { email })}
       />
-      <DigitsField id="signup-code" label="The code from the email" value={code} onChange={setCode} autoFocus />
+      <DigitsField id="signup-code" label={t("The code from the email")} value={code} onChange={setCode} autoFocus />
       <div className="mt-4">
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
       </div>
       <button
         type="button"
         onClick={() => void startSignUp(email)}
         className="mt-4 text-[16px] text-[var(--action)] underline"
       >
-        Send the code again
+        {t("Send the code again")}
       </button>
       <BottomBar>
         <Button variant="quiet" onClick={onBack}>
-          Back
+          {t("Back")}
         </Button>
         <Button size="lg" className="flex-1" disabled={code.length !== 6 || busy} onClick={submit}>
-          Confirm
+          {t("Confirm")}
         </Button>
       </BottomBar>
     </Screen>
@@ -342,6 +341,7 @@ function NewDetails({
   viaProvider?: boolean;
   onCreated: (kitCode: string) => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(initialName ?? "");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -349,7 +349,7 @@ function NewDetails({
   const [error, setError] = useState("");
 
   const problem = password ? passwordProblem(password) : null;
-  const mismatch = confirm && confirm !== password ? "The two passwords are not the same." : null;
+  const mismatch = confirm && confirm !== password ? t("The two passwords are not the same.") : null;
   const ready = name.trim() && password && !problem && confirm === password;
 
   const submit = async () => {
@@ -368,21 +368,21 @@ function NewDetails({
   return (
     <Screen>
       <Heading
-        title="Choose your password"
+        title={t("Choose your password")}
         body={
           viaProvider
-            ? "We have your name and email. Now choose a legaCrypt password: it is what locks your notes, so even your Google or Apple account cannot open them."
-            : "Your password locks your notes. We never see it, so we cannot reset it for you — that is what the Recovery Kit is for."
+            ? t("We have your name and email. Now choose a legaCrypt password: it is what locks your notes, so even your Google or Apple account cannot open them.")
+            : t("Your password locks your notes. We never see it, so we cannot reset it for you — that is what the Recovery Kit is for.")
         }
       />
       <div className="space-y-5">
-        <Field id="signup-name" label="Your name">
+        <Field id="signup-name" label={t("Your name")}>
           <input id="signup-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
         </Field>
-        <Field id="signup-email-shown" label="Email address">
+        <Field id="signup-email-shown" label={t("Email address")}>
           <input id="signup-email-shown" value={email} readOnly className={`${INPUT} bg-[var(--surface-sunken)]`} />
         </Field>
-        <Field id="signup-password" label="Password" hint="At least 10 characters. Three or four unrelated words are easy to remember and hard to guess.">
+        <Field id="signup-password" label={t("Password")} hint={t("At least 10 characters. Three or four unrelated words are easy to remember and hard to guess.")}>
           <input
             id="signup-password"
             type="password"
@@ -392,7 +392,7 @@ function NewDetails({
             className={INPUT}
           />
         </Field>
-        <Field id="signup-password-confirm" label="Type the password again">
+        <Field id="signup-password-confirm" label={t("Type the password again")}>
           <input
             id="signup-password-confirm"
             type="password"
@@ -402,11 +402,11 @@ function NewDetails({
             className={INPUT}
           />
         </Field>
-        <ErrorText>{problem || mismatch || error}</ErrorText>
+        <ErrorText>{problem ? t(problem) : mismatch || t(error)}</ErrorText>
       </div>
       <BottomBar>
         <Button size="lg" disabled={!ready || busy} onClick={submit}>
-          {busy ? "Creating your account…" : "Create my account"}
+          {busy ? t("Creating your account…") : t("Create my account")}
         </Button>
       </BottomBar>
     </Screen>
@@ -426,6 +426,7 @@ function Existing({
   onNext: (needs: string[]) => void;
   onBack: () => void;
 }) {
+  const t = useT();
   const { device } = useAuth();
   const [email, setEmail] = useState(initialEmail ?? device?.email ?? "");
   const [password, setPassword] = useState("");
@@ -447,7 +448,7 @@ function Existing({
 
   return (
     <Screen>
-      <Heading title="Sign in" />
+      <Heading title={t("Sign in")} />
       {notice && (
         <p className="mb-6 rounded-[14px] bg-[var(--action-soft)] p-4 text-[16px] leading-relaxed text-[var(--text)]">
           {notice}
@@ -460,7 +461,7 @@ function Existing({
           if (email && password) void submit();
         }}
       >
-        <Field id="signin-email" label="Email address">
+        <Field id="signin-email" label={t("Email address")}>
           <input
             id="signin-email"
             type="email"
@@ -470,7 +471,7 @@ function Existing({
             className={INPUT}
           />
         </Field>
-        <Field id="signin-password" label="Password">
+        <Field id="signin-password" label={t("Password")}>
           <input
             id="signin-password"
             type="password"
@@ -480,18 +481,18 @@ function Existing({
             className={INPUT}
           />
         </Field>
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
         <button type="submit" className="sr-only" aria-hidden="true" tabIndex={-1} />
       </form>
       <Link href="/welcome/recover" className="mt-5 block text-[16px] text-[var(--action)] underline">
-        Forgot your password?
+        {t("Forgot your password?")}
       </Link>
       <BottomBar>
         <Button variant="quiet" onClick={onBack}>
-          Back
+          {t("Back")}
         </Button>
         <Button size="lg" className="flex-1" disabled={!email || !password || busy} onClick={submit}>
-          {busy ? "Checking…" : "Sign in"}
+          {busy ? t("Checking…") : t("Sign in")}
         </Button>
       </BottomBar>
     </Screen>
@@ -499,6 +500,7 @@ function Existing({
 }
 
 function NewPhoneCode({ onVerified }: { onVerified: () => void }) {
+  const t = useT();
   const { user } = useAuth();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -521,25 +523,19 @@ function NewPhoneCode({ onVerified }: { onVerified: () => void }) {
     <Screen>
       <MailCheck className="mx-auto mt-8 h-14 w-14 text-[var(--success)]" strokeWidth={1.5} aria-hidden="true" />
       <Heading
-        title="This is a new phone"
-        body={
-          <>
-            To keep your notes safe, we sent six numbers to{" "}
-            <strong className="text-[var(--text)]">{user?.email ?? "your email"}</strong>. Enter them
-            to set up this phone.
-          </>
-        }
+        title={t("This is a new phone")}
+        body={t.rich("To keep your notes safe, we sent six numbers to <b>{email}</b>. Enter them to set up this phone.", { email: user?.email ?? "" })}
       />
-      <DigitsField id="device-code" label="The code from the email" value={code} onChange={setCode} autoFocus />
+      <DigitsField id="device-code" label={t("The code from the email")} value={code} onChange={setCode} autoFocus />
       <div className="mt-4">
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
       </div>
       <button type="button" onClick={() => void resendCode()} className="mt-4 text-[16px] text-[var(--action)] underline">
-        Send the code again
+        {t("Send the code again")}
       </button>
       <BottomBar>
         <Button size="lg" disabled={code.length !== 6 || busy} onClick={submit}>
-          Confirm
+          {t("Confirm")}
         </Button>
       </BottomBar>
     </Screen>

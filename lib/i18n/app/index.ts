@@ -20,6 +20,13 @@ export const APP: Record<Exclude<LanguageCode, "en">, Record<string, string>> = 
 /** `raw` leaves the blanks and the <b> marks in, for ./useT.tsx to draw. */
 export function appText(lang: LanguageCode, english: string, params: Params = {}, raw = false): string {
   // Errors from the API reach the screens as English sentences too.
-  const found = lang === "en" ? english : (APP[lang][english] ?? serverError(lang, english));
-  return raw ? found : fillText(found, params);
+  if (lang === "en") return raw ? english : fillText(english, params);
+  const found = APP[lang][english];
+  if (found !== undefined) return raw ? found : fillText(found, params);
+  // "That PIN is not right. 4 tries left." is listed as "… {count} tries left."
+  const [count] = /\d+/.exec(english) ?? [];
+  const counted = count && APP[lang][english.replace(count, "{count}")];
+  if (counted) return fillText(counted, { count });
+  const fromServer = serverError(lang, english);
+  return raw ? fromServer : fillText(fromServer, params);
 }

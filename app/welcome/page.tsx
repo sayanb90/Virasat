@@ -1,12 +1,15 @@
 "use client";
 
+import { useT } from "@/lib/i18n/app/useT";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { useLocale } from "@/lib/locale/LocaleProvider";
-import { COUNTRY_OPTIONS, type CountryCode } from "@/lib/taxonomy";
+import { rememberLanguage } from "@/lib/i18n/appLanguage";
+import { languageOptions } from "@/lib/i18n/languages";
+import { COUNTRY_OPTIONS } from "@/lib/taxonomy";
 
 const STEPS = [
   {
@@ -27,7 +30,10 @@ const STEPS = [
   },
 ];
 
+const languages = languageOptions();
+
 export default function WelcomePage() {
+  const t = useT();
   const router = useRouter();
   const { country, setCountry } = useLocale();
   const [accepted, setAccepted] = useState(false);
@@ -35,6 +41,19 @@ export default function WelcomePage() {
   return (
     <div className="flex flex-1 flex-col pb-4">
       <div className="flex-1">
+        {/* First, for someone who cannot read the rest. Shown once a second
+            language has been signed off (lib/i18n/languages.ts). */}
+        {languages.length > 1 && (
+          <div className="pt-4">
+            <Select
+              id="welcome-language"
+              label={t("Language")}
+              value={t.lang}
+              onChange={rememberLanguage}
+              options={languages.map((l) => ({ value: l.code, name: l.name }))}
+            />
+          </div>
+        )}
         <div className="mb-7 flex justify-center pt-6">
           <GraduationCap
             className="h-16 w-16 text-[var(--ink-700)]"
@@ -44,10 +63,10 @@ export default function WelcomePage() {
         </div>
 
         <h1 className="text-center text-[30px] font-bold leading-tight tracking-[-0.02em] text-[var(--text)]">
-          Let&apos;s get started
+          {t("Let's get started")}
         </h1>
         <p className="mb-9 mt-2 text-center text-[20px] leading-snug text-[var(--text-muted)]">
-          with these simple steps
+          {t("with these simple steps")}
         </p>
 
         <ol className="space-y-8">
@@ -61,34 +80,21 @@ export default function WelcomePage() {
               </span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-[19px] font-bold leading-snug text-[var(--text)]">
-                  {step.title}
+                  {t(step.title)}
                 </h2>
                 <p className="mt-1.5 text-[17px] leading-relaxed text-[var(--text-muted)]">
-                  {step.body}
+                  {t(step.body)}
                 </p>
 
                 {index === 0 && (
                   <div className="mt-4 space-y-4">
-                    <div className="rounded-[14px] border border-[var(--border-strong)] bg-white px-4 py-3 focus-within:border-[var(--action)]">
-                      <label
-                        htmlFor="welcome-country"
-                        className="block text-[15px] font-semibold text-[var(--action)]"
-                      >
-                        Country of residence
-                      </label>
-                      <select
-                        id="welcome-country"
-                        value={country}
-                        onChange={(e) => setCountry(e.target.value as CountryCode)}
-                        className="min-h-[40px] w-full bg-transparent pr-6 pt-1 text-[19px] text-[var(--text)] outline-none"
-                      >
-                        {COUNTRY_OPTIONS.map((option) => (
-                          <option key={option.code} value={option.code}>
-                            {option.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <Select
+                      id="welcome-country"
+                      label={t("Country of residence")}
+                      value={country}
+                      onChange={setCountry}
+                      options={COUNTRY_OPTIONS.map((o) => ({ value: o.code, name: t(o.name) }))}
+                    />
 
                     <label className="flex cursor-pointer items-start gap-3">
                       <input
@@ -98,7 +104,7 @@ export default function WelcomePage() {
                         className="mt-1 h-6 w-6 shrink-0 accent-[var(--action)]"
                       />
                       <span className="text-[17px] leading-relaxed text-[var(--text)]">
-                        I accept legaCrypt&apos;s terms and conditions
+                        {t("I accept legaCrypt's terms and conditions")}
                       </span>
                     </label>
                   </div>
@@ -115,9 +121,43 @@ export default function WelcomePage() {
           disabled={!accepted}
           onClick={() => router.push("/welcome/sign-in")}
         >
-          Continue
+          {t("Continue")}
         </Button>
       </BottomBar>
+    </div>
+  );
+}
+
+function Select<T extends string>({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  id: string;
+  label: string;
+  value: T;
+  onChange: (next: T) => void;
+  options: Array<{ value: T; name: string }>;
+}) {
+  return (
+    <div className="rounded-[14px] border border-[var(--border-strong)] bg-white px-4 py-3 focus-within:border-[var(--action)]">
+      <label htmlFor={id} className="block text-[15px] font-semibold text-[var(--action)]">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="min-h-[40px] w-full bg-transparent pr-6 pt-1 text-[19px] text-[var(--text)] outline-none"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.name}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

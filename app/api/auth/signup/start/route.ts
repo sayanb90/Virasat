@@ -7,5 +7,5 @@ export async function POST(req: Request) {
   const limited = limitByAddress(req, "signup");
   if (limited) return limited;
   const body = await readJson(req);
-  return respond(await startSignup(body.email));
+  return respond(await startSignup(body.email, body.language));
 }

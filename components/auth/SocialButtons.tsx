@@ -8,6 +8,7 @@ import {
   type SocialProvider,
   type SocialResult,
 } from "@/lib/auth/client";
+import { useT } from "@/lib/i18n/app/useT";
 import { socialSheets } from "@/lib/auth/socialSheets";
 import { ErrorText, Field, INPUT, messageOf } from "./Fields";
 
@@ -31,6 +32,7 @@ const NATIVE = process.env.NEXT_PUBLIC_NATIVE === "1";
  * have sent; nothing there talks to Apple, Google or Meta.
  */
 export function SocialButtons({ onResult }: { onResult: (r: SocialResult) => void }) {
+  const t = useT();
   const [sheet, setSheet] = useState<SocialProvider | null>(null);
   const [offered, setOffered] = useState<SocialProvider[]>(NATIVE ? [] : PROVIDERS.map((p) => p.id));
   const [busy, setBusy] = useState(false);
@@ -66,16 +68,16 @@ export function SocialButtons({ onResult }: { onResult: (r: SocialResult) => voi
     <>
       <div className="my-7 flex items-center gap-3">
         <span className="h-px flex-1 bg-[var(--border)]" />
-        <span className="text-[14px] font-medium text-[var(--text-faint)]">or</span>
+        <span className="text-[14px] font-medium text-[var(--text-faint)]">{t("or")}</span>
         <span className="h-px flex-1 bg-[var(--border)]" />
       </div>
       <div className="space-y-3">
         {PROVIDERS.filter((p) => offered.includes(p.id)).map((p) => (
           <Button key={p.id} variant="secondary" size="lg" disabled={busy} onClick={() => void open(p.id)}>
-            {p.label}
+            {t(p.label)}
           </Button>
         ))}
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{t(error)}</ErrorText>
         {sheet && (
           <TestProviderSheet
             provider={sheet}
@@ -88,7 +90,7 @@ export function SocialButtons({ onResult }: { onResult: (r: SocialResult) => voi
         )}
       </div>
       <p className="mt-4 text-center text-[15px] leading-relaxed text-[var(--text-muted)]">
-        We only take your name and email from these. You will still choose a legaCrypt password.
+        {t("We only take your name and email from these. You will still choose a legaCrypt password.")}
       </p>
     </>
   );

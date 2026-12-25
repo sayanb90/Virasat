@@ -4,8 +4,9 @@ import React, { useMemo } from "react";
 import { useAuth } from "@/lib/auth/client";
 import { appText } from "./index";
 import { fillText, type Params } from "../fill";
-import { localDate } from "../format";
-import { languageFor, type LanguageCode } from "../languages";
+import { useAppLanguage } from "../appLanguage";
+import { localDate, localDateTime } from "../format";
+import type { LanguageCode } from "../languages";
 
 export interface Translate {
   /** The English sentence in, the Owner's language out. Blanks are `{name}`. */
@@ -14,6 +15,8 @@ export interface Translate {
   rich(english: string, params?: Params): React.ReactNode;
   /** A day, as the language writes it, in the reader's own time zone. */
   date(value: string | number | Date): string;
+  /** The same, with the time. */
+  dateTime(value: string | number | Date): string;
   lang: LanguageCode;
 }
 
@@ -29,11 +32,13 @@ function translator(lang: LanguageCode): Translate {
           return i % 2 ? <strong key={i}>{words}</strong> : <React.Fragment key={i}>{words}</React.Fragment>;
         }),
     date: (value: string | number | Date) => localDate(lang, new Date(value)),
+    dateTime: (value: string | number | Date) => localDateTime(lang, new Date(value)),
   });
 }
 
 /**
- * The words of the Owner's app, in the language of their account.
+ * The words of the Owner's app, in the language of their account, or of the
+ * phone before there is one (../appLanguage.ts).
  *
  *   const t = useT();
  *   <h1>{t("My notes")}</h1>
@@ -44,6 +49,6 @@ function translator(lang: LanguageCode): Translate {
  */
 export function useT(): Translate {
   const { user } = useAuth();
-  const lang = languageFor(user);
+  const lang = useAppLanguage(user);
   return useMemo(() => translator(lang), [lang]);
 }

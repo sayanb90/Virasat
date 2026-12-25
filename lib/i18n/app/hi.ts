@@ -584,4 +584,296 @@ export const hi: Record<string, string> = {
     "legaCrypt यही भाषा आपके लिए और आपके चुने हुए सभी लोगों के लिए इस्तेमाल करता है: हर ईमेल, नोट्स सौंपने वाले पेज और आपके नोट्स की PDF में। आपके नोट्स वैसे ही रहते हैं जैसे आपने लिखे।",
   "That language is not available yet.":
     "यह भाषा अभी उपलब्ध नहीं है।",
+  "Let's get started":
+    "आइए शुरू करें",
+  "with these simple steps":
+    "इन आसान चरणों के साथ",
+  "Country of residence":
+    "आप किस देश में रहते हैं",
+  "I accept legaCrypt's terms and conditions":
+    "मैं legaCrypt के नियम और शर्तें स्वीकार करता/करती हूँ",
+  "That is all right. There are two ways back in.":
+    "कोई बात नहीं। वापस आने के दो तरीके हैं।",
+  "I still have this phone":
+    "यह फ़ोन अब भी मेरे पास है",
+  "Use Face ID or your PIN, and a code from your email. Then choose a new password.":
+    "Face ID या अपना PIN, और ईमेल में आया कोड इस्तेमाल करें। फिर नया पासवर्ड चुनें।",
+  "I have lost my phone too":
+    "मेरा फ़ोन भी खो गया है",
+  "Use my Recovery Kit":
+    "मेरा Recovery Kit इस्तेमाल करें",
+  "Use the Recovery Kit you printed when you joined. For your safety there is a 72-hour wait.":
+    "वह Recovery Kit इस्तेमाल करें जो आपने जुड़ते समय प्रिंट किया था। आपकी सुरक्षा के लिए 72 घंटे इंतज़ार करना होता है।",
+  "We will send a code to this address.":
+    "हम इस पते पर एक कोड भेजेंगे।",
+  "Enter the email address on your legaCrypt account. We will send a code to it.":
+    "अपने legaCrypt खाते का ईमेल पता लिखें। हम उस पर एक कोड भेजेंगे।",
+  "Enter your recovery code":
+    "अपना रिकवरी कोड लिखें",
+  "It is on your Recovery Kit: twenty letters and numbers, in groups of four.":
+    "यह आपके Recovery Kit पर है: बीस अक्षर और अंक, चार-चार के समूह में।",
+  "Please come back in 72 hours":
+    "कृपया 72 घंटे बाद वापस आएँ",
+  "For your safety, you can choose a new password from <b>{when}</b>. We have emailed your account to say a recovery has started, so that if it is not you, it can be stopped.":
+    "आपकी सुरक्षा के लिए, आप <b>{when}</b> से नया पासवर्ड चुन सकेंगे। हमने आपके खाते के ईमेल पर बता दिया है कि रिकवरी शुरू हुई है, ताकि अगर यह आप नहीं हैं, तो इसे रोका जा सके।",
+  "Close":
+    "बंद करें",
+  "Your old Recovery Kit has been used up. Here is a new one — please print it and throw the old one away.":
+    "आपका पुराना Recovery Kit इस्तेमाल हो चुका है। यह रहा नया। कृपया इसे प्रिंट करें और पुराना फेंक दें।",
+  "This recovery was stopped":
+    "यह रिकवरी रोक दी गई",
+  "Someone tapped <q>This is not me</q> in the email we sent. If that was a mistake, you can start again.":
+    "किसी ने हमारे ईमेल में <q>यह मैं नहीं हूँ</q> दबाया है। अगर यह ग़लती से हुआ, तो आप फिर से शुरू कर सकते हैं।",
+  "Start again":
+    "फिर से शुरू करें",
+  "Your email address":
+    "आपका ईमेल पता",
+  "Email address":
+    "ईमेल पता",
+  "Back":
+    "वापस",
+  "Send me a code":
+    "मुझे कोड भेजें",
+  "Check your email":
+    "अपना ईमेल देखें",
+  "We sent six numbers to your email address. They work for 10 minutes.":
+    "हमने आपके ईमेल पते पर छह अंक भेजे हैं। वे 10 मिनट तक काम करेंगे।",
+  "The code from the email":
+    "ईमेल में आया कोड",
+  "Confirm":
+    "पुष्टि करें",
+  "Confirm it is you":
+    "पुष्टि करें कि यह आप हैं",
+  "Look at your phone, or enter your PIN.":
+    "अपने फ़ोन की ओर देखें, या अपना PIN डालें।",
+  "The two passwords are not the same.":
+    "दोनों पासवर्ड एक जैसे नहीं हैं।",
+  "Choose a new password":
+    "नया पासवर्ड चुनें",
+  "Your notes stay exactly as they are.":
+    "आपके नोट्स जैसे हैं वैसे ही रहेंगे।",
+  "At least 10 characters.":
+    "कम से कम 10 अक्षर।",
+  "Type it again":
+    "फिर से लिखें",
+  "Save my new password":
+    "मेरा नया पासवर्ड सहेजें",
+  "Recovery code":
+    "रिकवरी कोड",
+  "The wait is over. Enter your recovery code once more, and choose a new password.":
+    "इंतज़ार पूरा हुआ। अपना रिकवरी कोड एक बार और लिखें, और नया पासवर्ड चुनें।",
+  "This phone has not been set up for legaCrypt yet. Please enter your password once.":
+    "यह फ़ोन अभी legaCrypt के लिए तैयार नहीं है। कृपया एक बार अपना पासवर्ड डालें।",
+  "You already have a legaCrypt account with this email. Enter your password to connect it.":
+    "इस ईमेल से आपका legaCrypt खाता पहले से है। उसे जोड़ने के लिए अपना पासवर्ड डालें।",
+  "Your notes are locked on your own phone. We cannot read them, and we never share your information with anyone.":
+    "आपके नोट्स आपके अपने फ़ोन पर लॉक रहते हैं। हम उन्हें नहीं पढ़ सकते, और आपकी जानकारी कभी किसी को नहीं देते।",
+  "Welcome to legaCrypt":
+    "legaCrypt में आपका स्वागत है",
+  "I am new to legaCrypt":
+    "मैं legaCrypt पर नया/नई हूँ",
+  "I already use legaCrypt":
+    "मैं पहले से legaCrypt इस्तेमाल करता/करती हूँ",
+  "We will send a code to this address to make sure it is yours.":
+    "हम इस पते पर एक कोड भेजेंगे, ताकि पक्का हो जाए कि यह आपका है।",
+  "We sent six numbers to <b>{email}</b>. They work for 10 minutes.":
+    "हमने <b>{email}</b> पर छह अंक भेजे हैं। वे 10 मिनट तक काम करेंगे।",
+  "Send the code again":
+    "कोड फिर से भेजें",
+  "Choose your password":
+    "अपना पासवर्ड चुनें",
+  "We have your name and email. Now choose a legaCrypt password: it is what locks your notes, so even your Google or Apple account cannot open them.":
+    "आपका नाम और ईमेल हमें मिल गया है। अब legaCrypt का पासवर्ड चुनें। यही आपके नोट्स को लॉक करता है, इसलिए आपका Google या Apple खाता भी उन्हें नहीं खोल सकता।",
+  "Your password locks your notes. We never see it, so we cannot reset it for you — that is what the Recovery Kit is for.":
+    "आपका पासवर्ड आपके नोट्स को लॉक करता है। हम इसे कभी नहीं देखते, इसलिए इसे आपके लिए बदल नहीं सकते। Recovery Kit इसी काम के लिए है।",
+  "Your name":
+    "आपका नाम",
+  "Password":
+    "पासवर्ड",
+  "At least 10 characters. Three or four unrelated words are easy to remember and hard to guess.":
+    "कम से कम 10 अक्षर। तीन या चार ऐसे शब्द जिनका आपस में कोई संबंध न हो, याद रखने में आसान और अनुमान लगाने में मुश्किल होते हैं।",
+  "Type the password again":
+    "पासवर्ड फिर से लिखें",
+  "Creating your account…":
+    "आपका खाता बन रहा है…",
+  "Create my account":
+    "मेरा खाता बनाएँ",
+  "Checking…":
+    "जाँच हो रही है…",
+  "This is a new phone":
+    "यह एक नया फ़ोन है",
+  "To keep your notes safe, we sent six numbers to <b>{email}</b>. Enter them to set up this phone.":
+    "आपके नोट्स की सुरक्षा के लिए हमने <b>{email}</b> पर छह अंक भेजे हैं। इस फ़ोन को तैयार करने के लिए उन्हें डालें।",
+  "That PIN is easy to guess. Please choose another.":
+    "इस PIN का अनुमान लगाना आसान है। कृपया दूसरा चुनें।",
+  "The two PINs are not the same.":
+    "दोनों PIN एक जैसे नहीं हैं।",
+  "Lock legaCrypt on this phone":
+    "इस फ़ोन पर legaCrypt को लॉक करें",
+  "Each time you open legaCrypt, it will ask for your face or your PIN, so nobody else can read your notes.":
+    "हर बार खोलने पर legaCrypt आपका चेहरा या PIN माँगेगा, ताकि कोई और आपके नोट्स न पढ़ सके।",
+  "The quickest way in. Your PIN still works if it does not.":
+    "खोलने का सबसे तेज़ तरीका। अगर यह काम न करे, तो आपका PIN काम करेगा।",
+  "Choose a PIN of six numbers":
+    "छह अंकों का PIN चुनें",
+  "Not your bank PIN, and not your birthday.":
+    "न बैंक का PIN, न आपका जन्मदिन।",
+  "Type the PIN again":
+    "PIN फिर से लिखें",
+  "Setting up…":
+    "तैयारी हो रही है…",
+  "Lock with this PIN":
+    "इस PIN से लॉक करें",
+  "We only take your name and email from these. You will still choose a legaCrypt password.":
+    "हम इनसे केवल आपका नाम और ईमेल लेते हैं। legaCrypt का पासवर्ड आपको फिर भी चुनना होगा।",
+  "Open your notes":
+    "अपने नोट्स खोलें",
+  "Turn on {method} for legaCrypt":
+    "legaCrypt के लिए {method} चालू करें",
+  "{method} was not turned on. You can use your PIN instead.":
+    "{method} चालू नहीं हुआ। आप इसकी जगह अपना PIN इस्तेमाल कर सकते हैं।",
+  "Please sign in.":
+    "कृपया साइन इन करें।",
+  "Please finish unlocking legaCrypt first.":
+    "कृपया पहले legaCrypt को पूरी तरह अनलॉक करें।",
+  "That PIN is not right. {count} tries left.":
+    "यह PIN सही नहीं है। आप {count} बार और कोशिश कर सकते हैं।",
+  "That PIN is not right. {count} try left.":
+    "यह PIN सही नहीं है। आप केवल {count} बार और कोशिश कर सकते हैं।",
+  "Too many attempts from this network. Please wait {count} minutes and try again.":
+    "इस नेटवर्क से बहुत बार कोशिश हुई है। कृपया {count} मिनट रुककर फिर कोशिश करें।",
+  "Too many attempts from this network. Please wait {count} minute and try again.":
+    "इस नेटवर्क से बहुत बार कोशिश हुई है। कृपया {count} मिनट रुककर फिर कोशिश करें।",
+  "Your Face ID or fingerprint settings have changed, so legaCrypt needs your PIN this time. You can turn Face ID back on in Settings.":
+    "आपके Face ID या फ़िंगरप्रिंट की सेटिंग्स बदल गई हैं, इसलिए legaCrypt को इस बार आपका PIN चाहिए। आप सेटिंग्स में Face ID फिर से चालू कर सकते हैं।",
+  "Please enter a valid email address.":
+    "कृपया सही ईमेल पता लिखें।",
+  "This sign-up has expired. Please start again.":
+    "इस साइन अप का समय ख़त्म हो गया है। कृपया फिर से शुरू करें।",
+  "Please tell us your name.":
+    "कृपया अपना नाम बताएँ।",
+  "The key settings are not acceptable.":
+    "कुंजी की सेटिंग्स मान्य नहीं हैं।",
+  "The sign-in proof is missing.":
+    "साइन इन का प्रमाण नहीं मिला।",
+  "The vault key is missing.":
+    "आपके नोट्स की कुंजी नहीं मिली।",
+  "The Recovery Kit is not acceptable.":
+    "यह Recovery Kit मान्य नहीं है।",
+  "There is already an account for this email. Please sign in.":
+    "इस ईमेल से पहले से एक खाता है। कृपया साइन इन करें।",
+  "Too many tries. Please wait 15 minutes and try again.":
+    "बहुत बार कोशिश हो चुकी है। कृपया 15 मिनट रुककर फिर कोशिश करें।",
+  "No code is needed here.":
+    "यहाँ किसी कोड की ज़रूरत नहीं है।",
+  "Please sign in again.":
+    "कृपया फिर से साइन इन करें।",
+  "Please finish signing in first.":
+    "कृपया पहले साइन इन पूरा करें।",
+  "The device key is missing.":
+    "डिवाइस की कुंजी नहीं मिली।",
+  "The Face ID key is not acceptable.":
+    "Face ID की कुंजी मान्य नहीं है।",
+  "Please choose a PIN of six numbers.":
+    "कृपया छह अंकों का PIN चुनें।",
+  "No device check is needed here.":
+    "यहाँ डिवाइस जाँचने की ज़रूरत नहीं है।",
+  "This phone has been removed from your account. Please sign in again.":
+    "यह फ़ोन आपके खाते से हटा दिया गया है। कृपया फिर से साइन इन करें।",
+  "Please try again.":
+    "कृपया फिर कोशिश करें।",
+  "Face ID is not set up on this phone.":
+    "इस फ़ोन पर Face ID चालू नहीं है।",
+  "Face ID could not be confirmed. Please try again or use your PIN.":
+    "Face ID की पुष्टि नहीं हो पाई। कृपया फिर कोशिश करें या अपना PIN इस्तेमाल करें।",
+  "Your PIN is locked after too many tries. Please sign in with your password.":
+    "बहुत बार कोशिश होने से आपका PIN बंद हो गया है। कृपया अपने पासवर्ड से साइन इन करें।",
+  "This phone could not be confirmed. Please sign in again.":
+    "इस फ़ोन की पुष्टि नहीं हो पाई। कृपया फिर से साइन इन करें।",
+  "Please choose Face ID or your PIN.":
+    "कृपया Face ID या अपना PIN चुनें।",
+  "Please choose Apple, Google or Facebook.":
+    "कृपया Apple, Google या Facebook चुनें।",
+  "This sign-in has expired. Please try again.":
+    "इस साइन इन का समय ख़त्म हो गया है। कृपया फिर कोशिश करें।",
+  "This phone is not set up for that account. Please use your Recovery Kit.":
+    "यह फ़ोन उस खाते के लिए तैयार नहीं है। कृपया अपना Recovery Kit इस्तेमाल करें।",
+  "Please confirm your email first.":
+    "कृपया पहले अपने ईमेल की पुष्टि करें।",
+  "Please start again.":
+    "कृपया फिर से शुरू करें।",
+  "This account has no Recovery Kit.":
+    "इस खाते का कोई Recovery Kit नहीं है।",
+  "Too many wrong recovery codes. Please contact us for help.":
+    "बहुत बार ग़लत रिकवरी कोड डाला गया है। कृपया मदद के लिए हमसे संपर्क करें।",
+  "That recovery code is not right. Please check your Recovery Kit.":
+    "यह रिकवरी कोड सही नहीं है। कृपया अपना Recovery Kit देखें।",
+  "Your account is not ready yet.":
+    "आपका खाता अभी तैयार नहीं है।",
+  "This recovery has ended.":
+    "यह रिकवरी ख़त्म हो गई है।",
+  "Please confirm it is you first.":
+    "कृपया पहले पुष्टि करें कि यह आप हैं।",
+  "Please save your new Recovery Kit first.":
+    "कृपया पहले अपना नया Recovery Kit सँभालकर रख लें।",
+  "That is not your current password.":
+    "यह आपका मौजूदा पासवर्ड नहीं है।",
+  "This account's key settings are already current.":
+    "इस खाते की कुंजी की सेटिंग्स पहले से नई हैं।",
+  "The new key settings are not stronger.":
+    "कुंजी की नई सेटिंग्स पहले से मज़बूत नहीं हैं।",
+  "That phone is not signed in.":
+    "वह फ़ोन साइन इन नहीं है।",
+  "This is the phone you are using. To take it off your account, sign out on it.":
+    "यह वही फ़ोन है जो आप इस्तेमाल कर रहे हैं। इसे खाते से हटाने के लिए, इसी पर साइन आउट करें।",
+  "Set up this phone first.":
+    "पहले इस फ़ोन को तैयार करें।",
+  "Alerts are sent only to the iOS and Android apps.":
+    "सूचनाएँ केवल iOS और Android ऐप पर भेजी जाती हैं।",
+  "That push token is not acceptable.":
+    "सूचना की यह पहचान मान्य नहीं है।",
+  "The Facebook sign-in could not be confirmed.":
+    "Facebook से साइन इन की पुष्टि नहीं हो पाई।",
+  "The Facebook sign-in has expired. Please try again.":
+    "Facebook से साइन इन का समय ख़त्म हो गया है। कृपया फिर कोशिश करें।",
+  "Facebook could not be reached. Please try again.":
+    "Facebook से संपर्क नहीं हो पाया। कृपया फिर कोशिश करें।",
+  "The sign-in token is missing.":
+    "साइन इन की पहचान नहीं मिली।",
+  "Facebook sign-in is not set up on this server.":
+    "इस सर्वर पर Facebook से साइन इन चालू नहीं है।",
+  "This phone is not set up yet.":
+    "यह फ़ोन अभी तैयार नहीं है।",
+  "Please unlock legaCrypt first.":
+    "कृपया पहले legaCrypt को अनलॉक करें।",
+  "This phone is not set up for legaCrypt.":
+    "यह फ़ोन legaCrypt के लिए तैयार नहीं है।",
+  "That sign-in is not available in this app.":
+    "इस ऐप में वह साइन इन उपलब्ध नहीं है।",
+  "Apple, Google and Facebook sign-in open only in the legaCrypt app.":
+    "Apple, Google और Facebook से साइन इन केवल legaCrypt ऐप में खुलता है।",
+  "The phone did not answer. Please try again.":
+    "फ़ोन से जवाब नहीं मिला। कृपया फिर कोशिश करें।",
+  "Tell us where you live":
+    "हमें बताएँ कि आप कहाँ रहते हैं",
+  "This decides which categories and examples legaCrypt shows you. You can change it later.":
+    "इससे तय होता है कि legaCrypt आपको कौन-सी श्रेणियाँ और उदाहरण दिखाए। आप इसे बाद में बदल सकते हैं।",
+  "Sign in, then unlock with your face":
+    "साइन इन करें, फिर चेहरे से खोलें",
+  "Sign in with your email, or with Apple, Google or Facebook. After that, legaCrypt opens with Face ID or a PIN, so nobody else can read your notes.":
+    "अपने ईमेल से, या Apple, Google या Facebook से साइन इन करें। उसके बाद legaCrypt Face ID या PIN से खुलता है, ताकि कोई और आपके नोट्स न पढ़ सके।",
+  "Your notes are encrypted":
+    "आपके नोट्स लॉक रहते हैं",
+  "Everything you write is scrambled on your own device, using the same kind of encryption banks rely on.":
+    "आप जो भी लिखते हैं, वह आपके अपने डिवाइस पर ही ऐसा बना दिया जाता है कि कोई पढ़ न सके। यह वैसी ही सुरक्षा है जिस पर बैंक भरोसा करते हैं।",
+  "Keep your own backup":
+    "अपना बैकअप ख़ुद रखें",
+  "You can save a copy of your notes to your own Google Drive or iCloud. The copy stays encrypted, and your notes are never stored in a form we can read.":
+    "आप अपने नोट्स की एक प्रति अपने Google Drive या iCloud में रख सकते हैं। वह प्रति लॉक ही रहती है, और आपके नोट्स कभी ऐसे रूप में नहीं रखे जाते जिसे हम पढ़ सकें।",
+  "Continue with Apple":
+    "Apple से आगे बढ़ें",
+  "Continue with Google":
+    "Google से आगे बढ़ें",
+  "Continue with Facebook":
+    "Facebook से आगे बढ़ें",
 };
