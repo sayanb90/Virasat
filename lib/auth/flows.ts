@@ -14,7 +14,7 @@
  * skips the Face ID prompt still cannot reach anyone's notes.
  */
 
-import { languageFor } from "../i18n/languages";
+import { isLanguageOn, languageFor, type LanguageCode } from "../i18n/languages";
 import { text } from "../i18n/translate";
 import { verify as verifySignature } from "node:crypto";
 import { authStore as store } from "./store";
@@ -263,7 +263,8 @@ export function userFor(session: SessionRecord): UserRecord | null {
 /* Email codes                                                            */
 /* ---------------------------------------------------------------------- */
 
-async function sendCode(purpose: CodePurpose, email: string): Promise<void> {
+/** `reader` is whose language the email is in: the account it belongs to, or one about to exist. */
+async function sendCode(purpose: CodePurpose, email: string, reader: { language?: string } | undefined): Promise<void> {
   const code = sixDigitCode();
   store.emailCodes.set(store.codeKey(purpose, email), {
     codeHash: slowHash(code),
@@ -274,7 +275,7 @@ async function sendCode(purpose: CodePurpose, email: string): Promise<void> {
     store.lastCodesForTesting.set(email, code);
   }
   await sendEmail(
-    verificationCode(templateContext(store.userByEmail(email)), { email, code, purpose, sendId: randomHex(8) })
+    verificationCode(templateContext(reader), { email, code, purpose, sendId: randomHex(8) })
   );
 }
 
@@ -306,15 +307,25 @@ function checkCode(purpose: CodePurpose, email: string, code: unknown): Outcome<
 /**
  * For a Witness or Beneficiary confirming a death on the handover page
  * (lib/handover/release.ts). They have no account: the code proves they
- * read the inbox the Owner named.
+ * read the inbox the Owner named. It is written in the Owner's language, like
+ * everything else this family gets.
  */
-export async function sendHolderCode(email: string): Promise<void> {
-  await sendCode("confirm", email);
+export async function sendHolderCode(email: string, owner: { language?: string }): Promise<void> {
+  await sendCode("confirm", email, owner);
 }
 
 export function checkHolderCode(email: string, code: unknown): Outcome<true> {
   return checkCode("confirm", email, code);
 }
+
+/** What the app is told about the account at sign-in. The language matters at once: the next screen is in it. */
+export interface SignedInAs {
+  name: string;
+  email: string;
+  language: LanguageCode;
+}
+
+const signedInAs = (user: UserRecord): SignedInAs => ({ name: user.name, email: user.email, language: languageFor(user) });
 
 /* ---------------------------------------------------------------------- */
 /* Before sign-in                                                         */
@@ -343,14 +354,14 @@ export function prelogin(rawEmail: unknown): Outcome<KdfParams> {
  * account, it gets a "you already have an account" email instead, and the
  * caller cannot tell the difference.
  */
-export async function startSignup(rawEmail: unknown): Promise<Outcome<{ sent: true }>> {
+export async function startSignup(rawEmail: unknown, language?: unknown): Promise<Outcome<{ sent: true }>> {
   const email = normaliseEmail(rawEmail);
   if (!email) return fail(400, "Please enter a valid email address.");
   if (store.userByEmail(email)) {
     await sendEmail(alreadyRegistered(templateContext(store.userByEmail(email)), { email, sendId: randomHex(8) }));
     return ok({ sent: true });
   }
-  await sendCode("signup", email);
+  await sendCode("signup", email, isLanguageOn(language) ? { language } : undefined);
   return ok({ sent: true });
 }
 
@@ -404,6 +415,8 @@ export interface SignupInput {
   wrappedVaultKey: unknown;
   /** Optional: the Recovery Kit may be postponed (3.1 step 5). */
   recovery?: { wrappedVaultKey: unknown; verifierHex: unknown } | null;
+  /** The language the person signed up in. One that is not on is left out: the account is in English. */
+  language?: unknown;
 }
 
 export async function completeSignup(input: SignupInput): Promise<Outcome<SessionGrant>> {
@@ -438,6 +451,7 @@ export async function completeSignup(input: SignupInput): Promise<Outcome<Sessio
     wrappedVaultKey: input.wrappedVaultKey as WrappedKey,
     recovery,
     createdAt: now().toISOString(),
+    ...(isLanguageOn(input.language) ? { language: input.language } : {}),
   };
   store.addUser(user);
 
@@ -499,7 +513,7 @@ function noteLoginFailure(email: string): void {
 }
 
 export interface LoginResult extends SessionGrant {
-  user: { name: string; email: string };
+  user: SignedInAs;
   /** Useless without the password, which the caller just proved it has. */
   wrappedVaultKey: WrappedKey;
   /** True when a social account was linked by this sign-in (3.5). */
@@ -552,11 +566,11 @@ export async function login(args: {
     purpose: "login",
     needs: [known ? "device" : "email-code"],
   });
-  if (!known) await sendCode("new-device", user.email);
+  if (!known) await sendCode("new-device", user.email, user);
 
   return ok({
     ...grant(session, accessToken),
-    user: { name: user.name, email: user.email },
+    user: signedInAs(user),
     wrappedVaultKey: user.wrappedVaultKey,
     linked,
   });
@@ -585,7 +599,7 @@ export async function resendSessionCode(session: SessionRecord): Promise<Outcome
   if (!session.needs.includes("email-code")) return fail(409, "No code is needed here.");
   const user = userFor(session);
   if (!user) return fail(401, "Please sign in again.");
-  await sendCode(CODE_PURPOSE[session.purpose], user.email);
+  await sendCode(CODE_PURPOSE[session.purpose], user.email, user);
   return ok({ sent: true });
 }
 
@@ -854,7 +868,7 @@ export function socialNonce(): { nonce: string } {
 
 export type SocialOutcome =
   /** Known identity on an enrolled phone: tier two next. */
-  | ({ status: "signed-in"; user: { name: string; email: string } } & SessionGrant)
+  | ({ status: "signed-in"; user: SignedInAs } & SessionGrant)
   /** Known identity, but this phone has never held the vault key (§1). */
   | { status: "password-required"; email: string }
   /** The email matches an account that has not linked this provider (3.5). */
@@ -914,7 +928,7 @@ export async function socialSignIn(args: {
     });
     return ok({
       status: "signed-in",
-      user: { name: user.name, email: user.email },
+      user: signedInAs(user),
       ...grant(session, accessToken),
     });
   }
@@ -984,7 +998,7 @@ export async function startDeviceReset(args: {
     purpose: "reset-with-device",
     needs: ["device", "email-code"],
   });
-  await sendCode("reset", user.email);
+  await sendCode("reset", user.email, user);
   return ok(grant(session, accessToken));
 }
 
@@ -1015,7 +1029,7 @@ export async function startKitRecovery(rawEmail: unknown): Promise<Outcome<Sessi
     purpose: "recover-with-kit",
     needs: ["email-code"],
   });
-  await sendCode("recover", user.email);
+  await sendCode("recover", user.email, user);
   return ok(grant(session, accessToken));
 }
 
@@ -1141,7 +1155,7 @@ export function cancelRecoveryForUser(session: SessionRecord): Outcome<{ cancell
  */
 export function completeKitRecovery(
   token: unknown
-): Outcome<SessionGrant & { wrappedVaultKey: WrappedKey; user: { name: string; email: string } }> {
+): Outcome<SessionGrant & { wrappedVaultKey: WrappedKey; user: SignedInAs }> {
   const status = recoveryStatus(token);
   if (!status.ok) return status;
   if (status.data.state === "waiting") {
@@ -1161,7 +1175,7 @@ export function completeKitRecovery(
   return ok({
     ...grant(session, accessToken),
     wrappedVaultKey: user.recovery.wrappedVaultKey,
-    user: { name: user.name, email: user.email },
+    user: signedInAs(user),
   });
 }
 

@@ -403,9 +403,9 @@ export const pt: Record<string, string> = {
   "Sign in":
     "Iniciar sessão",
   "Welcome back, {name}":
-    "Bem-vindo de volta, {name}",
+    "Olá de novo, {name}",
   "Welcome back":
-    "Bem-vindo de volta",
+    "Olá de novo",
   "Look at your phone, or enter your PIN, to open your notes. Only you can unlock them — we never hold a copy.":
     "Olhe para o telemóvel, ou introduza o seu PIN, para abrir as suas notas. Só você as pode desbloquear. Nós não temos nenhuma cópia.",
   "Forgot your password?":
@@ -584,4 +584,296 @@ export const pt: Record<string, string> = {
     "A legaCrypt usa este idioma para si e para todas as pessoas que escolheu: em todos os e-mails, nas páginas de entrega e no PDF das suas notas. As suas notas ficam como as escreveu.",
   "That language is not available yet.":
     "Esse idioma ainda não está disponível.",
+  "Let's get started":
+    "Vamos começar",
+  "with these simple steps":
+    "com estes passos simples",
+  "Country of residence":
+    "País de residência",
+  "I accept legaCrypt's terms and conditions":
+    "Aceito os termos e condições da legaCrypt",
+  "That is all right. There are two ways back in.":
+    "Não faz mal. Há duas formas de voltar a entrar.",
+  "I still have this phone":
+    "Ainda tenho este telemóvel",
+  "Use Face ID or your PIN, and a code from your email. Then choose a new password.":
+    "Use o Face ID ou o seu PIN, e um código do seu e-mail. Depois escolha uma nova palavra-passe.",
+  "I have lost my phone too":
+    "Também perdi o telemóvel",
+  "Use my Recovery Kit":
+    "Usar o meu Recovery Kit",
+  "Use the Recovery Kit you printed when you joined. For your safety there is a 72-hour wait.":
+    "Use o Recovery Kit que imprimiu quando se registou. Para sua segurança, há uma espera de 72 horas.",
+  "We will send a code to this address.":
+    "Enviaremos um código para este endereço.",
+  "Enter the email address on your legaCrypt account. We will send a code to it.":
+    "Introduza o endereço de e-mail da sua conta legaCrypt. Enviaremos um código para lá.",
+  "Enter your recovery code":
+    "Introduza o seu código de recuperação",
+  "It is on your Recovery Kit: twenty letters and numbers, in groups of four.":
+    "Está no seu Recovery Kit: vinte letras e números, em grupos de quatro.",
+  "Please come back in 72 hours":
+    "Volte daqui a 72 horas",
+  "For your safety, you can choose a new password from <b>{when}</b>. We have emailed your account to say a recovery has started, so that if it is not you, it can be stopped.":
+    "Para sua segurança, pode escolher uma nova palavra-passe a partir de <b>{when}</b>. Enviámos um e-mail para a sua conta a dizer que começou uma recuperação, para que, se não for você, possa ser parada.",
+  "Close":
+    "Fechar",
+  "Your old Recovery Kit has been used up. Here is a new one — please print it and throw the old one away.":
+    "O seu Recovery Kit antigo já foi usado. Aqui está um novo. Imprima-o e deite fora o antigo.",
+  "This recovery was stopped":
+    "Esta recuperação foi parada",
+  "Someone tapped <q>This is not me</q> in the email we sent. If that was a mistake, you can start again.":
+    "Alguém tocou em <q>Não sou eu</q> no e-mail que enviámos. Se foi engano, pode começar de novo.",
+  "Start again":
+    "Começar de novo",
+  "Your email address":
+    "O seu endereço de e-mail",
+  "Email address":
+    "Endereço de e-mail",
+  "Back":
+    "Voltar",
+  "Send me a code":
+    "Enviar-me um código",
+  "Check your email":
+    "Veja o seu e-mail",
+  "We sent six numbers to your email address. They work for 10 minutes.":
+    "Enviámos seis números para o seu endereço de e-mail. São válidos durante 10 minutos.",
+  "The code from the email":
+    "O código do e-mail",
+  "Confirm":
+    "Confirmar",
+  "Confirm it is you":
+    "Confirme que é você",
+  "Look at your phone, or enter your PIN.":
+    "Olhe para o telemóvel, ou introduza o seu PIN.",
+  "The two passwords are not the same.":
+    "As duas palavras-passe não são iguais.",
+  "Choose a new password":
+    "Escolha uma nova palavra-passe",
+  "Your notes stay exactly as they are.":
+    "As suas notas ficam exatamente como estão.",
+  "At least 10 characters.":
+    "Pelo menos 10 caracteres.",
+  "Type it again":
+    "Escreva-a de novo",
+  "Save my new password":
+    "Guardar a nova palavra-passe",
+  "Recovery code":
+    "Código de recuperação",
+  "The wait is over. Enter your recovery code once more, and choose a new password.":
+    "A espera terminou. Introduza mais uma vez o seu código de recuperação e escolha uma nova palavra-passe.",
+  "This phone has not been set up for legaCrypt yet. Please enter your password once.":
+    "Este telemóvel ainda não está configurado para a legaCrypt. Introduza a sua palavra-passe uma vez.",
+  "You already have a legaCrypt account with this email. Enter your password to connect it.":
+    "Já tem uma conta legaCrypt com este e-mail. Introduza a sua palavra-passe para a associar.",
+  "Your notes are locked on your own phone. We cannot read them, and we never share your information with anyone.":
+    "As suas notas estão protegidas no seu próprio telemóvel. Não as podemos ler, e nunca partilhamos as suas informações com ninguém.",
+  "Welcome to legaCrypt":
+    "Boas-vindas à legaCrypt",
+  "I am new to legaCrypt":
+    "É a minha primeira vez na legaCrypt",
+  "I already use legaCrypt":
+    "Já uso a legaCrypt",
+  "We will send a code to this address to make sure it is yours.":
+    "Enviaremos um código para este endereço, para ter a certeza de que é seu.",
+  "We sent six numbers to <b>{email}</b>. They work for 10 minutes.":
+    "Enviámos seis números para <b>{email}</b>. São válidos durante 10 minutos.",
+  "Send the code again":
+    "Enviar o código de novo",
+  "Choose your password":
+    "Escolha a sua palavra-passe",
+  "We have your name and email. Now choose a legaCrypt password: it is what locks your notes, so even your Google or Apple account cannot open them.":
+    "Já temos o seu nome e e-mail. Agora escolha uma palavra-passe da legaCrypt: é ela que protege as suas notas, por isso nem a sua conta Google ou Apple as pode abrir.",
+  "Your password locks your notes. We never see it, so we cannot reset it for you — that is what the Recovery Kit is for.":
+    "A sua palavra-passe protege as suas notas. Nunca a vemos, por isso não a podemos repor por si. É para isso que serve o Recovery Kit.",
+  "Your name":
+    "O seu nome",
+  "Password":
+    "Palavra-passe",
+  "At least 10 characters. Three or four unrelated words are easy to remember and hard to guess.":
+    "Pelo menos 10 caracteres. Três ou quatro palavras sem relação entre si são fáceis de lembrar e difíceis de adivinhar.",
+  "Type the password again":
+    "Escreva de novo a palavra-passe",
+  "Creating your account…":
+    "A criar a sua conta…",
+  "Create my account":
+    "Criar a minha conta",
+  "Checking…":
+    "A verificar…",
+  "This is a new phone":
+    "Este telemóvel é novo",
+  "To keep your notes safe, we sent six numbers to <b>{email}</b>. Enter them to set up this phone.":
+    "Para proteger as suas notas, enviámos seis números para <b>{email}</b>. Introduza-os para configurar este telemóvel.",
+  "That PIN is easy to guess. Please choose another.":
+    "Esse PIN é fácil de adivinhar. Escolha outro.",
+  "The two PINs are not the same.":
+    "Os dois PIN não são iguais.",
+  "Lock legaCrypt on this phone":
+    "Proteja a legaCrypt neste telemóvel",
+  "Each time you open legaCrypt, it will ask for your face or your PIN, so nobody else can read your notes.":
+    "Sempre que abrir a legaCrypt, será pedido o seu rosto ou o seu PIN, para que mais ninguém possa ler as suas notas.",
+  "The quickest way in. Your PIN still works if it does not.":
+    "A forma mais rápida de entrar. Se falhar, o seu PIN continua a funcionar.",
+  "Choose a PIN of six numbers":
+    "Escolha um PIN de seis números",
+  "Not your bank PIN, and not your birthday.":
+    "Nem o PIN do banco, nem a sua data de nascimento.",
+  "Type the PIN again":
+    "Escreva de novo o PIN",
+  "Setting up…":
+    "A configurar…",
+  "Lock with this PIN":
+    "Proteger com este PIN",
+  "We only take your name and email from these. You will still choose a legaCrypt password.":
+    "Daqui só recebemos o seu nome e e-mail. Vai escolher na mesma uma palavra-passe da legaCrypt.",
+  "Open your notes":
+    "Abrir as suas notas",
+  "Turn on {method} for legaCrypt":
+    "Ativar {method} para a legaCrypt",
+  "{method} was not turned on. You can use your PIN instead.":
+    "Não foi possível ativar: {method}. Pode usar o seu PIN.",
+  "Please sign in.":
+    "Inicie sessão.",
+  "Please finish unlocking legaCrypt first.":
+    "Termine primeiro de desbloquear a legaCrypt.",
+  "That PIN is not right. {count} tries left.":
+    "Esse PIN não está certo. Restam {count} tentativas.",
+  "That PIN is not right. {count} try left.":
+    "Esse PIN não está certo. Resta {count} tentativa.",
+  "Too many attempts from this network. Please wait {count} minutes and try again.":
+    "Demasiadas tentativas a partir desta rede. Aguarde {count} minutos e tente novamente.",
+  "Too many attempts from this network. Please wait {count} minute and try again.":
+    "Demasiadas tentativas a partir desta rede. Aguarde {count} minuto e tente novamente.",
+  "Your Face ID or fingerprint settings have changed, so legaCrypt needs your PIN this time. You can turn Face ID back on in Settings.":
+    "As definições do Face ID ou da impressão digital mudaram, por isso a legaCrypt precisa do seu PIN desta vez. Pode voltar a ativar o Face ID nas Definições.",
+  "Please enter a valid email address.":
+    "Introduza um endereço de e-mail válido.",
+  "This sign-up has expired. Please start again.":
+    "Este registo expirou. Comece de novo.",
+  "Please tell us your name.":
+    "Diga-nos o seu nome.",
+  "The key settings are not acceptable.":
+    "As definições da chave não são aceitáveis.",
+  "The sign-in proof is missing.":
+    "Falta a prova de início de sessão.",
+  "The vault key is missing.":
+    "Falta a chave das suas notas.",
+  "The Recovery Kit is not acceptable.":
+    "O Recovery Kit não é aceitável.",
+  "There is already an account for this email. Please sign in.":
+    "Já existe uma conta com este e-mail. Inicie sessão.",
+  "Too many tries. Please wait 15 minutes and try again.":
+    "Demasiadas tentativas. Aguarde 15 minutos e tente novamente.",
+  "No code is needed here.":
+    "Aqui não é preciso nenhum código.",
+  "Please sign in again.":
+    "Inicie sessão novamente.",
+  "Please finish signing in first.":
+    "Termine primeiro o início de sessão.",
+  "The device key is missing.":
+    "Falta a chave do dispositivo.",
+  "The Face ID key is not acceptable.":
+    "A chave do Face ID não é aceitável.",
+  "Please choose a PIN of six numbers.":
+    "Escolha um PIN de seis números.",
+  "No device check is needed here.":
+    "Aqui não é preciso verificar o dispositivo.",
+  "This phone has been removed from your account. Please sign in again.":
+    "Este telemóvel foi removido da sua conta. Inicie sessão novamente.",
+  "Please try again.":
+    "Tente novamente.",
+  "Face ID is not set up on this phone.":
+    "O Face ID não está configurado neste telemóvel.",
+  "Face ID could not be confirmed. Please try again or use your PIN.":
+    "Não foi possível confirmar o Face ID. Tente novamente ou use o seu PIN.",
+  "Your PIN is locked after too many tries. Please sign in with your password.":
+    "O seu PIN está bloqueado após demasiadas tentativas. Inicie sessão com a sua palavra-passe.",
+  "This phone could not be confirmed. Please sign in again.":
+    "Não foi possível confirmar este telemóvel. Inicie sessão novamente.",
+  "Please choose Face ID or your PIN.":
+    "Escolha o Face ID ou o seu PIN.",
+  "Please choose Apple, Google or Facebook.":
+    "Escolha a Apple, a Google ou o Facebook.",
+  "This sign-in has expired. Please try again.":
+    "Este início de sessão expirou. Tente novamente.",
+  "This phone is not set up for that account. Please use your Recovery Kit.":
+    "Este telemóvel não está configurado para essa conta. Use o seu Recovery Kit.",
+  "Please confirm your email first.":
+    "Confirme primeiro o seu e-mail.",
+  "Please start again.":
+    "Comece de novo.",
+  "This account has no Recovery Kit.":
+    "Esta conta não tem Recovery Kit.",
+  "Too many wrong recovery codes. Please contact us for help.":
+    "Demasiados códigos de recuperação errados. Contacte-nos para obter ajuda.",
+  "That recovery code is not right. Please check your Recovery Kit.":
+    "Esse código de recuperação não está certo. Verifique o seu Recovery Kit.",
+  "Your account is not ready yet.":
+    "A sua conta ainda não está pronta.",
+  "This recovery has ended.":
+    "Esta recuperação terminou.",
+  "Please confirm it is you first.":
+    "Confirme primeiro que é você.",
+  "Please save your new Recovery Kit first.":
+    "Guarde primeiro o seu novo Recovery Kit.",
+  "That is not your current password.":
+    "Essa não é a sua palavra-passe atual.",
+  "This account's key settings are already current.":
+    "As definições da chave desta conta já estão atualizadas.",
+  "The new key settings are not stronger.":
+    "As novas definições da chave não são mais fortes.",
+  "That phone is not signed in.":
+    "Esse telemóvel não tem sessão iniciada.",
+  "This is the phone you are using. To take it off your account, sign out on it.":
+    "Este é o telemóvel que está a usar. Para o retirar da sua conta, termine a sessão nele.",
+  "Set up this phone first.":
+    "Configure primeiro este telemóvel.",
+  "Alerts are sent only to the iOS and Android apps.":
+    "Os avisos só são enviados para as aplicações iOS e Android.",
+  "That push token is not acceptable.":
+    "Esse identificador de avisos não é aceitável.",
+  "The Facebook sign-in could not be confirmed.":
+    "Não foi possível confirmar o início de sessão com o Facebook.",
+  "The Facebook sign-in has expired. Please try again.":
+    "O início de sessão com o Facebook expirou. Tente novamente.",
+  "Facebook could not be reached. Please try again.":
+    "Não foi possível contactar o Facebook. Tente novamente.",
+  "The sign-in token is missing.":
+    "Falta o identificador de início de sessão.",
+  "Facebook sign-in is not set up on this server.":
+    "O início de sessão com o Facebook não está configurado neste servidor.",
+  "This phone is not set up yet.":
+    "Este telemóvel ainda não está configurado.",
+  "Please unlock legaCrypt first.":
+    "Desbloqueie primeiro a legaCrypt.",
+  "This phone is not set up for legaCrypt.":
+    "Este telemóvel não está configurado para a legaCrypt.",
+  "That sign-in is not available in this app.":
+    "Esse início de sessão não está disponível nesta aplicação.",
+  "Apple, Google and Facebook sign-in open only in the legaCrypt app.":
+    "O início de sessão com Apple, Google e Facebook só abre na aplicação legaCrypt.",
+  "The phone did not answer. Please try again.":
+    "O telemóvel não respondeu. Tente novamente.",
+  "Tell us where you live":
+    "Diga-nos onde vive",
+  "This decides which categories and examples legaCrypt shows you. You can change it later.":
+    "Isto decide que categorias e exemplos a legaCrypt lhe mostra. Pode mudar mais tarde.",
+  "Sign in, then unlock with your face":
+    "Inicie sessão e desbloqueie com o rosto",
+  "Sign in with your email, or with Apple, Google or Facebook. After that, legaCrypt opens with Face ID or a PIN, so nobody else can read your notes.":
+    "Inicie sessão com o seu e-mail, ou com a Apple, a Google ou o Facebook. Depois disso, a legaCrypt abre com o Face ID ou um PIN, para que mais ninguém possa ler as suas notas.",
+  "Your notes are encrypted":
+    "As suas notas estão cifradas",
+  "Everything you write is scrambled on your own device, using the same kind of encryption banks rely on.":
+    "Tudo o que escreve torna-se ilegível no seu próprio dispositivo, com o mesmo tipo de cifragem em que os bancos confiam.",
+  "Keep your own backup":
+    "Guarde a sua própria cópia",
+  "You can save a copy of your notes to your own Google Drive or iCloud. The copy stays encrypted, and your notes are never stored in a form we can read.":
+    "Pode guardar uma cópia das suas notas no seu próprio Google Drive ou iCloud. A cópia permanece cifrada, e as suas notas nunca são guardadas de uma forma que possamos ler.",
+  "Continue with Apple":
+    "Continuar com a Apple",
+  "Continue with Google":
+    "Continuar com a Google",
+  "Continue with Facebook":
+    "Continuar com o Facebook",
 };

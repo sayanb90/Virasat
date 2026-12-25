@@ -9,7 +9,7 @@ import { VaultSessionProvider } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
 import { RecoveryBanner } from "@/components/RecoveryBanner";
 import { boot, sendPushToken, useAuth, watchBackground } from "@/lib/auth/client";
-import { languageFor } from "@/lib/i18n/languages";
+import { useAppLanguage } from "@/lib/i18n/appLanguage";
 import { phoneAlerts } from "@/lib/push/alerts";
 
 /** Routes that render without the app chrome, or outside the sign-in gate. */
@@ -46,10 +46,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   // What screen readers and the browser are told. Pages opened from an
   // emailed link set their own (lib/i18n/useLinkLanguage.ts).
-  const lang = languageFor(user);
+  const lang = useAppLanguage(user);
+  const setsItsOwn = pathname.startsWith("/handover") || pathname.startsWith("/welcome/recover/cancel");
   useEffect(() => {
-    if (!isPublic) document.documentElement.lang = lang;
-  }, [lang, isPublic]);
+    if (!setsItsOwn) document.documentElement.lang = lang;
+  }, [lang, setsItsOwn]);
 
   // After each unlock, in the app: the OS may have renewed the push token.
   // This never asks for permission; Settings does, once.

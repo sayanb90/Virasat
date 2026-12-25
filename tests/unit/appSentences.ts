@@ -23,9 +23,10 @@ export interface Found {
 export function appSentences(): Found {
   const sentences = new Map<string, string>();
   const computed: Found["computed"] = [];
-  for (const file of [...sources("app"), ...sources("components")]) {
+  // The sign-in client says a few things itself, through `say(...)`.
+  for (const file of [...sources("app"), ...sources("components"), "lib/auth/client.ts"]) {
     const text = readFileSync(path.join(ROOT, file), "utf8");
-    if (!text.includes("i18n/app/useT")) continue;
+    if (!/i18n\/app(\/useT)?"/.test(text)) continue;
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const collect = (e: ts.Expression): void => {
       if (ts.isStringLiteralLike(e)) {
@@ -37,7 +38,7 @@ export function appSentences(): Found {
       else computed.push({ file, code: e.getText(sf) });
     };
     const visit = (n: ts.Node): void => {
-      if (ts.isCallExpression(n) && /^t(\.rich)?$/.test(n.expression.getText(sf)) && n.arguments[0]) collect(n.arguments[0]);
+      if (ts.isCallExpression(n) && /^(t(\.rich)?|say)$/.test(n.expression.getText(sf)) && n.arguments[0]) collect(n.arguments[0]);
       ts.forEachChild(n, visit);
     };
     visit(sf);

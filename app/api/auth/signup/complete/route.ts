@@ -20,6 +20,7 @@ export async function POST(req: Request) {
       authKeyHex: body.authKeyHex,
       wrappedVaultKey: body.wrappedVaultKey,
       recovery: (body.recovery as { wrappedVaultKey: unknown; verifierHex: unknown } | null) ?? null,
+      language: body.language,
     })
   );
 }

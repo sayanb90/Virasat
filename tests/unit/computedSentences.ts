@@ -20,6 +20,7 @@ function quoted(file: string, from: string, to: string): string[] {
 export const EXPLAINED: Record<string, () => string[]> = {
   "CATEGORY_LABELS[log.category] ?? log.category": () => quoted("app/audit/page.tsx", "CATEGORY_LABELS:", "};"),
   'COUNTRY_OPTIONS.find((c) => c.code === country)?.name ?? ""': () => COUNTRY_OPTIONS.map((o) => o.name),
+  "o.name": () => COUNTRY_OPTIONS.map((o) => o.name),
   "option.name": () => COUNTRY_OPTIONS.map((o) => o.name),
   'cycleOptions.find((o) => o.days === settings?.checkInCycleDays)?.label ?? ""': () => CYCLE_OPTIONS.map((o) => o.label),
   "option.label": () => CYCLE_OPTIONS.map((o) => o.label),
@@ -34,10 +35,26 @@ export const EXPLAINED: Record<string, () => string[]> = {
     ])
   ),
   problem: () => [...read("components/auth/Fields.tsx").matchAll(/return "([^"]+\.)"/g)].map((m) => m[1]),
-  // Errors: this app's own, and the server's sentences (which fall back to
-  // English until they are listed; the sign-in screens bring the rest).
+  "step.title": () => quoted("app/welcome/page.tsx", "const STEPS", "];"),
+  "step.body": () => [],
+  "p.label": () => quoted("components/auth/SocialButtons.tsx", "const PROVIDERS", "];").filter((w) => w.includes(" ")),
+  // Errors: this app's own, and every one the sign-in part of the server gives.
   error: () => [
     "Something went wrong. Please try again.",
+    "Please sign in.",
+    "Please finish unlocking legaCrypt first.",
+    // Written with a number in it: appText puts the number back.
+    "That PIN is not right. {count} tries left.",
+    "That PIN is not right. {count} try left.",
+    "Too many attempts from this network. Please wait {count} minutes and try again.",
+    "Too many attempts from this network. Please wait {count} minute and try again.",
+    "Your Face ID or fingerprint settings have changed, so legaCrypt needs your PIN this time. You can turn Face ID back on in Settings.",
+    ...["lib/auth/flows.ts", "lib/auth/providers/native.ts"].flatMap((f) =>
+      [...read(f).matchAll(/\bfail\((?:\d+,\s*)?"([^"]+)"/g)].map((m) => m[1])
+    ),
+    ...["lib/auth/client.ts", "lib/auth/socialSheets.ts", "lib/device/core.ts", "lib/push/alerts.ts"].flatMap((f) =>
+      [...read(f).matchAll(/new Error\("([^"]+)"/g)].map((m) => m[1])
+    ),
     ...[...read("lib/vault/backup.ts").matchAll(/BackupFormatError\(\s*"([^"]+)"/g)].map((m) => m[1]),
     ...[...read("lib/billing/access.ts").matchAll(/"([A-Z][^"]+\.)"/g)].map((m) => m[1]),
   ],

@@ -13,7 +13,9 @@
  *                               └── locked ◀──────────┘  cold start, 5 minutes away, "Lock now"
  */
 
-import type { LanguageCode } from "../i18n/languages";
+import { appText } from "../i18n/app";
+import { appLanguage, rememberLanguage } from "../i18n/appLanguage";
+import { isLanguageOn, type LanguageCode } from "../i18n/languages";
 import { apiUrl } from "@/lib/config";
 import { useSyncExternalStore } from "react";
 import { bufferToHex, hexToBuffer } from "@/lib/crypto/argon2";
@@ -94,6 +96,8 @@ let deviceCache: DeviceState | null | undefined;
 
 function set(patch: Partial<AuthState>): void {
   state = { ...state, ...patch };
+  // So this phone still speaks it after signing out.
+  if (isLanguageOn(patch.user?.language)) rememberLanguage(patch.user.language);
   for (const l of listeners) l();
 }
 
@@ -101,6 +105,9 @@ export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** For words the phone shows itself, or errors with something filled in. Screens use useT(). */
+const say = (english: string, params?: Record<string, string>) => appText(appLanguage(state.user), english, params);
 
 export function getAuthState(): AuthState {
   return state;
@@ -315,7 +322,7 @@ export async function unlockWithFaceId(): Promise<boolean> {
   const bridge = deviceBridge();
   let unlocked: Awaited<ReturnType<typeof unlockWithBiometrics>>;
   try {
-    unlocked = await unlockWithBiometrics(device, await challenge(), "Open your notes", bridge.keys);
+    unlocked = await unlockWithBiometrics(device, await challenge(), say("Open your notes"), bridge.keys);
   } catch (err) {
     if (err instanceof BiometricsChangedError) await dropBiometrics(device);
     throw err;
@@ -389,8 +396,9 @@ export async function setUpThisPhone(args: { pin: string; useBiometrics: boolean
   const bridge = deviceBridge();
   const biometrics = await bridge.biometrics();
   const withBiometrics = args.useBiometrics && biometrics.available;
-  if (withBiometrics && !(await bridge.promptBiometrics(`Turn on ${biometrics.label} for legaCrypt`))) {
-    throw new Error(`${capitalise(biometrics.label)} was not turned on. You can use your PIN instead.`);
+  const method = say(biometrics.label);
+  if (withBiometrics && !(await bridge.promptBiometrics(say("Turn on {method} for legaCrypt", { method })))) {
+    throw new Error(capitalise(say("{method} was not turned on. You can use your PIN instead.", { method })));
   }
   const previous = await loadDevice();
   const prepared = await prepareEnrolment(withBiometrics, bridge.keys);
@@ -475,7 +483,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
 }
 
 export async function startSignUp(email: string): Promise<void> {
-  await call("/api/auth/signup/start", { email });
+  await call("/api/auth/signup/start", { email, language: appLanguage(null) });
 }
 
 export async function verifySignUpCode(email: string, code: string, socialTicket?: string) {
@@ -498,7 +506,9 @@ export async function finishSignUp(args: {
 }): Promise<{ recoveryCode: string }> {
   const account = await buildNewAccount(args.password);
   const kit = await buildRecoveryKit(account.vaultKeyBytes);
+  const language = appLanguage(null);
   const grant = await call<Grant>("/api/auth/signup/complete", {
+    language,
     signupTicket: args.signupTicket,
     name: args.name,
     ...account.send,
@@ -506,7 +516,7 @@ export async function finishSignUp(args: {
   });
   await applyGrant(grant);
   pendingVaultBytes = account.vaultKeyBytes;
-  set({ user: { name: args.name, email: args.email }, status: "needs-device", needs: [] });
+  set({ user: { name: args.name, email: args.email, language }, status: "needs-device", needs: [] });
   return { recoveryCode: kit.code };
 }
 
