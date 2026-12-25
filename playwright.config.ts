@@ -57,6 +57,8 @@ export default defineConfig({
 
   use: {
     baseURL: BASE_URL,
+    // The phone's region picks the first country shown (lib/locale/appCountry.ts).
+    locale: "en-IN",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     // The product is phone-first; desktop breakpoints are not where the risk is.

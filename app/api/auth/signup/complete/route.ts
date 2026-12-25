@@ -21,6 +21,7 @@ export async function POST(req: Request) {
       wrappedVaultKey: body.wrappedVaultKey,
       recovery: (body.recovery as { wrappedVaultKey: unknown; verifierHex: unknown } | null) ?? null,
       language: body.language,
+      country: body.country,
     })
   );
 }

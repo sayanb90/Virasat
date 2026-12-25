@@ -9,9 +9,9 @@ import { Eyebrow, PageTitle } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
 import { useLocale } from "@/lib/locale/LocaleProvider";
 import { useVaultSession } from "@/lib/vault/VaultSession";
-import { COUNTRY_OPTIONS, type CountryCode } from "@/lib/taxonomy";
+import { COUNTRY_OPTIONS, LOCALE_PACKS, type CountryCode } from "@/lib/taxonomy";
 import type { AccountSettings } from "@/lib/state/mockDatabase";
-import { apiFetch, makeNewRecoveryKit, prepareToSetUpAgain, setLanguage, signOut, useAuth } from "@/lib/auth/client";
+import { apiFetch, makeNewRecoveryKit, prepareToSetUpAgain, setCountry, setLanguage, signOut, useAuth } from "@/lib/auth/client";
 import { refreshFamilyCopiesInBackground } from "@/lib/handover/familyCopy";
 import type { LanguageCode } from "@/lib/i18n/languages";
 import { clearKitPending } from "@/lib/auth/kitReminder";
@@ -35,7 +35,7 @@ interface VacationPreset {
 
 export default function SettingsPage() {
   const t = useT();
-  const { country, setCountry, taxonomy } = useLocale();
+  const { country, taxonomy } = useLocale();
   const { vaultKey, vaultKeyHex, lock } = useVaultSession();
   const { refresh } = useSafety();
 
@@ -125,6 +125,25 @@ export default function SettingsPage() {
     }
   };
 
+  const chooseCountry = async (next: CountryCode) => {
+    if (next === country) return;
+    setSaving(true);
+    setSettingsError("");
+    try {
+      await setCountry(next);
+      // The section names are in the family's PDFs too.
+      if (vaultKey && user) refreshFamilyCopiesInBackground(vaultKey, user, { force: true });
+    } catch (err) {
+      console.error("Could not save the country:", err);
+      setSettingsError("We could not save that. Please check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** The country's own language, when we have it and it is not in use. */
+  const suggested = languages.find((l) => l.code === LOCALE_PACKS[country].language && l.code !== "en" && l.code !== t.lang);
+
   const toggle = (id: string) => setOpen((prev) => (prev === id ? null : id));
   const subcategoryCount = taxonomy.reduce((n, g) => n + g.subcategories.length, 0);
 
@@ -150,10 +169,22 @@ export default function SettingsPage() {
                 key={option.code}
                 label={t(option.name)}
                 selected={option.code === country}
-                onSelect={() => setCountry(option.code as CountryCode)}
+                disabled={saving}
+                onSelect={() => chooseCountry(option.code)}
               />
             ))}
           </div>
+          <ErrorText>{t(settingsError)}</ErrorText>
+          {suggested && (
+            <div className="mt-4 rounded-[14px] bg-[var(--action-soft)] p-4">
+              <p className="mb-3 text-[17px] leading-relaxed text-[var(--text)]">
+                {t("Would you like legaCrypt in {language} too?", { language: suggested.name })}
+              </p>
+              <Button disabled={saving} onClick={() => chooseLanguage(suggested.code)}>
+                {suggested.name}
+              </Button>
+            </div>
+          )}
           <p className="mt-4 text-[15px] text-[var(--text-faint)]">
             {t("Showing {categories} categories and {sections} sections.", { categories: taxonomy.length, sections: subcategoryCount })}
           </p>

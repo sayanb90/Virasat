@@ -172,10 +172,6 @@ export const es: Record<string, string> = {
     "Puede que el enlace sea antiguo o se haya escrito de forma algo distinta. Sus notas están intactas.",
   "See my notes":
     "Ver mis notas",
-  "This section does not apply in the country you have selected, so it is hidden from your categories. Your notes in it are safe, and will reappear if you switch back.":
-    "Esta sección no corresponde al país que ha elegido, así que está oculta. Sus notas en ella están seguras y volverán a aparecer si cambia de nuevo.",
-  "There is nothing filed here.":
-    "Aquí no hay nada guardado.",
   "Back to categories":
     "Volver a las categorías",
   "All":
@@ -992,4 +988,28 @@ export const es: Record<string, string> = {
     "Ya ha nombrado a esa persona.",
   "You can name at most {count} Witnesses.":
     "Puede nombrar como máximo a {count} testigos.",
+  "United States":
+    "Estados Unidos",
+  "United Kingdom":
+    "Reino Unido",
+  "Canada":
+    "Canadá",
+  "Australia":
+    "Australia",
+  "Germany":
+    "Alemania",
+  "France":
+    "Francia",
+  "Spain":
+    "España",
+  "Italy":
+    "Italia",
+  "Portugal":
+    "Portugal",
+  "Would you like legaCrypt in {language} too?":
+    "¿Quiere usar legaCrypt también en {language}?",
+  "This section belongs to another country, and there is nothing in it.":
+    "Esta sección corresponde a otro país y está vacía.",
+  "We could not load your notes. Please check your connection and try again.":
+    "No hemos podido cargar sus notas. Compruebe su conexión e inténtelo de nuevo.",
 };

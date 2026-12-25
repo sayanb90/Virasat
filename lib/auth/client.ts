@@ -16,6 +16,8 @@
 import { appText } from "../i18n/app";
 import { appLanguage, rememberLanguage } from "../i18n/appLanguage";
 import { isLanguageOn, type LanguageCode } from "../i18n/languages";
+import { phoneCountry, rememberCountry } from "../locale/appCountry";
+import { isCountryCode, type CountryCode } from "../taxonomy";
 import { apiUrl } from "@/lib/config";
 import { useSyncExternalStore } from "react";
 import { bufferToHex, hexToBuffer } from "@/lib/crypto/argon2";
@@ -66,7 +68,7 @@ export type Requirement = "device" | "email-code";
 export interface AuthState {
   status: AuthStatus;
   needs: Requirement[];
-  user: { name: string; email: string; language?: string } | null;
+  user: { name: string; email: string; language?: string; country?: string | null } | null;
   device: { biometric: boolean; email: string } | null;
   vaultKey: CryptoKey | null;
   vaultKeyHex: string;
@@ -96,8 +98,9 @@ let deviceCache: DeviceState | null | undefined;
 
 function set(patch: Partial<AuthState>): void {
   state = { ...state, ...patch };
-  // So this phone still speaks it after signing out.
+  // So this phone still goes by them after signing out.
   if (isLanguageOn(patch.user?.language)) rememberLanguage(patch.user.language);
+  if (isCountryCode(patch.user?.country)) rememberCountry(patch.user.country);
   for (const l of listeners) l();
 }
 
@@ -451,7 +454,7 @@ export async function signInWithPassword(email: string, password: string, linkTi
   const { authKeyHex } = await loginProof(password, kdf);
   const device = await loadDevice();
   const usable = device && device.email.toLowerCase() === email.trim().toLowerCase();
-  const result = await call<Grant & { user: { name: string; email: string; language?: string }; wrappedVaultKey: WrappedKey }>(
+  const result = await call<Grant & { user: { name: string; email: string; language?: string; country?: string | null }; wrappedVaultKey: WrappedKey }>(
     "/api/auth/login",
     { email, authKeyHex, deviceId: usable ? device.deviceId : undefined, linkTicket }
   );
@@ -507,8 +510,10 @@ export async function finishSignUp(args: {
   const account = await buildNewAccount(args.password);
   const kit = await buildRecoveryKit(account.vaultKeyBytes);
   const language = appLanguage(null);
+  const country = phoneCountry();
   const grant = await call<Grant>("/api/auth/signup/complete", {
     language,
+    country,
     signupTicket: args.signupTicket,
     name: args.name,
     ...account.send,
@@ -516,7 +521,7 @@ export async function finishSignUp(args: {
   });
   await applyGrant(grant);
   pendingVaultBytes = account.vaultKeyBytes;
-  set({ user: { name: args.name, email: args.email, language }, status: "needs-device", needs: [] });
+  set({ user: { name: args.name, email: args.email, language, country }, status: "needs-device", needs: [] });
   return { recoveryCode: kit.code };
 }
 
@@ -525,7 +530,7 @@ export async function finishSignUp(args: {
 export type SocialProvider = "apple" | "google" | "facebook";
 
 export type SocialResult =
-  | { status: "signed-in"; user: { name: string; email: string; language?: string }; needs: Requirement[] }
+  | { status: "signed-in"; user: { name: string; email: string; language?: string; country?: string | null }; needs: Requirement[] }
   | { status: "password-required"; email: string }
   | { status: "link-required"; email: string; linkTicket: string }
   | { status: "signup"; signupTicket: string; email: string | null; name: string | null; emailVerified: boolean };
@@ -649,7 +654,7 @@ export async function kitRecoveryStatus(): Promise<{ state: RecoveryState; relea
  */
 export async function completeKitRecovery(code: string, newPassword: string): Promise<{ recoveryCode: string }> {
   const recoveryToken = await deviceBridge().loadRecoveryToken();
-  const done = await call<Grant & { wrappedVaultKey: WrappedKey; user: { name: string; email: string; language?: string } }>(
+  const done = await call<Grant & { wrappedVaultKey: WrappedKey; user: { name: string; email: string; language?: string; country?: string | null } }>(
     "/api/auth/recovery/kit/complete",
     { recoveryToken }
   );
@@ -677,17 +682,22 @@ export async function cancelRecoveryByLink(cancelToken: string): Promise<void> {
 /* From an open app                                                       */
 /* ---------------------------------------------------------------------- */
 
-/** Changes the family's language: every screen here at once, and everything sent from now on. */
-export async function setLanguage(language: LanguageCode): Promise<void> {
+async function changeAccount(change: { language?: LanguageCode; country?: CountryCode }): Promise<void> {
   const res = await apiFetch("/api/settings", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ language }),
+    body: JSON.stringify(change),
   });
   const data = await res.json();
   if (!data.success) throw new Error(data.error ?? "Something went wrong. Please try again.");
-  if (state.user) set({ user: { ...state.user, language } });
+  if (state.user) set({ user: { ...state.user, ...change } });
 }
+
+/** Changes the family's language: every screen here at once, and everything sent from now on. */
+export const setLanguage = (language: LanguageCode) => changeAccount({ language });
+
+/** Changes which country's category names the Owner sees. Moves no note. */
+export const setCountry = (country: CountryCode) => changeAccount({ country });
 
 /** A new Recovery Kit, replacing the old one. Returns the code to show. */
 export async function makeNewRecoveryKit(): Promise<{ recoveryCode: string }> {

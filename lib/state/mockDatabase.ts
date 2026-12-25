@@ -142,8 +142,8 @@ export interface ReleaseRecord {
 
 /**
  * Account settings that the escalation engine itself depends on, so they live
- * server-side rather than in the browser. Display-only preferences (country,
- * onboarding) stay on the device.
+ * server-side rather than in the browser. The language and the country are on
+ * the account (lib/auth/types.ts).
  */
 export interface AccountSettings {
   /** Full silence-to-release cycle, in days. */

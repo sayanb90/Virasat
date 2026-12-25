@@ -14,6 +14,7 @@
  * skips the Face ID prompt still cannot reach anyone's notes.
  */
 
+import { isCountryCode, type CountryCode } from "../taxonomy";
 import { isLanguageOn, languageFor, type LanguageCode } from "../i18n/languages";
 import { text } from "../i18n/translate";
 import { verify as verifySignature } from "node:crypto";
@@ -323,9 +324,11 @@ export interface SignedInAs {
   name: string;
   email: string;
   language: LanguageCode;
+  /** null: made before countries were kept with the account. */
+  country: CountryCode | null;
 }
 
-const signedInAs = (user: UserRecord): SignedInAs => ({ name: user.name, email: user.email, language: languageFor(user) });
+const signedInAs = (user: UserRecord): SignedInAs => ({ name: user.name, email: user.email, language: languageFor(user), country: user.country ?? null });
 
 /* ---------------------------------------------------------------------- */
 /* Before sign-in                                                         */
@@ -417,6 +420,8 @@ export interface SignupInput {
   recovery?: { wrappedVaultKey: unknown; verifierHex: unknown } | null;
   /** The language the person signed up in. One that is not on is left out: the account is in English. */
   language?: unknown;
+  /** The country picked at sign-up, for the names of the categories. */
+  country?: unknown;
 }
 
 export async function completeSignup(input: SignupInput): Promise<Outcome<SessionGrant>> {
@@ -452,6 +457,7 @@ export async function completeSignup(input: SignupInput): Promise<Outcome<Sessio
     recovery,
     createdAt: now().toISOString(),
     ...(isLanguageOn(input.language) ? { language: input.language } : {}),
+    ...(isCountryCode(input.country) ? { country: input.country } : {}),
   };
   store.addUser(user);
 
@@ -1413,6 +1419,7 @@ export function describeSession(session: SessionRecord) {
           name: user.name,
           email: user.email,
           language: languageFor(user),
+          country: user.country ?? null,
           hasRecoveryKit: !!user.recovery,
           linkedProviders: store.identitiesFor(user.id).map((i) => i.provider),
         }

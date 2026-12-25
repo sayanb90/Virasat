@@ -7,11 +7,11 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useLocale } from "@/lib/locale/LocaleProvider";
-import { describeSubcategory, locateSubcategory } from "@/lib/taxonomy";
+import { describeSubcategory, locateSubcategory, withNotes } from "@/lib/taxonomy";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
 import { Breadcrumb, EmptyState } from "@/components/ui/Page";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { decryptNoteBody, fetchNotes, type Note } from "@/lib/vault/notes";
 
 const ALL = "__all__";
@@ -25,6 +25,8 @@ export default function CategoryView() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   // The chip selection is derived from the route, with the user's override
   // scoped to the subcategory they chose it on. Navigating to a sibling
@@ -33,7 +35,8 @@ export default function CategoryView() {
   const filter = override?.for === subcategoryId ? override.value : subcategoryId;
   const selectFilter = (value: string) => setOverride({ for: subcategoryId, value });
 
-  const location = locateSubcategory(taxonomy, subcategoryId);
+  // Sections of another country that hold a note are shown like any other.
+  const location = locateSubcategory(withNotes(taxonomy, notes.map((n) => n.subcategoryId)), subcategoryId);
 
   useEffect(() => {
     if (!vaultKey) return;
@@ -60,6 +63,7 @@ export default function CategoryView() {
         if (!cancelled) setPreviews(Object.fromEntries(entries));
       } catch (err) {
         console.error("Could not load notes:", err);
+        if (!cancelled) setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -68,49 +72,42 @@ export default function CategoryView() {
     return () => {
       cancelled = true;
     };
-  }, [vaultKey]);
+  }, [vaultKey, reloadToken]);
 
   if (!vaultKey) return <UnlockScreen />;
   if (!ready) return null;
 
-  if (!location) {
-    // The subcategory is not in the active locale, but notes filed under it
-    // are still the user's. Show them with borrowed labels rather than
-    // claiming the category — and so the notes — do not exist.
-    const described = describeSubcategory(country, subcategoryId);
-    const orphanNotes = notes.filter((n) => n.subcategoryId === subcategoryId);
+  // Never "nothing here" when we simply could not look.
+  if (failed) {
+    return (
+      <EmptyState
+        body={t("We could not load your notes. Please check your connection and try again.")}
+        action={
+          <Button
+            size="lg"
+            onClick={() => {
+              setFailed(false);
+              setLoading(true);
+              setReloadToken((n) => n + 1);
+            }}
+          >
+            {t("Try again")}
+          </Button>
+        }
+      />
+    );
+  }
 
+  if (!location) {
+    if (loading) return <p className="py-10 text-center text-[17px] text-[var(--text-muted)]">{t("Opening your notes…")}</p>;
+    const described = describeSubcategory(country, subcategoryId);
     return (
       <div className="pb-28">
-        <Breadcrumb
-          parent={{ label: described.groupLabel, href: "/notes" }}
-          current={described.subcategoryLabel}
+        <Breadcrumb parent={{ label: described.groupLabel, href: "/notes" }} current={described.subcategoryLabel} />
+        <EmptyState
+          body={t("This section belongs to another country, and there is nothing in it.")}
+          action={<ButtonLink href="/notes" size="lg">{t("Back to categories")}</ButtonLink>}
         />
-        <p className="mb-5 rounded-[14px] bg-[var(--marigold-soft)] px-4 py-3 text-[16px] leading-relaxed text-[var(--text)]">
-          {t("This section does not apply in the country you have selected, so it is hidden from your categories. Your notes in it are safe, and will reappear if you switch back.")}
-        </p>
-
-        {orphanNotes.length === 0 ? (
-          <EmptyState
-            body={t("There is nothing filed here.")}
-            action={<ButtonLink href="/notes" size="lg">{t("Back to categories")}</ButtonLink>}
-          />
-        ) : (
-          <ul className="space-y-3">
-            {orphanNotes.map((note) => (
-              <li key={note.id}>
-                <Link
-                  href={noteHref(note.subcategoryId, note.id)}
-                  className="block rounded-[16px] border border-[var(--border)] bg-white p-4 transition-colors hover:border-[var(--action-border)] hover:bg-[var(--action-soft)]"
-                >
-                  <p className="text-[19px] font-bold leading-snug text-[var(--text)]">
-                    {note.title}
-                  </p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     );
   }

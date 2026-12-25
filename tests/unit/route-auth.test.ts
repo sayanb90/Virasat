@@ -457,6 +457,16 @@ describe("one Owner, another Owner's data", () => {
     assert.deepEqual(await late.json(), { success: false, error: "Your notes have already been sent to your family." });
   });
 
+  test("keeps the country they choose, for their own account, and refuses one that is not in the list", async () => {
+    const { meera, arjun } = await twoOwners();
+    const set = (country: unknown) => call(handler("/api/settings", "PATCH"), "/api/settings", "PATCH", meera.token, { country });
+    assert.equal((await get("/api/auth/session", meera.token)).user.country, null);
+    assert.equal((await set("DE")).status, 200);
+    for (const bad of ["XX", "toString", 7, null]) assert.equal((await set(bad)).status, 400, String(bad));
+    assert.equal((await get("/api/auth/session", meera.token)).user.country, "DE");
+    assert.equal((await get("/api/auth/session", arjun.token)).user.country, null);
+  });
+
   test("can choose only a language that is switched on, for their own account", async () => {
     const { meera, arjun } = await twoOwners();
     const set = (language: unknown) =>

@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n/app/useT";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
+import { withNotes } from "@/lib/taxonomy";
 import { useLocale } from "@/lib/locale/LocaleProvider";
 import { useVaultSession } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
@@ -61,7 +62,7 @@ export default function CategoriesPage() {
         </Link>
       )}
       <ul className="divide-y divide-[var(--border)]">
-        {taxonomy.map((group) => {
+        {withNotes(taxonomy, Object.keys(counts)).map((group) => {
           const open = openGroups[group.id] ?? false;
           const panelId = `group-${group.id}`;
           const groupCount = group.subcategories.reduce(

@@ -15,6 +15,7 @@ export interface WrappedKey {
 export type { KdfParams } from "../crypto/kdfPolicy";
 import type { KdfParams } from "../crypto/kdfPolicy";
 import type { LanguageCode } from "../i18n/languages";
+import type { CountryCode } from "../taxonomy/types";
 
 export interface UserRecord {
   id: string;
@@ -35,6 +36,8 @@ export interface UserRecord {
   recovery: { wrappedVaultKey: WrappedKey; verifierHash: string } | null;
   /** The family's language (lib/i18n/languages.ts). Absent means English. */
   language?: LanguageCode;
+  /** Which country's category names the Owner sees (lib/taxonomy). Never the price. */
+  country?: CountryCode;
   createdAt: string;
 }
 

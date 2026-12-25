@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/auth/http";
 import { isLanguageOn, languageFor, languageOptions } from "@/lib/i18n/languages";
+import { isCountryCode } from "@/lib/taxonomy";
 import { CYCLE_OPTIONS, MAX_VACATION_DAYS, VACATION_PRESETS } from "@/lib/state/heartbeatMachine";
 
 export async function GET(req: Request) {
@@ -33,6 +34,15 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ success: false, error: "That language is not available yet." }, { status: 400 });
       }
       caller.user.language = body.language;
+    }
+
+    // Which names the categories have. Notes keep their section ids, so
+    // nothing is moved, and the price does not follow it.
+    if (body.country !== undefined) {
+      if (!isCountryCode(body.country)) {
+        return NextResponse.json({ success: false, error: "Please choose a country from the list." }, { status: 400 });
+      }
+      caller.user.country = body.country;
     }
 
     if (body.checkInCycleDays !== undefined) {
