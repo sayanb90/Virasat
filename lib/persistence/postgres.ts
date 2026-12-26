@@ -46,6 +46,9 @@ const RETRY_REFUSED_MS = 60_000;
 /** How long a route waits for a save before it says "not saved". */
 const SAVE_WAIT_MS = 10_000;
 
+/** A write that takes longer than this has hung. The largest record Postgres takes needs a few seconds. */
+const WORK_LIMIT_MS = 120_000;
+
 /** One statement carries at most this many rows, and about this many characters. */
 const BATCH_ROWS = 500;
 const BATCH_CHARS = 16_000_000;
@@ -112,9 +115,7 @@ export async function startPostgresPersistence(
     clock = () => performance.now(),
   }: PostgresOptions = {}
 ): Promise<PostgresPersistence> {
-  // The timeouts are so that a database that hangs counts as one that does
-  // not answer, instead of holding every later write behind it.
-  const pool = new Pool({ connectionString, max: 4, connectionTimeoutMillis: 5_000, query_timeout: 120_000, keepAlive: true });
+  const pool = new Pool({ connectionString, max: 4, connectionTimeoutMillis: 5_000, keepAlive: true });
   // Errors on idle connections (a database restart) must not crash the server;
   // the next flush reports and retries.
   pool.on("error", (err) => log(`[data] postgres connection error: ${err.message}`));
@@ -122,20 +123,30 @@ export async function startPostgresPersistence(
   /**
    * Runs `work` on a connection that may drop at any moment. A connection in
    * use reports a drop to its own listener, not the pool's; with none, Node
-   * ends the process, and everything unsaved with it.
+   * ends the process, and everything unsaved with it. A database that hangs
+   * counts as one that does not answer, or it would hold up every later write.
    */
   const withClient = async <T>(work: (client: PoolClient) => Promise<T>): Promise<T> => {
     const client = await pool.connect();
     let broken: Error | undefined;
     const onError = (err: Error) => (broken = err);
     client.on("error", onError);
+    let timer: NodeJS.Timeout | undefined;
     try {
-      return await work(client);
+      const working = work(client);
+      const hung = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          working.catch(() => {});
+          reject(new Error("the database did not finish in time"));
+        }, WORK_LIMIT_MS);
+      });
+      return await Promise.race([working, hung]);
     } catch (err) {
       // Without an SQLSTATE the connection's state is unknown: do not reuse it.
       if (!sqlState(err)) broken ??= err as Error;
       throw err;
     } finally {
+      clearTimeout(timer);
       client.removeListener("error", onError);
       client.release(broken);
     }

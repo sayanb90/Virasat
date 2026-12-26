@@ -12,7 +12,7 @@ What runs, all from `deploy/docker-compose.yml`:
 | `api` | The `BUILD_TARGET=api` build (`deploy/Dockerfile`). It holds every store in memory, keeps them in Postgres, and runs the check-in job hourly. |
 | `db` | Postgres 16, on a named volume. Not reachable from outside. |
 | `caddy` | HTTPS on 443 (and 80 to redirect), with a Let's Encrypt certificate it renews itself. Only with `COMPOSE_PROFILES=caddy`; a server that already runs nginx uses that instead (§3b). |
-| `backup` | A `pg_dump` at start and every night, kept 14 days in `deploy/backups/`. |
+| `backup` | An encrypted backup at start and every night, kept 14 days in `deploy/backups/`. This server cannot open them (§7). |
 
 **One API process per database.** Never scale `api` past one: start-up
 refuses a second (runbook §2, blocker 1).
@@ -81,6 +81,8 @@ Fill in `.env`:
   `EMAIL_DRIVER=console`, which sends nothing, unless `ALLOW_CONSOLE_EMAIL=1`
   says it is a throwaway server. Never set that on the real one.
 
+- `BACKUP_PUBLIC_KEY`: from §7, "The two keys". Nothing starts without it,
+  so that a server can never run without backups, or with readable ones.
 - `COMPOSE_PROFILES`: the example ships it commented out, which is right for
   the Hostinger VPS, whose nginx already serves `tensortlabs.com`: follow §3b
   before starting. Uncomment `COMPOSE_PROFILES=caddy` only on a server with
@@ -98,7 +100,8 @@ curl -s https://api.yourdomain.com/api/health
 Then run the smoke tests in runbook §6.4 against the host.
 
 **Keep a copy of `deploy/.env` off the server**, in a password manager. It
-holds the only copy of `AUTH_SERVER_SECRET` and the database password.
+holds the only copy of `AUTH_SERVER_SECRET` and the database password. The
+private backup key (§7) is not in it, and must never be on the server.
 
 ## 3b. Behind the server's own nginx
 
@@ -139,8 +142,8 @@ Then, from §3: `docker compose up -d --build` and the health check.
 ```bash
 cd ~/legacrypt && git pull
 cd deploy
-docker compose exec backup sh -c 'pg_dump -Fc > /backups/pre-upgrade-$(date -u +%Y%m%dT%H%M%SZ).dump'
-docker compose up -d --build api
+docker compose run --rm --build backup now
+docker compose up -d --build
 curl -s https://api.yourdomain.com/api/health
 ```
 
@@ -171,39 +174,94 @@ ls -lh backups/                        # the last 14 days
 
 Point an uptime monitor (UptimeRobot, Better Stack or similar) at
 `https://api.yourdomain.com/api/health`. It answers 503 when the database is
-unreachable.
+unreachable, and also when changes have been waiting unsaved for more than
+three minutes: then it says `"saving":"behind"`. (A save takes less than a
+second, and a restart of the database or the server a minute or two.)
+
+If it says `behind`, look for `[data]` in `docker compose logs api`:
+
+- `write to postgres failed`: the database is away or full. Mend that and
+  everything waiting is saved by itself.
+- `could not save <store> #<number>`: one record is refused. All others are
+  saved. The line names no person; send it to the developers.
+
+**Do not restart or upgrade the API while it says `behind`.** What waits is
+only in its memory. Until it is saved, the app tells people "We could not save
+this just now", and reading notes, signing in and "I am here" go on working.
 
 ## 7. Backups and restore
 
-`backup` writes `backups/legacrypt-<time>.dump` when it starts and every night
-at `BACKUP_HOUR_UTC`, and deletes dumps older than `BACKUP_KEEP_DAYS`.
+`backup` writes `backups/legacrypt-<time>.dump.age` when it starts and every
+night at `BACKUP_HOUR_UTC`, and deletes those older than `BACKUP_KEEP_DAYS`.
+`docker compose ps` shows it `unhealthy` when there has been none for a day.
 
-**Copy them off the server.** A backup on the same disk does not survive the
+### The two keys
+
+Backups are locked with a pair of keys. The **public** key locks and is on the
+server. The **private** key opens, and only you have it. So someone who breaks
+into the server, or finds an old backup, cannot read one.
+
+> **If you lose the private key, no backup can ever be opened again, by
+> anyone. If someone else gets it, they can read them all.** Never put it on
+> the server, in an email or in a chat.
+
+Make the pair once, **on your own computer, not on the server**:
+
+1. Install `age`. On Windows, open "Terminal" and type:
+   `winget install FiloSottile.age`
+   On a Mac with Homebrew, open "Terminal" and type:
+   `brew install age`
+2. Close Terminal, open it again, and type:
+   `age-keygen`
+   It shows three lines. Leave the window open.
+3. Copy the line that starts with `AGE-SECRET-KEY-1` into your password
+   manager. Name it "legaCrypt backup PRIVATE key".
+4. Write the same line on paper too, check it letter by letter, and keep the
+   paper where you keep your will or passport.
+5. Copy the part that starts with `age1`. That is the public key; it is not
+   secret. On the server, open the settings:
+   `nano ~/legacrypt/deploy/.env`
+   and put it after `BACKUP_PUBLIC_KEY=`. Save with Ctrl+O, Enter, Ctrl+X.
+6. On the server, go to the folder:
+   `cd ~/legacrypt/deploy`
+7. Make a backup now:
+   `docker compose run --rm --build backup now`
+   It must end with `[backup] wrote`. If it says `FAILED`, it says why.
+8. Start everything with the new setting:
+   `docker compose up -d --build`
+9. If this server made backups before they were encrypted, delete those:
+   `sudo find backups -name '*.dump' -delete`
+   Delete any copies of them elsewhere too.
+10. Close the window from step 2.
+
+**Copy the backups off the server.** One on the same disk does not survive the
 server. For example, nightly from another machine:
 
 ```bash
 rsync -a legacrypt@<server>:legacrypt/deploy/backups/ ~/legacrypt-backups/
 ```
 
-The dumps hold what the database holds: password hashes, wrapped keys and
-vault ciphertext, never a password or a vault key. They are still sensitive
-(account emails, names), so keep the copies encrypted at rest.
+### Putting a backup back
 
-To restore one (this replaces everything in the database):
+This replaces everything in the database with what it was at that time.
 
-```bash
-cd ~/legacrypt/deploy
-./restore.sh backups/legacrypt-2026-12-04T210000Z.dump
-curl -s https://api.yourdomain.com/api/health
-```
+1. On the server: `cd ~/legacrypt/deploy`
+2. Keep today's state first, in case: `docker compose run --rm backup now`
+3. See what there is: `ls -lh backups/`
+4. Put one back, with its own name in place of this one:
+   `./restore.sh backups/legacrypt-2026-12-04T210000Z.dump.age`
+5. It asks for the private key. Paste it from your password manager and press
+   Enter. Nothing shows as you paste. It is used once and kept nowhere.
+6. It must end with `Restored`. If it says `FAILED`, nothing was changed.
+7. Check: `curl -s https://api.yourdomain.com/api/health`
 
-`restore.sh` stops the API first, because the API would otherwise write its
-in-memory state back over the restore. It restores, then starts the API,
-which loads the restored records.
+`restore.sh` stops the API meanwhile, because the API would otherwise write its
+in-memory state back over the restore. If you ever restore on a server you do
+not trust, make a new pair of keys afterwards: that server saw the old one.
 
 **Test a restore** once before launch and after any change to this kit, on
 a scratch server or locally with the same compose file, never on the
-production stack. `scripts/stack-check.ts` plays a real Owner against the
+production stack, and with a pair of keys made for the test. `scripts/stack-check.ts` plays a real Owner against the
 API and reads the emailed codes from the logs, so the scratch stack runs with
 `EMAIL_DRIVER=console` and `ALLOW_CONSOLE_EMAIL=1`. The API listens on
 `127.0.0.1:3100` (`API_LOCAL_PORT`), so no certificate is needed. From the
@@ -216,9 +274,9 @@ run() { node --require ./tests/unit/setup.cjs scripts/stack-check.ts "$@"; }
 run restart          # sign up, add a note, restart the API, sign in, read it
 run create           # an Owner and a note to look for after the restore
 sleep 2              # the write after the answer has landed
-(cd deploy && docker compose exec -T backup sh -c 'pg_dump -Fc > /backups/drill.dump')
+(cd deploy && docker compose run --rm backup now)
 (cd deploy && docker compose down -v && docker compose up -d)   # an empty server
-(cd deploy && ./restore.sh backups/drill.dump)
+(cd deploy && ./restore.sh backups/<the file it wrote>)
 run verify           # signs in as that Owner and reads the note back
 ```
 
@@ -232,7 +290,8 @@ Last run: 11 December 2026 on the renamed kit, all three steps passed.
 ## 8. Moving to a new server
 
 1. On the old server: `docker compose stop api`, then take a final dump
-   (§4's `pg_dump` line).
+   (`docker compose run --rm backup now`), and copy it to the new server's
+   `deploy/backups/`.
 2. On the new server: steps 1 and 3, with the same `.env`.
 3. `./restore.sh` the final dump.
 4. Point the DNS record at the new address.
