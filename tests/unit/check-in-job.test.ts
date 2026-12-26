@@ -61,9 +61,13 @@ describe("the clock", () => {
 
   test("setting the old name moves the check-in date, so tests and production share one clock", () => {
     const vault = owner("u1", "a@example.com");
+    // The clock runs on between two readings, so the date lies between them.
+    const before = now().getTime();
     vault.simulatedElapsedDays = 42;
+    const after = now().getTime();
     assert.equal(vault.elapsedDays(), 42);
-    assert.equal(new Date(vault.lastCheckInDate).getTime(), now().getTime() - 42 * DAY);
+    const set = new Date(vault.lastCheckInDate).getTime() + 42 * DAY;
+    assert.ok(before <= set && set <= after, `${before} <= ${set} <= ${after}`);
   });
 
   test("a check-in starts a new cycle", () => {
