@@ -57,7 +57,7 @@ import type {
 } from "./types";
 import { addTo, codeLimitReached, countCode, countIn } from "./codeLimits";
 import type { EmailMessage } from "../email/types";
-import { ARGON2ID, isAcceptableKdf, kdfNeedsUpgrade, pickKdf } from "../crypto/kdfPolicy";
+import { ARGON2ID, isAcceptableKdf, isCurrentKdf, kdfNeedsUpgrade, pickKdf } from "../crypto/kdfPolicy";
 import { sendPush } from "../push";
 
 /* ---------------------------------------------------------------------- */
@@ -185,7 +185,7 @@ function isWrappedKey(value: unknown): value is WrappedKey {
 }
 
 function isKdf(value: unknown): value is KdfParams {
-  return isAcceptableKdf(value);
+  return isCurrentKdf(value);
 }
 
 function isPublicKeyJwk(value: unknown): value is PublicKeyJwk {
@@ -1446,7 +1446,7 @@ export function upgradeKdf(session: SessionRecord, input: NewPasswordInput): Out
   const user = userFor(session);
   if (user && !kdfNeedsUpgrade(user.kdf)) return fail(409, "This account's key settings are already current.");
   const next = input.kdf as KdfParams;
-  if (isKdf(next) && kdfNeedsUpgrade(next)) return fail(400, "The new key settings are not stronger.");
+  if (isAcceptableKdf(next) && kdfNeedsUpgrade(next)) return fail(400, "The new key settings are not stronger.");
   const checked = checkNewPassword(session, input);
   if (!checked.ok) return checked;
   checked.data.kdf = pickKdf(next);

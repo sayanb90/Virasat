@@ -55,6 +55,24 @@ export function kdfNeedsUpgrade(kdf: KdfParams): boolean {
   );
 }
 
+/**
+ * What the server takes with a new password: exactly the settings above, not
+ * whatever an app chooses. Every new account is then as strong as the next,
+ * and prelogin's answer for an unknown email looks like all of them.
+ *
+ * When ARGON2ID is raised, keep taking the old settings here until installed
+ * apps have caught up: `kdfNeedsUpgrade` moves those accounts at sign-in.
+ */
+export function isCurrentKdf(value: unknown): value is KdfParams {
+  return (
+    isAcceptableKdf(value) &&
+    value.algorithm === "argon2id" &&
+    value.memoryKiB === ARGON2ID.memoryKiB &&
+    value.iterations === ARGON2ID.iterations &&
+    value.parallelism === ARGON2ID.parallelism
+  );
+}
+
 /** Only the fields that belong to the algorithm: never store what else was sent. */
 export function pickKdf(kdf: KdfParams): KdfParams {
   return kdfAlgorithm(kdf) === "argon2id"

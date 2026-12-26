@@ -66,8 +66,9 @@ export function generateSalt(): string {
 }
 
 /**
- * Derives a 256-bit Master Key (K_master) using WebCrypto PBKDF2 (SHA-256, 100,000 rounds).
- * Serves as standard client-side Key Derivation Function (Argon2id equivalent in WebCrypto).
+ * NOT for passwords. No screen or route calls this: it is kept only for the
+ * specs in features/01 and 02, which need some AES key. PBKDF2 with 100,000
+ * rounds is far weaker than what accounts use (./keys.ts, Argon2id).
  */
 export async function deriveMasterKey(
   passphrase: string,

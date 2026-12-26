@@ -159,6 +159,26 @@ describe("a Recovery Kit recovery", () => {
   });
 });
 
+describe("the key settings of a new password", () => {
+  test("are the server's: an app cannot sign up, change or reset with weaker ones", async () => {
+    const weak = { ...(replacement.kdf as object), memoryKiB: 19_456 };
+    await post("/api/auth/signup/start", { email: "new@example.com" });
+    const { signupTicket } = await post("/api/auth/signup/verify", { email: "new@example.com", code: lastCode("new@example.com") });
+    const signUp = (kdf: unknown) => post("/api/auth/signup/complete", { ...replacement, signupTicket, name: "New", kdf });
+    assert.equal((await signUp(weak)).status, 400);
+    assert.equal((await signUp(replacement.kdf)).status, 200);
+
+    const { authKeyHex } = await loginProof(PASSWORD, authStore.userByEmail(EMAIL)!.kdf);
+    const change = await post("/api/auth/password/change", { ...replacement, kdf: weak, currentAuthKeyHex: authKeyHex }, ownerToken);
+    assert.equal(change.status, 400);
+
+    const { recoveryToken } = await begin();
+    advanceClockForTesting(72 * HOUR);
+    const s = await post("/api/auth/recovery/kit/complete", { recoveryToken });
+    assert.equal((await post("/api/auth/password/reset", { ...replacement, kdf: weak }, s.accessToken)).status, 400);
+  });
+});
+
 describe("a session, whatever it says it still needs", () => {
   /** Puts this session in the store in the place of a real one, and returns its token. */
   async function forged(change: Partial<SessionRecord>): Promise<string> {

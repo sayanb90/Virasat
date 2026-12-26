@@ -11,7 +11,7 @@
 const g = globalThis as { window?: unknown };
 if (!g.window) g.window = globalThis;
 
-import { readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -24,6 +24,7 @@ import { record as recordLedger, resetLedger } from "@/lib/billing/ledger";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { ensureBillingAccount, resetBillingAccounts } from "@/lib/billing/accounts";
 import { effects, ENTITLEMENT_STATES } from "@/lib/billing/entitlement";
+import { LIMITS } from "@/lib/auth/rateLimit";
 import { quietConsole, resetServer } from "./harness";
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -204,6 +205,41 @@ describe("every API route has a rule", () => {
       "a route with no rule: add it to ROUTES"
     );
     assert.deepEqual(listed.filter((r) => !found.includes(r)), [], "listed in ROUTES but not on disk");
+  });
+});
+
+/**
+ * The routes anyone can call without being a signed-in Owner, that have no
+ * limit per network, and why. Many phones can share one address (a mobile
+ * network, a care home), so a limit that guards nothing only shuts people out.
+ */
+const NO_LIMIT: Record<string, string> = {
+  "/api/auth/refresh": "Every opening of the app. The token is 256 random bits, and checking one is one quick hash",
+  "/api/auth/session": "Reads the caller's own session, by its 256-bit token",
+  "/api/auth/logout": "Ends the caller's own session. Must always work",
+  "/api/auth/device/challenge": "A random number for the caller's own session. The proof that follows is limited",
+  "/api/auth/recovery/kit/status": "Needs the recovery's 256-bit token; reads one record",
+  "/api/auth/recovery/kit/cancel": "The Owner's veto, by a 256-bit token. It must never be turned away",
+  "/api/billing/web/account": "Needs a ticket from an emailed code, which is limited; reads one plan",
+  "/api/billing/web/cancel": "Needs the same ticket. Stopping a plan must always work",
+  "/api/billing/webhook": "Called by the payment provider, signed. Turning one away loses a payment",
+  "/api/health": "Asked every few seconds by the proxy",
+};
+
+describe("limits per network", () => {
+  test("every route open to more than a signed-in Owner has one, or says why not", () => {
+    const without = [...new Set(discovered().map((r) => r.route))].filter((route) => {
+      const rules = Object.values(ROUTES[route]);
+      if (rules.every((rule) => rule === "owner" || rule === "test")) return false;
+      return !readFileSync(path.join(ROOT, "app", route, "route.ts"), "utf8").includes("limitByAddress(req,");
+    });
+    assert.deepEqual(without.sort(), Object.keys(NO_LIMIT).sort());
+  });
+
+  test("setting a new password is limited", async () => {
+    const reset = discovered().find((r) => r.route === "/api/auth/password/reset")!;
+    for (let i = 0; i < LIMITS.login.max; i++) assert.equal((await call(reset.handler, reset.route, "POST")).status, 401);
+    assert.equal((await call(reset.handler, reset.route, "POST")).status, 429);
   });
 });
 
