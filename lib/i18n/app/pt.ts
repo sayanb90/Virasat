@@ -1132,4 +1132,38 @@ export const pt: Record<string, string> = {
     "Não há nenhum plano ativo para parar.",
   "We could not stop your plan. Please try again in a few minutes.":
     "Não conseguimos parar o seu plano. Tente de novo dentro de alguns minutos.",
+  "Delete my account":
+    "Eliminar a minha conta",
+  "I want to delete my account":
+    "Quero eliminar a minha conta",
+  "Delete my account for good":
+    "Eliminar a minha conta para sempre",
+  "Keep my account":
+    "Manter a minha conta",
+  "Deleting…":
+    "A eliminar…",
+  "Finish":
+    "Terminar",
+  "Your account is deleted.":
+    "A sua conta foi eliminada.",
+  "We have sent you an email to say so. You can now remove legaCrypt from your phone.":
+    "Enviámos-lhe um e-mail a confirmar. Já pode remover a legaCrypt do seu telefone.",
+  "Your notes and everything attached to them are deleted. Nobody can bring them back.":
+    "As suas notas e tudo o que lhes está anexado são eliminados. Ninguém as pode recuperar.",
+  "Your family will not receive your notes. The emails you sent your Witnesses and Beneficiaries stop working.":
+    "A sua família não vai receber as suas notas. Os e-mails que enviou às suas Testemunhas e aos seus Beneficiários deixam de funcionar.",
+  "If you have a plan, it is stopped. What is left of the time you paid for is lost.":
+    "Se tem um plano, ele é parado. O tempo pago que restar perde-se.",
+  "Copy down anything you want to keep first. A backup file cannot be opened once the account is gone.":
+    "Copie primeiro tudo o que quiser guardar. Um ficheiro de cópia de segurança não pode ser aberto depois de a conta desaparecer.",
+  "Your password, to show that it is you":
+    "A sua palavra-passe, para mostrar que é mesmo o titular",
+  "Someone has told us you have passed away. Please stop that first, and then delete your account.":
+    "Alguém nos disse que faleceu. Pare isso primeiro e depois elimine a sua conta.",
+  "We could not stop your plan, so nothing was deleted. Please try again in a few minutes.":
+    "Não conseguimos parar o seu plano, por isso nada foi eliminado. Tente de novo dentro de alguns minutos.",
+  "Read the terms":
+    "Ler os termos",
+  "Read the privacy policy":
+    "Ler a política de privacidade",
 };

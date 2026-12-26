@@ -1132,4 +1132,38 @@ export const hi: Record<string, string> = {
     "बंद करने के लिए कोई चालू प्लान नहीं है।",
   "We could not stop your plan. Please try again in a few minutes.":
     "हम आपका प्लान बंद नहीं कर पाए। कृपया कुछ मिनट बाद फिर कोशिश करें।",
+  "Delete my account":
+    "मेरा खाता मिटाएँ",
+  "I want to delete my account":
+    "मुझे अपना खाता मिटाना है",
+  "Delete my account for good":
+    "मेरा खाता हमेशा के लिए मिटाएँ",
+  "Keep my account":
+    "मेरा खाता रहने दें",
+  "Deleting…":
+    "मिटाया जा रहा है…",
+  "Finish":
+    "पूरा करें",
+  "Your account is deleted.":
+    "आपका खाता मिटा दिया गया है।",
+  "We have sent you an email to say so. You can now remove legaCrypt from your phone.":
+    "यह बताने के लिए हमने आपको एक ईमेल भेजा है। अब आप अपने फ़ोन से legaCrypt हटा सकते हैं।",
+  "Your notes and everything attached to them are deleted. Nobody can bring them back.":
+    "आपके नोट्स और उनके साथ जुड़ी हर चीज़ मिटा दी जाती है। उन्हें कोई वापस नहीं ला सकता।",
+  "Your family will not receive your notes. The emails you sent your Witnesses and Beneficiaries stop working.":
+    "आपके नोट्स आपके परिवार को नहीं मिलेंगे। गवाहों और लाभार्थियों को भेजे गए आपके ईमेल काम करना बंद कर देंगे।",
+  "If you have a plan, it is stopped. What is left of the time you paid for is lost.":
+    "अगर आपका कोई प्लान है, तो वह बंद हो जाता है। बचा हुआ चुकाया समय ख़त्म हो जाता है।",
+  "Copy down anything you want to keep first. A backup file cannot be opened once the account is gone.":
+    "जो रखना चाहते हैं, उसे पहले लिख लें। खाता मिट जाने के बाद बैकअप फ़ाइल नहीं खोली जा सकती।",
+  "Your password, to show that it is you":
+    "आपका पासवर्ड, ताकि पता चले कि यह आप ही हैं",
+  "Someone has told us you have passed away. Please stop that first, and then delete your account.":
+    "किसी ने हमें बताया है कि आपका देहांत हो गया है। कृपया पहले उसे रोकें, फिर अपना खाता मिटाएँ।",
+  "We could not stop your plan, so nothing was deleted. Please try again in a few minutes.":
+    "हम आपका प्लान बंद नहीं कर पाए, इसलिए कुछ नहीं मिटाया गया। कृपया कुछ मिनट बाद फिर कोशिश करें।",
+  "Read the terms":
+    "शर्तें पढ़ें",
+  "Read the privacy policy":
+    "गोपनीयता नीति पढ़ें",
 };

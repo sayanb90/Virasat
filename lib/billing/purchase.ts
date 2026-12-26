@@ -116,6 +116,32 @@ export async function startPurchase(
 }
 
 /**
+ * Stops everything the provider could still charge, because the account is
+ * about to be deleted and nothing here would remember it. False if it could
+ * not be made certain: then the account must stay.
+ */
+export async function stopAllBilling(userId: string, driver: BillingDriver): Promise<boolean> {
+  const account = getBillingAccount(userId);
+  if (!account) return true;
+  const live = [...(account.replaced ?? [])];
+  if (account.providerSubscriptionId && !account.subscriptionEndedAt) live.push(account.providerSubscriptionId);
+  if (live.length && !driver.ready) return false;
+  for (const id of live) {
+    const r = await stopAtProvider(driver, id);
+    if (!r.ok) {
+      console.warn(`[billing] ${userId}: could not stop a subscription before deleting the account: ${r.error}`);
+      return false;
+    }
+  }
+  // A payment page opened and never paid. The provider refuses to cancel one
+  // nobody approved, so this is only tried.
+  if (account.checkout && account.checkout.plan !== "lifetime" && driver.ready) {
+    await driver.cancelSubscription(account.checkout.providerId, false).catch(() => undefined);
+  }
+  return true;
+}
+
+/**
  * Stops the plan at once, so nothing more can be charged. What is already
  * paid for stays: access lasts until `paidUntil` (./apply.ts, endPaidTime).
  */

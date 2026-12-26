@@ -59,6 +59,7 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/handover": { GET: "owner", PUT: "owner" },
   "/api/handover/family-copy": { PUT: "owner", DELETE: "owner" },
   "/api/vault": { GET: "owner", POST: "owner", DELETE: "owner" },
+  "/api/auth/account/delete": { POST: "owner" },
   "/api/auth/devices": { GET: "owner", DELETE: "owner" },
   "/api/auth/device/enrol": { POST: "owner" },
   "/api/auth/extend": { POST: "owner" },

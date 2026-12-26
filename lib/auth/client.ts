@@ -487,6 +487,25 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await call("/api/auth/password/change", { currentAuthKeyHex, ...next.send });
 }
 
+/**
+ * Deletes the account, on the server and on this phone. The screen that
+ * asked is still showing afterwards, to say so; it ends with
+ * `leaveDeletedAccount`.
+ */
+export async function deleteAccount(password: string): Promise<void> {
+  if (state.status !== "unlocked" || !state.user) throw new Error("Please unlock legaCrypt first.");
+  const { authKeyHex } = await loginProof(password, await prelogin(state.user.email));
+  await call("/api/auth/account/delete", { currentAuthKeyHex: authKeyHex });
+  clearSession();
+  // The account is gone whatever happens here; keys that open nothing are harmless.
+  const device = deviceBridge();
+  await Promise.allSettled([device.saveRefreshToken(null), device.saveRecoveryToken(null), device.forgetDevice()]);
+}
+
+export function leaveDeletedAccount(): void {
+  set({ status: "signed-out", needs: [], user: null, vaultKey: null, vaultKeyHex: "" });
+}
+
 export async function startSignUp(email: string): Promise<void> {
   await call("/api/auth/signup/start", { email, language: appLanguage(null) });
 }
