@@ -12,6 +12,7 @@ import { randomBytes } from "node:crypto";
 import { now as clockNow } from "../auth/clock";
 import type { HolderRole } from "../handover/code";
 import { copyStateOf, notesFor, type CopyState } from "../handover/copyState";
+import { isSealed, openPiece, sealPiece, stopTokenFor, stopTokenHash } from "../handover/pieceKey";
 import { COOLING_OFF_DAYS, LONE_CONFIRMATION_DAYS } from "../handover/limits";
 
 export interface VaultItemRecord {
@@ -137,7 +138,10 @@ export interface ReleaseConfirmation {
   holderId: string;
   name: string;
   at: string;
-  /** The piece from their email. Deleted when the release is stopped or delivered. */
+  /**
+   * The piece from their email, sealed (lib/handover/pieceKey.ts): read it
+   * with `openPiece`. Deleted when the release is stopped or delivered.
+   */
   piece: string;
 }
 
@@ -161,7 +165,7 @@ export interface ReleaseRecord {
   ownerWarnedAt?: string;
   /** Warning steps that reached a phone, so a retry of the email does not push again. */
   pushedSteps?: string[];
-  /** For the Owner's one-tap "I am here" link. */
+  /** For the Owner's one-tap "I am here" link. Never stored: see StoredRelease. */
   stopToken: string;
   /** Who has been sent everything there is for them, by Beneficiary id. */
   sent?: Record<string, SentToBeneficiary>;
@@ -170,6 +174,13 @@ export interface ReleaseRecord {
   /** Set once every Beneficiary has their emails; the pieces are gone by then. */
   deliveredAt?: string;
 }
+
+/** A release as it is kept: the hashes of its stop links instead of the link itself. */
+export type StoredRelease = Omit<ReleaseRecord, "stopToken"> & {
+  stopTokenHashes?: string[];
+  /** Only in data saved before the hashes. */
+  stopToken?: string;
+};
 
 
 
@@ -201,7 +212,7 @@ export class MockZeroKnowledgeDatabase {
   private witnesses: Map<string, WitnessRecord> = new Map();
   private handover: HandoverRecord | null = null;
   private familyCopies: Map<string, FamilyCopyRecord> = new Map();
-  private release: ReleaseRecord | null = null;
+  private release: StoredRelease | null = null;
   private settings: AccountSettings = {
     checkInCycleDays: 365,
     vacationUntil: null,
@@ -529,7 +540,43 @@ export class MockZeroKnowledgeDatabase {
 
   // Release
   public getRelease(): ReleaseRecord | null {
-    return this.release ? { ...this.release } : null;
+    return this.release && this.withStopToken(this.release);
+  }
+
+  private withStopToken(kept: StoredRelease): ReleaseRecord {
+    const release: StoredRelease = { ...kept };
+    delete release.stopTokenHashes;
+    return { ...release, stopToken: stopTokenFor(release.id) };
+  }
+
+  /** Whether this is the "I am here" link of the release, from any of its warnings. */
+  public isStopToken(token: string): boolean {
+    return Boolean(this.release && (this.release.stopTokenHashes?.includes(stopTokenHash(token)) || this.release.stopToken === token));
+  }
+
+  /** The piece one side gave, or null when there is none, or no key here opens it. */
+  public openPiece(role: HolderRole): string | null {
+    const stored = this.release?.[role]?.piece;
+    return stored ? openPiece(stored, this.release!.id, role) : null;
+  }
+
+  /**
+   * Seals what a release saved before pieces were sealed still holds, and
+   * notes the hash of the stop link the next warning will carry (another one
+   * after the key was changed). Changes nothing the second time.
+   */
+  public sealRelease(): void {
+    const r = this.release;
+    if (!r || r.deliveredAt) return;
+    const next: StoredRelease = { ...r };
+    for (const role of ["witness", "beneficiary"] as const) {
+      const c = r[role];
+      if (c?.piece && !isSealed(c.piece)) next[role] = { ...c, piece: sealPiece(c.piece, r.id, role) };
+    }
+    const hashes = [stopTokenFor(r.id), ...(r.stopToken ? [r.stopToken] : [])].map(stopTokenHash);
+    next.stopTokenHashes = [...new Set([...(r.stopTokenHashes ?? []), ...hashes])];
+    delete next.stopToken;
+    this.release = next;
   }
 
   /**
@@ -543,15 +590,14 @@ export class MockZeroKnowledgeDatabase {
     piece: string,
     at: Date = clockNow()
   ): ReleaseRecord {
-    const release: ReleaseRecord = this.release ?? {
-      id: `rel-${randomBytes(8).toString("hex")}`,
-      startedAt: at.toISOString(),
-      stopToken: randomBytes(32).toString("base64url"),
+    const release: StoredRelease = {
+      ...(this.release ?? { id: `rel-${randomBytes(8).toString("hex")}`, startedAt: at.toISOString() }),
     };
     // The first person of each role counts. A second Witness confirming
-    // changes nothing, and nor does a Beneficiary confirming twice.
-    if (!release[role]) {
-      release[role] = { holderId: holder.id, name: holder.name, at: at.toISOString(), piece };
+    // changes nothing, and nor does a Beneficiary confirming twice, unless
+    // the piece we have can no longer be opened: then it is replaced.
+    if (!release[role] || !this.openPiece(role)) {
+      release[role] = { holderId: holder.id, name: holder.name, at: at.toISOString(), piece: sealPiece(piece, release.id, role) };
       this.log(role === "witness" ? "witnessConfirmed" : "beneficiaryConfirmed", { name: holder.name }, at);
     }
     if (release.witness && release.beneficiary && !release.coolingOffEndsAt) {
@@ -559,7 +605,8 @@ export class MockZeroKnowledgeDatabase {
       this.log("releaseStarted", { date: release.coolingOffEndsAt }, at);
     }
     this.release = release;
-    return { ...release };
+    this.sealRelease();
+    return this.getRelease()!;
   }
 
   /**
@@ -589,7 +636,7 @@ export class MockZeroKnowledgeDatabase {
     // The code has left our hands, so it must not lock anything new.
     if (this.handover && Object.values(stopped.sent ?? {}).some((s) => s.copy)) this.handover = { ...this.handover, rotateNeeded: true };
     this.log(reason);
-    return stopped;
+    return this.withStopToken(stopped);
   }
 
   /** Closes a confirmation the other side never matched. */
@@ -599,7 +646,7 @@ export class MockZeroKnowledgeDatabase {
     if (at.getTime() - new Date(r.startedAt).getTime() < LONE_CONFIRMATION_DAYS * 86_400_000) return null;
     this.release = null;
     this.log("releaseExpired", { days: LONE_CONFIRMATION_DAYS }, at);
-    return r;
+    return this.withStopToken(r);
   }
 
   /** This Beneficiary has been sent everything there is for them. `copy`: which one, or null for no notes. */
@@ -755,7 +802,7 @@ export interface VaultSnapshot {
   witnesses: WitnessRecord[];
   handover?: HandoverRecord | null;
   familyCopies?: FamilyCopyRecord[];
-  release?: ReleaseRecord | null;
+  release?: StoredRelease | null;
   /** The same list, as data saved before the rename to Witness named it. */
   trustedFriends?: WitnessRecord[];
   auditLogs: AuditLogRecord[];

@@ -331,6 +331,25 @@ export function confirmOtherSide(
   });
 }
 
+/** We can no longer read what this side gave us: the same people are asked to confirm once more. */
+export function confirmAgain(
+  ctx: TemplateContext,
+  args: { to: string; name: string; ownerName: string; releaseId: string; holderId: string; invitation: string; /** So that a second loss asks again. */ keyId: string }
+): EmailMessage {
+  const owner = args.ownerName;
+  return message(ctx, {
+    to: { email: args.to, name: args.name },
+    subject: ["again.subject", { owner }],
+    paragraphs: [
+      p("hello", { name: args.name }),
+      p("again.told", { owner }),
+      p("confirm.true", { owner, subject: args.invitation }),
+      p("confirm.nottrue"),
+    ],
+    idempotencyKey: `confirm-again:${args.releaseId}:${args.holderId}:${args.keyId}`,
+  });
+}
+
 /**
  * The Owner's warning, on every channel, throughout the 21 days. One tap
  * stops it. Stopping can only ever delay a release, never expose anything,

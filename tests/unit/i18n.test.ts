@@ -54,6 +54,7 @@ function everyEmail(lang: LanguageCode, owner = "Meera", person = "Anil"): Array
       templates.checkOnOwner(ctx, { to, name: person, ownerName: owner, role, cycleKey: "c", holderId: "h", invitation: "S" }),
     ]),
     ["confirm", templates.confirmOtherSide(ctx, { to, name: person, ownerName: owner, confirmerName: person, invitation: "S", ...ids })],
+    ["confirm again", templates.confirmAgain(ctx, { to, name: person, ownerName: owner, invitation: "S", keyId: "k", ...ids })],
     ["warning dated", templates.releaseWarning(ctx, { to, ownerName: owner, confirmers: [person, owner], deliverOn: at, stopToken: "t", step: "s", ...ids })],
     ["warning first", templates.releaseWarning(ctx, { to, ownerName: owner, confirmers: [person], stopToken: "t", step: "s", ...ids })],
     ["stopped", templates.releaseStopped(ctx, { to, name: person, ownerName: owner, ...ids })],

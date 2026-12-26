@@ -28,6 +28,7 @@ import { checkHolderCode, notifyOwnerPhones, sendHolderCode, type Outcome } from
 import { sendEmail, templateContext, type EmailMessage } from "../email";
 import { wasDelivered } from "../email/outbox";
 import {
+  confirmAgain,
   confirmOtherSide,
   copyNotHere,
   familyPdf,
@@ -54,6 +55,7 @@ import type { StopReason } from "../state/activity";
 import { applyLiveEvent } from "../billing/apply";
 import { deriveHandoverCode, isPiece, pieceHash, type HolderRole } from "./code";
 import { LATE_COPY_WAIT_DAYS, NEWER_COPY_DAYS } from "./limits";
+import { pieceKeyId } from "./pieceKey";
 import { codesByVersion } from "./setup";
 
 const DAY = 86_400_000;
@@ -128,9 +130,14 @@ export function readiness(vault: MockZeroKnowledgeDatabase): { ready: boolean; m
   return { ready: missing.length === 0, missing };
 }
 
-/** What this person's page says about the release: a Beneficiary who has their notes is done, whoever still waits. */
-function stateFor(release: ReleaseRecord | null, holderId: string): ReleaseState {
+/**
+ * What this person's page says about the release: a Beneficiary who has their
+ * notes is done, whoever still waits. `askingAgain`: their side has to confirm
+ * once more, so the page must offer that instead.
+ */
+function stateFor(release: ReleaseRecord | null, holderId: string, askingAgain: boolean): ReleaseState {
   const state = stateOf(release);
+  if (askingAgain) return state;
   if (state !== "cooling_off" || !release || !(release.sent || release.waitingForCopy)) return state;
   return release.sent?.[holderId] ? "delivered" : "delayed";
 }
@@ -152,6 +159,7 @@ export function holderView(linkId: unknown): Outcome<{
   const found = findByLink(linkId);
   if (!found) return fail(404, NOT_FOUND);
   const release = found.vault.getRelease();
+  const askingAgain = Boolean(release && !release.deliveredAt && release[found.role] && !found.vault.openPiece(found.role));
   return {
     ok: true,
     data: {
@@ -159,8 +167,8 @@ export function holderView(linkId: unknown): Outcome<{
       role: found.role,
       name: found.holder.name,
       emailHint: maskEmail(found.holder.email),
-      state: stateFor(release, found.holder.id),
-      confirmed: release?.[found.role]?.holderId === found.holder.id,
+      state: stateFor(release, found.holder.id, askingAgain),
+      confirmed: !askingAgain && release?.[found.role]?.holderId === found.holder.id,
     },
   };
 }
@@ -349,7 +357,7 @@ export async function stopByToken(token: unknown): Promise<Outcome<{ stopped: tr
   if (typeof token !== "string" || token.length < 32) return fail(404, "That link is not valid.");
   for (const { userId, vault } of allVaults()) {
     const release = vault.getRelease();
-    if (!release || release.stopToken !== token) continue;
+    if (!release || !vault.isStopToken(token)) continue;
     const owner = ownerOf(userId);
     if (!owner) break;
     if (release.deliveredAt) return fail(409, "Your notes have already been sent to your family.");
@@ -404,6 +412,8 @@ export async function runRelease(
   vault.expireLoneConfirmation(at);
   const release = vault.getRelease();
   if (!release || release.deliveredAt) return out;
+  vault.sealRelease();
+  await askAgain(owner, vault, release, out);
 
   if (!release.coolingOffEndsAt) {
     // Sent when the confirmation arrived; this retries it if that send failed.
@@ -432,6 +442,35 @@ export async function runRelease(
   }
 
   return deliver(owner, vault, release, at, out);
+}
+
+/**
+ * The key that opens the holders' pieces is gone (./pieceKey.ts). The holders
+ * still have theirs in their emails, so that side is asked to confirm once
+ * more. The release stays where it is: the 21 days go on, the Owner is warned
+ * as before and can stop it, and delivery waits. If the key comes back, the
+ * pieces we hold open again and nothing more is needed.
+ */
+async function askAgain(owner: Owner, vault: MockZeroKnowledgeDatabase, release: ReleaseRecord, out: ReleaseRunSummary): Promise<void> {
+  const ctx = templateContext(owner);
+  for (const role of ["witness", "beneficiary"] as const) {
+    if (!release[role] || vault.openPiece(role)) continue;
+    out.failed += 1;
+    out.errors.push(`${owner.userId}: the ${role} piece of a release does not open with HANDOVER_PIECE_KEY. They are asked to confirm again; putting the old key back also works.`);
+    for (const person of vault.holdersOf(role)) {
+      await sendEmail(
+        confirmAgain(ctx, {
+          to: person.email,
+          name: person.name,
+          ownerName: owner.name,
+          releaseId: release.id,
+          holderId: person.id,
+          invitation: invitationSubject(owner, person),
+          keyId: pieceKeyId(),
+        })
+      );
+    }
+  }
 }
 
 /** Owners being delivered now. On globalThis: see lib/state/mockDatabase.ts. */
@@ -480,9 +519,13 @@ async function deliverNow(
     return out;
   }
 
+  const witness = vault.openPiece("witness");
+  const beneficiary = vault.openPiece("beneficiary");
+  if (!witness || !beneficiary) return out; // askAgain has said so
+
   let codes: Map<number, string>;
   try {
-    const code = await deriveHandoverCode(handover.serverPiece, release.witness.piece, release.beneficiary.piece);
+    const code = await deriveHandoverCode(handover.serverPiece, witness, beneficiary);
     codes = await codesByVersion(code, handover.version, handover.older);
   } catch (err) {
     out.failed += 1;

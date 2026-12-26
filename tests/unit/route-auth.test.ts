@@ -457,7 +457,8 @@ describe("one Owner, another Owner's data", () => {
     assert.deepEqual(await (await stop()).json(), { success: true, stopped: true });
     vault.recordConfirmation("witness", { id: "w", name: "Priya" }, "p1");
     vault.recordConfirmation("beneficiary", { id: "b", name: "Anita" }, "p2");
-    vault.markDelivered();
+    for (const b of vault.owed()) vault.markSentTo(b.id, null, new Date());
+    assert.equal(vault.markDelivered(), true);
     const late = await stop();
     assert.equal(late.status, 409);
     assert.deepEqual(await late.json(), { success: false, error: "Your notes have already been sent to your family." });

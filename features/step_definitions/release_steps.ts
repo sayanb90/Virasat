@@ -6,7 +6,7 @@ import { generateVaultKeyBytes, importVaultKey } from "../../lib/crypto/keys";
 import { listOutbox, resetOutbox } from "../../lib/email/outbox";
 import { confirmDeath, readiness, replaceHandover, requestHolderCode, stopByToken, stopForOwner, WARNING_DAYS } from "../../lib/handover/release";
 import { makeHandover, type HandoverSecrets } from "../../lib/handover/setup";
-import { newPiece } from "../../lib/handover/code";
+import { deriveHandoverCode, newPiece } from "../../lib/handover/code";
 import * as consoleDriver from "../../lib/email/drivers/console";
 import { setPushDriverForTesting } from "../../lib/push";
 import { runCheckInJob } from "../../lib/jobs/daily";
@@ -147,7 +147,32 @@ When("email to the Owner works again", function () {
   mendEmail?.();
 });
 
-After(() => mendEmail?.());
+const pieceKey = process.env.HANDOVER_PIECE_KEY;
+When("the server loses the key that protects the pieces", function () {
+  process.env.HANDOVER_PIECE_KEY = "c3".repeat(32);
+});
+
+After(() => {
+  mendEmail?.();
+  if (pieceKey === undefined) delete process.env.HANDOVER_PIECE_KEY;
+  else process.env.HANDOVER_PIECE_KEY = pieceKey;
+});
+
+Then("{string} should have been asked to confirm again", function (email: string) {
+  assert.equal(sent(email).filter((k) => k.startsWith("confirm-again:")).length, 1);
+});
+
+Then("legaCrypt should hold no Witness or Beneficiary piece that can be read", function () {
+  const stored = JSON.stringify(vault.toSnapshot());
+  assert.ok(vault.getRelease()?.witness && vault.getRelease()?.beneficiary, "a release is under way");
+  for (const secret of [secrets.witnessPiece, secrets.beneficiaryPiece, secrets.code]) assert.ok(!stored.includes(secret));
+});
+
+Then("the code should not be made from anything stored", async function () {
+  // Every value that has the shape of a piece, in every order.
+  const values = [...new Set(JSON.stringify(vault.toSnapshot()).match(/\b[0-9a-f]{32}\b/g) ?? [])];
+  for (const a of values) for (const b of values) for (const c of values) assert.notEqual(await deriveHandoverCode(a, b, c), secrets.code);
+});
 
 Then("the 21 days should not have started", function () {
   assert.ok(vault.getRelease());

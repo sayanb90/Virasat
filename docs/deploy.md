@@ -75,11 +75,28 @@ Fill in `.env`:
 - `POSTGRES_PASSWORD` and `AUTH_SERVER_SECRET`: generate each once with
   `openssl rand -hex 32`. **Never change `AUTH_SERVER_SECRET`** afterwards
   (runbook §4.1).
+- `HANDOVER_PIECE_KEY`: another `openssl rand -hex 32`. While a release waits
+  its 21 days, the server holds the parts of the code that a Witness and a
+  Beneficiary sent; this key encrypts them in the database, so a stolen
+  database or backup does not open the family's PDFs. It does not protect
+  against someone who controls the running server, which has to have the key
+  to send the code. The server refuses to start without it.
+  - Never store it with the backups: together they open what each keeps shut.
+  - To change it, put the old key in `HANDOVER_PIECE_KEY_OLD`, a new one in
+    `HANDOVER_PIECE_KEY`, and `docker compose up -d api`. Remove the old one
+    after two months.
+  - If it is lost, make a new one and start. Any release under way goes on:
+    its Witness and Beneficiary get an email asking them to confirm again, and
+    the notes go once they have. Putting the old key back also works.
+- Push may be left out at first: the server starts, says at start which phones
+  it cannot alert, and never counts an alert it did not send as a warning to
+  the Owner. Email may not be left out.
 - Email, Google and push settings: from the accounts in runbook §3. Email
   is Brevo from `no-reply@legacrypt.tensortlabs.com` (runbook §5.1, from
   SCRUM-230). A production server refuses to start with
   `EMAIL_DRIVER=console`, which sends nothing, unless `ALLOW_CONSOLE_EMAIL=1`
-  says it is a throwaway server. Never set that on the real one.
+  says it is a throwaway server. Never set that on the real one. It refuses
+  `EMAIL_REDIRECT_TO` too, which would send everyone's email to one inbox.
 
 - `COMPOSE_PROFILES`: the example ships it commented out, which is right for
   the Hostinger VPS, whose nginx already serves `tensortlabs.com`: follow §3b
@@ -98,7 +115,8 @@ curl -s https://api.yourdomain.com/api/health
 Then run the smoke tests in runbook §6.4 against the host.
 
 **Keep a copy of `deploy/.env` off the server**, in a password manager. It
-holds the only copy of `AUTH_SERVER_SECRET` and the database password.
+holds the only copy of `AUTH_SERVER_SECRET`, `HANDOVER_PIECE_KEY` and the
+database password.
 
 ## 3b. Behind the server's own nginx
 

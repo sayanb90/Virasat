@@ -87,6 +87,25 @@ Feature: Releasing an Owner's notes
     When 1 day goes by with the check-in job running daily
     Then "anita@example.com" should have received the notes and then, separately, the code
 
+  Scenario: A copy of the database taken during the 21 days opens nothing
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    Then legaCrypt should hold no Witness or Beneficiary piece that can be read
+    And the code should not be made from anything stored
+
+  Scenario: The key that protects the pieces is lost, and the family still gets the notes
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And the server loses the key that protects the pieces
+    And 21 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+    And "priya@example.com" should have been asked to confirm again
+    And "anita@example.com" should have been asked to confirm again
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And 1 day goes by with the check-in job running daily
+    Then "arjun@example.com" should have received the notes and then, separately, the code
+
   Scenario Outline: The Owner can stop it at any point before the notes go
     When Witness "priya" confirms the Owner has died
     And Beneficiary "anita" confirms the Owner has died
