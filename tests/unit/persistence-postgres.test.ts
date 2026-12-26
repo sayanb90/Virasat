@@ -186,3 +186,180 @@ describe("postgres persistence", { skip: !URL && "TEST_DATABASE_URL is not set" 
     assert.equal(await databaseReachable("postgres://nobody:wrong@127.0.0.1:1/none", 500), false);
   });
 });
+
+describe("records Postgres does not take as they are", { skip: !URL && "TEST_DATABASE_URL not set" }, () => {
+  const admin = new Pool({ connectionString: URL });
+  let running: PostgresPersistence | undefined;
+  let restore: () => void;
+  let lines: string[];
+  let now = 0;
+  const start = async () =>
+    (running = await startPostgresPersistence(URL!, { ...quiet, log: (l) => lines.push(l), clock: () => now }));
+  const restart = async () => {
+    await running!.stop();
+    resetMemory();
+    await start();
+  };
+  const has = async (store: string, key: string) =>
+    (await admin.query("SELECT 1 FROM records WHERE store = $1 AND key = $2", [store, key])).rows.length === 1;
+  /** A record Postgres really refuses: nested deeper than it reads. */
+  const unwritable = () => {
+    let deep: unknown = "HDFC-SECRET";
+    for (let i = 0; i < 6000; i++) deep = [deep];
+    return deep;
+  };
+  const note = (id: string, extra: object = {}) =>
+    ({ id, subcategoryId: "banks.accounts", mimeType: "text/plain", ciphertextHex: "ab", ivHex: "cd", createdAt: "t", updatedAt: "t", assignedBeneficiaryIds: [], ...extra }) as never;
+
+  beforeEach(async () => {
+    restore = quietConsole();
+    resetMemory();
+    lines = [];
+    now = 1_000;
+    await admin.query("DROP TABLE IF EXISTS records, schema_migrations");
+  });
+  afterEach(async () => {
+    resetMemory();
+    await running?.stop().catch(() => {});
+    running = undefined;
+    restore();
+  });
+  after(() => admin.end());
+
+  test("a name or key with any character at all is saved and comes back exactly, and holds nobody up", async () => {
+    await start();
+    // Every 16-bit unit there is, halves of characters included.
+    const all = Array.from({ length: 0x10000 }, (_, u) => String.fromCharCode(u)).join(" ");
+    const odd = ["\u0000", "\ud83d", "\udc00", "\uFFFF", "\uFFFF0000", "\u0000\uFFFF\ud83d\ud83d", 'a"\\u0000'];
+    const userId = await signUp("meera@example.com");
+    authStore.users.get(userId)!.name = all;
+    for (const k of odd) {
+      recordEmail({ idempotencyKey: `k${k}`, to: k, subject: k, driver: "console", status: "sent", at: "t" });
+      authStore.loginFailures.set(k, { count: 1, windowStart: 2 });
+    }
+    const other = await signUp("arjun@example.com");
+    assert.ok((await running!.flush()) > 0);
+    assert.ok(await has("auth.users", JSON.stringify(other)));
+
+    await restart();
+    assert.equal(authStore.users.get(userId)!.name, all);
+    for (const k of odd) {
+      assert.ok(alreadySent(`k${k}`), JSON.stringify(k));
+      assert.equal(authStore.loginFailures.get(k)?.count, 1, JSON.stringify(k));
+    }
+    assert.equal(await running!.flush(), 0, "nothing is written again after a restart");
+    // SQL over the whole table still works (deploy/*.sql), odd rows and all.
+    await admin.query("SELECT value->>'name', key::jsonb FROM records WHERE store LIKE 'auth.%'");
+  });
+
+  test("rows saved by an earlier version load unchanged, whatever they hold", async () => {
+    const client = await admin.connect();
+    await client.query("CREATE TABLE schema_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
+    await client.query(MIGRATIONS[0].sql);
+    await client.query("INSERT INTO schema_migrations (id) VALUES ($1)", [MIGRATIONS[0].id]);
+    const put = (store: string, key: string, value: unknown) =>
+      client.query("INSERT INTO records (store, key, value) VALUES ($1, $2, $3::jsonb)", [store, key, JSON.stringify(value)]);
+    await put("auth.users", '"u1"', { id: "u1", name: "Meera \uFFFF0041 👩‍👩‍👧", email: "m@example.com" });
+    await put("auth.usersByEmail", '"m@example.com"', "u1");
+    await put("outbox.seen", "k\uFFFFd83d", true);
+    // How the earlier version spelled a key it could store: as a JSON escape.
+    await put("auth.recoveryFailures", JSON.stringify("x\u0000y"), 3);
+    client.release();
+
+    await start();
+    assert.equal(authStore.userByEmail("m@example.com")!.name, "Meera \uFFFF0041 👩‍👩‍👧");
+    assert.ok(alreadySent("k\uFFFFd83d"));
+    assert.equal(authStore.recoveryFailures.get("x\u0000y"), 3);
+    authStore.recoveryFailures.delete("x\u0000y");
+    await running!.flush();
+    await restart();
+    assert.equal(authStore.recoveryFailures.size, 0, "deleted under its old spelling");
+    assert.equal(authStore.userByEmail("m@example.com")!.name, "Meera \uFFFF0041 👩‍👩‍👧");
+  });
+
+  test("one record that cannot be saved holds up nothing else, and is saved once it can be", async () => {
+    await start();
+    const userId = await signUp("meera@example.com");
+    vaultFor(userId).addVaultItem(note("n1"));
+    await running!.flush();
+
+    vaultFor(userId).addVaultItem(note("private-id", { assignedBeneficiaryIds: unwritable() }));
+    const arjun = await signUp("arjun@example.com");
+    vaultFor(arjun).addVaultItem(note("n2"));
+    assert.ok((await running!.flush()) > 0);
+    assert.ok(await has("vault", arjun));
+    const saved = (await admin.query("SELECT value->'vaultItems' AS items FROM records WHERE store = 'vault' AND key = $1", [userId])).rows[0].items;
+    assert.deepEqual(saved.map((x: { id: string }) => x.id), ["n1"], "the last good copy stays");
+
+    // The log names the store and a hash, never the key or the content.
+    const line = lines.find((l) => l.includes("could not save"))!;
+    assert.match(line, /could not save vault #[0-9a-f]{12} \(\w+\)/);
+    for (const secret of [userId, "SECRET", "private-id", "meera"]) assert.ok(!lines.join().includes(secret), secret);
+
+    // Later changes are still one ordinary write, and the odd one is not tried each time.
+    authStore.recoveryFailures.set("u", 1);
+    assert.equal(await running!.flush(), 1);
+    assert.equal(lines.filter((l) => l.includes("could not save")).length, 1);
+    now += 61_000;
+    assert.equal(await running!.flush(), 0);
+    assert.equal(lines.filter((l) => l.includes("could not save")).length, 2, "tried again after a minute");
+
+    vaultFor(userId).deleteVaultItem("private-id");
+    now += 61_000;
+    assert.equal(await running!.flush(), 1);
+    await restart();
+    assert.deepEqual(vaultFor(userId).getVaultItems().map((x) => x.id), ["n1"]);
+  });
+
+  test("a record that cannot become JSON, and a key too long for the index, are set aside the same way", async () => {
+    await start();
+    const loop: Record<string, unknown> = {};
+    loop.self = loop;
+    vaultFor("u-loop").addVaultItem(note("x", { assignedBeneficiaryIds: loop }));
+    authStore.loginFailures.set(Array.from({ length: 9_000 }, (_, i) => String.fromCodePoint(0x4e00 + ((i * 7919) % 20_000))).join(""), { count: 1, windowStart: 1 });
+    vaultFor("u-good").addVaultItem(note("y"));
+    await running!.flush();
+    assert.ok(await has("vault", "u-good"));
+    assert.equal(lines.filter((l) => l.includes("could not save")).length, 2);
+  });
+
+  test("a sign-in is saved whole or not at all, and the Owner's notes do not wait for it", async () => {
+    await start();
+    const userId = await signUp("meera@example.com");
+    const token = (hash: string, usedAt: number | null, extra: object = {}) =>
+      authStore.refreshTokens.set(hash, { hash, family: "f", userId, deviceId: "d", expiresAt: 9, usedAt, ...extra });
+    token("old", null);
+    await running!.flush();
+
+    // The old token is exchanged for a new one that cannot be saved.
+    token("old", 5, { replacedBy: "new" });
+    token("new", null, { bad: unwritable() });
+    vaultFor(userId).addVaultItem(note("n1"));
+    await running!.flush();
+    assert.ok(await has("vault", userId));
+    const old = () => admin.query("SELECT value->>'usedAt' AS used FROM records WHERE key = '\"old\"'").then((r) => r.rows[0].used);
+    assert.equal(await old(), null, "not marked used without its successor");
+
+    token("new", null);
+    now += 61_000;
+    await running!.flush();
+    assert.equal(await old(), "5");
+    assert.ok(await has("auth.refreshTokens", '"new"'));
+  });
+
+  test("a gap in a numbered list is closed after a restart, and no entry is lost", async () => {
+    await start();
+    const email = (n: number) => ({ idempotencyKey: `k${n}`, to: "x", subject: `s${n}`, driver: "console", status: "sent" as const, at: "t" });
+    for (const n of [0, 1, 2, 3, 4, 5]) recordEmail(email(n));
+    await running!.flush();
+    await admin.query("DELETE FROM records WHERE store = 'outbox.entry' AND key IN ('0000000001', '0000000003')");
+    await running!.stop();
+    resetMemory();
+    await start();
+    recordEmail(email(6));
+    await running!.flush();
+    const { rows } = await admin.query("SELECT key, value->>'subject' AS s FROM records WHERE store = 'outbox.entry' ORDER BY key");
+    assert.deepEqual(rows.map((r) => r.s), ["s0", "s2", "s4", "s5", "s6"]);
+    assert.deepEqual(rows.map((r) => Number(r.key)), [0, 1, 2, 3, 4]);
+  });
+});

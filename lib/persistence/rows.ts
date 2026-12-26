@@ -87,7 +87,17 @@ export function rowsToSnapshot(rows: Row[], savedAt = new Date().toISOString()):
   };
 }
 
+/** The stores kept as numbered lists. A missing number would shift the later ones. */
+export const LIST_STORES: ReadonlySet<string> = new Set(["outbox.entry", "ledger.entry"]);
+
+/** `{store, key}` back from a rowId. A key may hold any character; a store's name never has a NUL. */
+export function fromRowId(id: string): Pick<Row, "store" | "key"> {
+  const at = id.indexOf("\u0000");
+  return { store: id.slice(0, at), key: id.slice(at + 1) };
+}
+
 export interface RowDiff {
+  /** A row that cannot even be turned into JSON is here too, and is not in `written`. */
   upserts: Row[];
   deletes: Array<Pick<Row, "store" | "key">>;
   /** The serialised value of every current row, to diff the next flush against. */
@@ -97,18 +107,75 @@ export interface RowDiff {
 /** What changed since `written`: rows to write, and rows that no longer exist. */
 export function diffRows(rows: Row[], written: Map<string, string>): RowDiff {
   const next = new Map<string, string>();
+  const current = new Set<string>();
   const upserts: Row[] = [];
   for (const row of rows) {
     const id = rowId(row);
-    const json = JSON.stringify(row.value);
+    current.add(id);
+    let json: string;
+    try {
+      json = JSON.stringify(row.value);
+    } catch {
+      // Longer than a string can be, or nested too deep. One such record must
+      // not stop the others: the writer sets it aside like any other it cannot save.
+      upserts.push(row);
+      continue;
+    }
     next.set(id, json);
     if (written.get(id) !== json) upserts.push(row);
   }
   const deletes: RowDiff["deletes"] = [];
-  for (const id of written.keys()) {
-    if (next.has(id)) continue;
-    const [store, key] = id.split("\u0000");
-    deletes.push({ store, key });
-  }
+  for (const id of written.keys()) if (!current.has(id)) deletes.push(fromRowId(id));
   return { upserts, deletes, written: next };
+}
+
+/**
+ * The records that must be saved together or not at all, as a name they
+ * share. Only used when a write is refused, to decide what waits with the
+ * record that cannot be saved:
+ *
+ * - `account:<user>`: the Owner, the email they sign in with, their phones,
+ *   sessions, refresh tokens and recoveries. Half of a sign-in would be a
+ *   used refresh token without the one it was exchanged for, a new password
+ *   with the old sessions alive, or an account no email leads to.
+ * - `billing:<user>`: the account's plan, and which payments were applied to
+ *   it. A payment marked as applied to a plan that was not saved would be
+ *   refused when the provider sends it again, and lost.
+ * - Everything else stands alone. The whole vault is one row, so a release,
+ *   its pieces, the people named and the notes can never be half written.
+ *   The record of emails sent does not wait for the vault: if the server
+ *   dies in between, a warning or a family copy counted as sent is not sent
+ *   twice, and the release goes on from the vault's last saved state.
+ */
+export function unitOf(row: Row, all: () => Row[]): string {
+  const own = `row:${rowId(row)}`;
+  const userId = (row.value as { userId?: unknown } | undefined)?.userId;
+  switch (row.store) {
+    case "vault":
+      return `vault:${row.key}`;
+    case "auth.users":
+    case "auth.recoveryFailures":
+      return `account:${JSON.parse(row.key)}`;
+    case "auth.usersByEmail":
+      return `account:${row.value}`;
+    case "auth.identities":
+    case "auth.devices":
+    case "auth.sessions":
+    case "auth.refreshTokens":
+    case "auth.linkTickets":
+    case "auth.recoveries":
+      return userId ? `account:${userId}` : own;
+    case "billing.account":
+      return `billing:${row.key}`;
+    case "ledger.applied":
+    case "ledger.entry": {
+      const rows = all();
+      const eventId = row.store === "ledger.applied" ? row.key : (row.value as { eventId?: string }).eventId;
+      const references = rows.filter((r) => r.store === "ledger.entry" && (r.value as { eventId?: string }).eventId === eventId).map((r) => (r.value as { reference?: string }).reference);
+      const account = rows.find((r) => r.store === "billing.account" && references.includes((r.value as { reference?: string }).reference));
+      return account ? `billing:${account.key}` : own;
+    }
+    default:
+      return own;
+  }
 }

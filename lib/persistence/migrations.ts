@@ -27,6 +27,17 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    // lib/persistence/encoding.ts gives U+FFFF a meaning; a row that already
+    // had one keeps it. No ordinary text does, so this usually changes nothing.
+    id: "0002_text_marks",
+    sql: `
+      UPDATE records
+         SET key = replace(key, chr(65535), chr(65535) || 'ffff'),
+             value = replace(value::text, chr(65535), chr(65535) || 'ffff')::jsonb
+       WHERE position(chr(65535) IN key) > 0 OR position(chr(65535) IN value::text) > 0;
+    `,
+  },
 ];
 
 /** Applies every migration not yet applied. Returns the ids it applied. */
