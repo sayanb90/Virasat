@@ -63,7 +63,7 @@ export type AuthStatus =
   /** Open. */
   | "unlocked";
 
-export type Requirement = "device" | "email-code";
+export type Requirement = "device" | "email-code" | "recovery-kit";
 
 export interface AuthState {
   status: AuthStatus;
@@ -222,6 +222,8 @@ async function sendKdfUpgrade(): Promise<void> {
 
 /** Status after a grant, for screens that do not open the vault themselves. */
 function statusAfter(grant: Grant): AuthStatus {
+  // A recovery is not a sign-in: this phone stays as it was until it is done.
+  if (grant.needs.includes("recovery-kit")) return state.status;
   if (grant.stage === "pending") return "locked";
   if (grant.stage === "full" && !grant.deviceId) return "needs-device";
   return state.status;
@@ -630,6 +632,7 @@ export async function beginKitRecovery(code: string): Promise<{ releasableAt: nu
   });
   await deviceBridge().saveRecoveryToken(hold.recoveryToken);
   clearSession();
+  set({ needs: [] });
   return { releasableAt: hold.releasableAt };
 }
 

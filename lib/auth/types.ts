@@ -75,13 +75,27 @@ export interface DeviceRecord {
 }
 
 /** What a session still has to prove before it is good for anything. */
-export type Requirement = "device" | "email-code";
+export type Requirement = "device" | "email-code" | "recovery-kit";
 
 /**
- * Why the session exists. A login ends in a full session; a recovery ends in
- * a session that may only set a new password.
+ * What a session has proved, written down by the step that checked it. What a
+ * session may do is decided from these (`stageOf` in flows.ts), never from
+ * nothing being left to ask: an empty list of `needs` is not a proof.
  */
-export type SessionPurpose = "login" | "reset-with-device" | "recover-with-kit";
+export type Proof = "device" | "email-code" | "new-account" | "recovery";
+
+/**
+ * Why the session exists.
+ *
+ *   login                 ends in a full session
+ *   reset-with-device     forgotten password on an enrolled phone; may set a
+ *                         new password once the phone and the code are proved
+ *   recover-with-kit      an emailed code, then the Recovery Kit code. It ends
+ *                         when the 72-hour hold starts and never sets a password
+ *   reset-after-recovery  made only for a recovery whose hold has passed, and
+ *                         tied to that record (`recoveryId`)
+ */
+export type SessionPurpose = "login" | "reset-with-device" | "recover-with-kit" | "reset-after-recovery";
 
 export interface SessionRecord {
   id: string;
@@ -89,6 +103,9 @@ export interface SessionRecord {
   deviceId: string | null;
   purpose: SessionPurpose;
   needs: Requirement[];
+  proved: Proof[];
+  /** Only for "reset-after-recovery": the recovery it may set a password for. */
+  recoveryId?: string;
   accessHash: string;
   accessExpiresAt: number;
   /** Refresh tokens and sessions of one sign-in share a family, revoked together. */

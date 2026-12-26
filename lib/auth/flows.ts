@@ -43,7 +43,9 @@ import type {
   CodePurpose,
   DeviceRecord,
   KdfParams,
+  Proof,
   PublicKeyJwk,
+  RecoveryRecord,
   Requirement,
   SessionPurpose,
   SessionRecord,
@@ -106,9 +108,41 @@ const WRONG_LOGIN = "That email and password do not match. Please try again.";
 
 export type Stage = "pending" | "full" | "reset";
 
+/**
+ * What a session may do, from what it has proved. Everything not named here
+ * is "pending", which opens nothing: a purpose added later, a session that
+ * ended while its request was still arriving, a recovery stopped a moment ago.
+ *
+ * Asked again by each flow right before it acts, not only by the route.
+ */
 export function stageOf(session: SessionRecord): Stage {
-  if (session.needs.length > 0) return "pending";
-  return session.purpose === "login" ? "full" : "reset";
+  if (session.needs.length > 0 || !isLive(session)) return "pending";
+  const has = (proof: Proof) => session.proved.includes(proof);
+  switch (session.purpose) {
+    case "login":
+      return session.proved.length > 0 ? "full" : "pending";
+    case "reset-with-device":
+      return has("device") && has("email-code") ? "reset" : "pending";
+    case "reset-after-recovery":
+      return has("recovery") && recoveryFor(session) ? "reset" : "pending";
+    default:
+      return "pending";
+  }
+}
+
+/** Still the session its token opens: not signed out, replaced or revoked. */
+function isLive(session: SessionRecord): boolean {
+  return store.sessions.get(session.accessHash) === session;
+}
+
+/**
+ * The recovery a session was made for, if it may still be finished now: the
+ * same account's, past its hold, and neither stopped nor already used. A
+ * record exists only once the Recovery Kit code was right (`beginKitRecovery`).
+ */
+function recoveryFor(session: SessionRecord): RecoveryRecord | null {
+  const r = session.recoveryId ? store.recoveries.get(session.recoveryId) : undefined;
+  return r && r.userId === session.userId && stateOfRecovery(r) === "ready" ? r : null;
 }
 
 /** What the client is told about its session after every step. */
@@ -171,6 +205,8 @@ function newSession(args: {
   deviceId: string | null;
   purpose: SessionPurpose;
   needs: Requirement[];
+  proved?: Proof[];
+  recoveryId?: string;
   family?: string;
 }): { session: SessionRecord; accessToken: string } {
   const accessToken = randomToken();
@@ -180,6 +216,8 @@ function newSession(args: {
     deviceId: args.deviceId,
     purpose: args.purpose,
     needs: [...args.needs],
+    proved: [...(args.proved ?? [])],
+    ...(args.recoveryId ? { recoveryId: args.recoveryId } : {}),
     accessHash: sha256(accessToken),
     accessExpiresAt: nowMs() + ttlFor(args.purpose, args.needs),
     family: args.family ?? randomHex(8),
@@ -191,6 +229,8 @@ function newSession(args: {
 }
 
 function ttlFor(purpose: SessionPurpose, needs: Requirement[]): number {
+  // Typing twenty letters from a printed page takes longer than six numbers.
+  if (needs[0] === "recovery-kit") return POLICY.resetTtlMs;
   if (needs.length > 0) return POLICY.pendingTtlMs;
   return purpose === "login" ? POLICY.accessTtlMs : POLICY.resetTtlMs;
 }
@@ -235,7 +275,8 @@ function grant(session: SessionRecord, accessToken: string, refreshToken?: strin
  * changes too; a full login session bound to a device also gets its refresh
  * token now, and not before.
  */
-function advance(session: SessionRecord, met: Requirement): SessionGrant {
+function advance(session: SessionRecord, met: "device" | "email-code"): SessionGrant {
+  if (session.needs.includes(met)) session.proved.push(met);
   session.needs = session.needs.filter((n) => n !== met);
   session.challenge = null;
   const accessToken = rotateAccess(session);
@@ -249,7 +290,8 @@ export function sessionForToken(accessToken: string | null): SessionRecord | nul
   if (!accessToken) return null;
   const session = store.sessions.get(sha256(accessToken));
   if (!session) return null;
-  if (session.accessExpiresAt <= nowMs()) {
+  // A session saved by an older server does not say what it proved, so it is over.
+  if (session.accessExpiresAt <= nowMs() || !Array.isArray(session.proved)) {
     store.sessions.delete(session.accessHash);
     return null;
   }
@@ -507,6 +549,7 @@ export async function completeSignup(input: SignupInput): Promise<Outcome<Sessio
     deviceId: null,
     purpose: "login",
     needs: [],
+    proved: ["new-account"],
   });
   return ok(grant(session, accessToken));
 }
@@ -620,11 +663,13 @@ const CODE_PURPOSE: Record<SessionPurpose, CodePurpose> = {
   login: "new-device",
   "reset-with-device": "reset",
   "recover-with-kit": "recover",
+  // Has no code to enter; the other names are never looked up for it.
+  "reset-after-recovery": "recover",
 };
 
 export function verifySessionCode(session: SessionRecord, code: unknown): Outcome<SessionGrant> {
   if (!session.needs.includes("email-code")) return fail(409, "No code is needed here.");
-  const user = userFor(session);
+  const user = isLive(session) ? userFor(session) : null;
   if (!user) return fail(401, "Please sign in again.");
   const checked = checkCode(CODE_PURPOSE[session.purpose], user.email, code);
   if (!checked.ok) return checked;
@@ -765,6 +810,7 @@ export function proveDevice(
   if (!session.needs.includes("device") || !session.deviceId) {
     return fail(409, "No device check is needed here.");
   }
+  if (!isLive(session)) return fail(401, "Please sign in again.");
   const device = store.devices.get(session.deviceId);
   if (!device || device.revokedAt || device.userId !== session.userId) {
     return fail(401, "This phone has been removed from your account. Please sign in again.");
@@ -1000,6 +1046,16 @@ export async function socialSignIn(args: {
 /* Recovery Kit, set or replaced from a full session                      */
 /* ---------------------------------------------------------------------- */
 
+/**
+ * A new kit ends a recovery begun with the old one. That kit no longer opens
+ * the notes, so all such a recovery could still do is lock the Owner out.
+ */
+function replaceKit(user: UserRecord, recovery: NonNullable<UserRecord["recovery"]>): void {
+  user.recovery = recovery;
+  const begun = store.activeRecoveryFor(user.id);
+  if (begun) begun.cancelledAt = nowMs();
+}
+
 export function setRecoveryKit(
   session: SessionRecord,
   raw: { wrappedVaultKey: unknown; verifierHex: unknown }
@@ -1009,7 +1065,7 @@ export function setRecoveryKit(
   if (!user) return fail(401, "Please sign in again.");
   const recovery = parseRecovery(raw);
   if (!recovery) return fail(400, "The Recovery Kit is not acceptable.");
-  user.recovery = recovery;
+  replaceKit(user, recovery);
   return ok({ saved: true });
 }
 
@@ -1055,7 +1111,7 @@ export async function startKitRecovery(rawEmail: unknown): Promise<Outcome<Sessi
       accessToken: randomToken(),
       accessExpiresAt: nowMs() + POLICY.pendingTtlMs,
       stage: "pending",
-      needs: ["email-code"],
+      needs: ["email-code", "recovery-kit"],
       deviceId: null,
     });
   }
@@ -1063,7 +1119,7 @@ export async function startKitRecovery(rawEmail: unknown): Promise<Outcome<Sessi
     userId: user.id,
     deviceId: null,
     purpose: "recover-with-kit",
-    needs: ["email-code"],
+    needs: ["email-code", "recovery-kit"],
   });
   await sendCode("recover", user.email, user);
   return ok(grant(session, accessToken));
@@ -1083,7 +1139,8 @@ export async function beginKitRecovery(
   session: SessionRecord,
   verifierHex: unknown
 ): Promise<Outcome<RecoveryHold>> {
-  if (session.purpose !== "recover-with-kit" || stageOf(session) !== "reset") {
+  const kitIsNext = session.needs.length === 1 && session.needs[0] === "recovery-kit";
+  if (session.purpose !== "recover-with-kit" || !kitIsNext || !session.proved.includes("email-code") || !isLive(session)) {
     return fail(403, "Please confirm your email first.");
   }
   const user = userFor(session);
@@ -1151,19 +1208,18 @@ function recoveryByToken(token: unknown) {
 
 export type RecoveryState = "waiting" | "ready" | "cancelled" | "completed";
 
+function stateOfRecovery(r: RecoveryRecord): RecoveryState {
+  if (r.cancelledAt) return "cancelled";
+  if (r.completedAt) return "completed";
+  return r.releasableAt <= nowMs() ? "ready" : "waiting";
+}
+
 export function recoveryStatus(
   token: unknown
 ): Outcome<{ state: RecoveryState; releasableAt: number }> {
   const r = recoveryByToken(token);
   if (!r) return fail(404, "We could not find that recovery.");
-  const state: RecoveryState = r.cancelledAt
-    ? "cancelled"
-    : r.completedAt
-      ? "completed"
-      : r.releasableAt <= nowMs()
-        ? "ready"
-        : "waiting";
-  return ok({ state, releasableAt: r.releasableAt });
+  return ok({ state: stateOfRecovery(r), releasableAt: r.releasableAt });
 }
 
 /** The Owner's veto. A link alone is enough: cancelling can only delay. */
@@ -1205,8 +1261,10 @@ export function completeKitRecovery(
   const { session, accessToken } = newSession({
     userId: user.id,
     deviceId: null,
-    purpose: "recover-with-kit",
+    purpose: "reset-after-recovery",
     needs: [],
+    proved: ["recovery"],
+    recoveryId: r.id,
   });
   return ok({
     ...grant(session, accessToken),
@@ -1228,6 +1286,8 @@ export async function resetPassword(
     recovery?: { wrappedVaultKey: unknown; verifierHex: unknown } | null;
   }
 ): Promise<Outcome<SessionGrant>> {
+  // Nothing from here until the password is set waits for anything, so this is
+  // the moment that counts: a recovery stopped before it is refused.
   if (stageOf(session) !== "reset") return fail(403, "Please confirm it is you first.");
   const user = userFor(session);
   if (!user) return fail(401, "Please start again.");
@@ -1236,21 +1296,17 @@ export async function resetPassword(
   if (!isWrappedKey(input.wrappedVaultKey)) return fail(400, "The vault key is missing.");
 
   // The kit just used is spent. A recovery by kit must hand over a new one.
-  let recovery = user.recovery;
-  if (session.purpose === "recover-with-kit") {
-    const fresh = input.recovery ? parseRecovery(input.recovery) : null;
+  const fresh = input.recovery ? parseRecovery(input.recovery) : null;
+  const used = recoveryFor(session);
+  if (used) {
     if (!fresh) return fail(400, "Please save your new Recovery Kit first.");
-    recovery = fresh;
-    const active = store.activeRecoveryFor(user.id);
-    if (active) active.completedAt = nowMs();
-  } else if (input.recovery) {
-    recovery = parseRecovery(input.recovery) ?? recovery;
+    used.completedAt = nowMs();
   }
+  if (fresh) replaceKit(user, fresh);
 
   user.kdf = pickKdf(input.kdf as KdfParams);
   user.authHash = slowHash(input.authKeyHex as string);
   user.wrappedVaultKey = input.wrappedVaultKey as WrappedKey;
-  user.recovery = recovery;
 
   store.revokeAllFor(user.id, session.family);
   await sendEmail(
@@ -1258,6 +1314,7 @@ export async function resetPassword(
   );
 
   session.purpose = "login";
+  delete session.recoveryId;
   const accessToken = rotateAccess(session);
   return ok(grant(session, accessToken, issueRefresh(session)));
 }

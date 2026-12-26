@@ -32,8 +32,9 @@ const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
 /**
  * owner    a signed-in, unlocked Owner (requireSession's default)
- * pending  signed in, still confirming the phone (code, PIN, Face ID)
- * reset    a password reset or Recovery Kit recovery in progress
+ * pending  signed in, still confirming the phone (code, PIN, Face ID), or a
+ *          Recovery Kit recovery that has not finished its hold
+ * reset    may only set a new password: everything it needed is proved
  * session  any session at all (reading it, ending it)
  * public   no session by design; each says what it checks instead
  * test     the test harness only: 404 unless LEGACRYPT_E2E=1
@@ -70,7 +71,7 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/auth/device/prove": { POST: "pending" },
 
   "/api/auth/password/reset": { POST: "reset" },
-  "/api/auth/recovery/kit/begin": { POST: "reset" },
+  "/api/auth/recovery/kit/begin": { POST: "pending" },
 
   "/api/auth/session": { GET: "session" },
   "/api/auth/logout": { POST: "session" },
