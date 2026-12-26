@@ -247,6 +247,16 @@ export function passwordChanged(
   });
 }
 
+/** The last email an account gets. */
+export function accountDeleted(ctx: TemplateContext, args: { email: string; name: string; sendId: string }): EmailMessage {
+  return message(ctx, {
+    to: { email: args.email, name: args.name },
+    subject: ["deleted.subject"],
+    paragraphs: [p("hello", { name: args.name }), p("deleted.gone"), p("deleted.family"), p("deleted.again")],
+    idempotencyKey: `account-deleted:${args.sendId}`,
+  });
+}
+
 /**
  * The Owner's veto on a Recovery Kit recovery (the Authentication design page (Notion) 3.6).
  * One tap cancels it. Cancelling can only ever delay a recovery, never

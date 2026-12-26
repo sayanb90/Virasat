@@ -1,5 +1,6 @@
 "use client";
 
+import { publicWebUrl } from "@/lib/config";
 import { useT } from "@/lib/i18n/app/useT";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -108,6 +109,14 @@ export default function WelcomePage() {
                         {t("I accept legaCrypt's terms and conditions")}
                       </span>
                     </label>
+                    <p className="flex flex-wrap gap-x-6 text-[17px]">
+                      <a href={publicWebUrl("/terms/")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center font-semibold text-[var(--action)] underline">
+                        {t("Read the terms")}
+                      </a>
+                      <a href={publicWebUrl("/privacy/")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center font-semibold text-[var(--action)] underline">
+                        {t("Read the privacy policy")}
+                      </a>
+                    </p>
                   </div>
                 )}
               </div>

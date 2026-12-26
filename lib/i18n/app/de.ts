@@ -1012,4 +1012,38 @@ export const de: Record<string, string> = {
     "Dieser Bereich gehört zu einem anderen Land und ist leer.",
   "We could not load your notes. Please check your connection and try again.":
     "Wir konnten Ihre Notizen nicht laden. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
+  "Delete my account":
+    "Mein Konto löschen",
+  "I want to delete my account":
+    "Ich möchte mein Konto löschen",
+  "Delete my account for good":
+    "Mein Konto endgültig löschen",
+  "Keep my account":
+    "Mein Konto behalten",
+  "Deleting…":
+    "Wird gelöscht…",
+  "Finish":
+    "Fertig",
+  "Your account is deleted.":
+    "Ihr Konto ist gelöscht.",
+  "We have sent you an email to say so. You can now remove legaCrypt from your phone.":
+    "Wir haben Ihnen zur Bestätigung eine E-Mail geschickt. Sie können legaCrypt jetzt von Ihrem Telefon entfernen.",
+  "Your notes and everything attached to them are deleted. Nobody can bring them back.":
+    "Ihre Notizen und alles, was daran hängt, werden gelöscht. Niemand kann sie zurückholen.",
+  "Your family will not receive your notes. The emails you sent your Witnesses and Beneficiaries stop working.":
+    "Ihre Familie erhält Ihre Notizen nicht. Die E-Mails an Ihre Zeugen und Begünstigten funktionieren nicht mehr.",
+  "If you have a plan, it is stopped. What is left of the time you paid for is lost.":
+    "Wenn Sie einen Tarif haben, wird er beendet. Die noch übrige bezahlte Zeit verfällt.",
+  "Copy down anything you want to keep first. A backup file cannot be opened once the account is gone.":
+    "Schreiben Sie vorher ab, was Sie behalten möchten. Eine Sicherungsdatei lässt sich nicht mehr öffnen, wenn das Konto gelöscht ist.",
+  "Your password, to show that it is you":
+    "Ihr Passwort, damit wir wissen, dass Sie es sind",
+  "Someone has told us you have passed away. Please stop that first, and then delete your account.":
+    "Jemand hat uns gemeldet, dass Sie verstorben sind. Bitte stoppen Sie das zuerst und löschen Sie dann Ihr Konto.",
+  "We could not stop your plan, so nothing was deleted. Please try again in a few minutes.":
+    "Wir konnten Ihren Tarif nicht beenden, deshalb wurde nichts gelöscht. Bitte versuchen Sie es in einigen Minuten noch einmal.",
+  "Read the terms":
+    "Bedingungen lesen",
+  "Read the privacy policy":
+    "Datenschutzerklärung lesen",
 };

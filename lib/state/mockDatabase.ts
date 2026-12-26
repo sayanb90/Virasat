@@ -696,6 +696,11 @@ export function allVaults(): Array<{ userId: string; vault: MockZeroKnowledgeDat
   return [...vaults.entries()].map(([userId, vault]) => ({ userId, vault }));
 }
 
+/** The account is deleted: the notes, the people named and the family copies go with it. */
+export function forgetVault(userId: string): void {
+  vaults.delete(userId);
+}
+
 export function resetVaultsForTesting(): void {
   vaults.clear();
 }
