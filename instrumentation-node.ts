@@ -38,7 +38,17 @@ async function startStores() {
       throw new Error("AUTH_SERVER_SECRET is not set. With a database it is required, and must never change (the Runbook (Notion) §5).");
     }
     const { startPostgresPersistence } = await import("./lib/persistence/postgres");
-    await startPostgresPersistence(process.env.DATABASE_URL);
+    try {
+      await startPostgresPersistence(process.env.DATABASE_URL);
+    } catch (err) {
+      if (process.env.NODE_ENV !== "production") throw err;
+      // The database is not up yet (after a reboot either may be first), or
+      // another server still has it. Next calls this once: a server that
+      // went on would answer 500 for ever. So it ends, and Docker starts it
+      // again, until the database is there. Nothing is lost: it has taken nothing.
+      console.error("[data] could not start on the database, stopping to be started again:", err instanceof Error ? err.message : err);
+      process.exit(1);
+    }
     return;
   }
   if (process.env.DATA_FILE) {

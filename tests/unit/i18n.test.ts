@@ -137,7 +137,7 @@ describe("what a family member reads outside our emails", () => {
   }
 
   test("each translated error is a sentence the server really says", () => {
-    const code = ["lib/handover/release.ts", "lib/auth/flows.ts"].map((f) => readFileSync(path.join(__dirname, "../..", f), "utf8")).join("");
+    const code = ["lib/handover/release.ts", "lib/auth/flows.ts", "lib/auth/http.ts"].map((f) => readFileSync(path.join(__dirname, "../..", f), "utf8")).join("");
     for (const [sentence, translations] of Object.entries(SERVER_ERRORS)) {
       assert.ok(code.includes(`"${sentence}"`), `nobody says: ${sentence}`);
       assert.deepEqual(Object.keys(translations).sort(), CODES.filter((c) => c !== "en").sort());

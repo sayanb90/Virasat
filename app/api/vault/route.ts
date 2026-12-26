@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isResponse, requireSession } from "@/lib/auth/http";
+import { isResponse, requireSession, whenSaved } from "@/lib/auth/http";
 import { refuseIfReadOnly } from "@/lib/billing/access";
 import { VaultItemRecord } from "@/lib/state/mockDatabase";
 
@@ -32,6 +32,10 @@ export async function GET(req: Request) {
  * The one route a lapsed plan closes (lib/billing/access.ts).
  */
 export async function POST(req: Request) {
+  return whenSaved(req, save);
+}
+
+async function save(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const refused = refuseIfReadOnly(caller.user.id);
@@ -118,6 +122,10 @@ export async function POST(req: Request) {
 
 // DELETE /api/vault?id=xyz - Delete an encrypted note record
 export async function DELETE(req: Request) {
+  return whenSaved(req, remove);
+}
+
+async function remove(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const db = caller.vault;
