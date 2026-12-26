@@ -51,13 +51,28 @@ export interface CheckoutSession {
   publicKey?: string;
 }
 
+/** A one-time payment on the provider's own page. */
+export interface PaymentLinkRequest {
+  money: Money;
+  /** Our own reference for the account, echoed back on the webhook. */
+  reference: string;
+  description: string;
+  /** Where the provider sends the person afterwards. */
+  returnUrl: string;
+}
+
+export interface PaymentLink {
+  providerLinkId: string;
+  url: string;
+}
+
 export interface SubscriptionRequest {
   plan: PlanRef;
   /** Our own reference, echoed back on webhooks. */
   reference: string;
   customerEmail?: string;
-  /** How many billing cycles before the mandate must be renewed. */
-  totalCycles?: number;
+  /** How many billing cycles before the mandate must be renewed. Razorpay requires it. */
+  totalCycles: number;
   /**
    * Epoch seconds. Lets a lifetime purchase or a prepaid term start billing
    * only when the paid-for period ends.
@@ -100,6 +115,8 @@ export interface BillingEvent {
    * from undoing a later "paid".
    */
   occurredAt?: number;
+  /** The end of the period a subscription payment covers, epoch seconds. */
+  paidUntil?: number;
   raw: unknown;
 }
 
@@ -116,6 +133,7 @@ export interface BillingDriver {
   readonly notReadyReason?: string;
 
   createCheckout(req: CheckoutRequest): Promise<BillingResult<CheckoutSession>>;
+  createPaymentLink(req: PaymentLinkRequest): Promise<BillingResult<PaymentLink>>;
   createSubscription(req: SubscriptionRequest): Promise<BillingResult<SubscriptionRef>>;
   fetchSubscription(id: string): Promise<BillingResult<SubscriptionRef>>;
   cancelSubscription(id: string, atCycleEnd: boolean): Promise<BillingResult<SubscriptionRef>>;

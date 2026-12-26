@@ -66,7 +66,7 @@ test.describe("Billing webhooks", () => {
     request,
     api,
   }) => {
-    const body = event("evt_genuine", "subscription.authenticated");
+    const body = event("evt_genuine", "subscription.activated");
     const headers = { "content-type": "application/json", "x-stub-signature": sign(body) };
 
     const first = await request.post("/api/billing/webhook", { headers, data: body });

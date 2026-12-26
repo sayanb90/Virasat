@@ -38,6 +38,8 @@ export const en = {
   "code.recover.why": "Here is the code to start recovering your legaCrypt account with your Recovery Kit.",
   "code.confirm.subject": "Your legaCrypt code",
   "code.confirm.why": "Here is the code to finish what you started on the legaCrypt page.",
+  "code.billing.subject": "Your legaCrypt code for the plans page",
+  "code.billing.why": "Here is the code to see and change your legaCrypt plan on our website.",
   "code.valid": "The code works for 10 minutes. Nobody from legaCrypt will ever ask you for it.",
   "code.ignore": "If you did not ask for this, you can ignore this email. Nothing will change.",
 

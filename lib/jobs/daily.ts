@@ -19,7 +19,7 @@ import { allVaults } from "../state/mockDatabase";
 import { dispatchDueEmails } from "../email/dispatch";
 import { runRelease } from "../handover/release";
 import { requestPersist } from "../persistence/signal";
-import { syncLiveness } from "../billing/apply";
+import { endPaidTime, syncLiveness } from "../billing/apply";
 import { resolveDriver } from "../billing";
 import { runAllBillingFollowUps } from "../billing/followups";
 
@@ -53,6 +53,7 @@ export async function runCheckInJob(at: Date = now()): Promise<DailyRunSummary> 
       // Billing's half of "is this Owner in escalation?", kept in step with
       // the ladder this pass has just run.
       syncLiveness(userId, at);
+      endPaidTime(userId, at);
     } catch (err) {
       out.failed += 1;
       out.errors.push(`${userId}: ${err instanceof Error ? err.message : String(err)}`);

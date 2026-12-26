@@ -26,6 +26,16 @@ export interface BillingHistoryEntry {
   note?: string;
 }
 
+export interface Checkout {
+  plan: PlanKey;
+  market: Market;
+  /** The provider's subscription or payment link. */
+  providerId: string;
+  /** The provider's page where it is paid. */
+  url: string;
+  at: string;
+}
+
 export interface BillingAccount {
   userId: string;
   /**
@@ -36,12 +46,21 @@ export interface BillingAccount {
   state: EntitlementState;
   /** A lifetime purchase has nothing to renew, so nothing can lapse. */
   lifetime: boolean;
-  /** What the Owner chose to buy, once they have started. */
+  /** What the Owner has, once a payment for it arrived. */
   plan?: PlanKey;
   market?: Market;
+  /**
+   * What they are about to buy: made when they choose a plan, and only turned
+   * into `plan` when the provider says it is paid (or its mandate approved).
+   */
+  checkout?: Checkout;
+  /** The end of the time they have paid for, epoch seconds. None for a lifetime purchase. */
+  paidUntil?: number;
   providerSubscriptionId?: string;
   /** Set once the provider is no longer billing that subscription, so it is not cancelled twice. */
   subscriptionEndedAt?: string;
+  /** Subscriptions a newer one replaced, still to be cancelled at the provider, so nobody pays twice. */
+  replaced?: string[];
   /** Provider time of the latest payment and failure, epoch seconds. Stop stale events. */
   lastPaidAt?: number;
   lastFailedAt?: number;

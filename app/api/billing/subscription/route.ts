@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { isResponse, requireSession } from "@/lib/auth/http";
-import { getBillingAccount } from "@/lib/billing/accounts";
-import { accessFor } from "@/lib/billing/access";
-import { effects } from "@/lib/billing/entitlement";
+import { billingIsOn } from "@/lib/billing";
+import { subscriptionOf } from "@/lib/billing/purchase";
 
 /**
  * GET /api/billing/subscription - what the signed-in Owner has, and may do.
@@ -16,6 +15,7 @@ import { effects } from "@/lib/billing/entitlement";
  *
  * Nothing about *why* is shown: not the failure reason, not what the bank
  * said. The Owner sees what they can do and whether a payment needs them.
+ * `on` is false while legaCrypt is free: the app then shows nothing of this.
  */
 export const dynamic = "force-dynamic";
 
@@ -23,16 +23,5 @@ export async function GET(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
 
-  const account = getBillingAccount(caller.user.id);
-  const state = account?.state ?? "active";
-  return NextResponse.json({
-    success: true,
-    subscription: {
-      state,
-      lifetime: account?.lifetime ?? false,
-      plan: account?.plan ?? null,
-      // With billing off nobody is restricted, whatever the state says.
-      effects: { ...effects(state), access: accessFor(caller.user.id) },
-    },
-  });
+  return NextResponse.json({ success: true, on: billingIsOn(), subscription: subscriptionOf(caller.user.id) });
 }
