@@ -1012,4 +1012,124 @@ export const fr: Record<string, string> = {
     "Cette rubrique correspond à un autre pays et elle est vide.",
   "We could not load your notes. Please check your connection and try again.":
     "Nous n'avons pas pu charger vos notes. Vérifiez votre connexion et réessayez.",
+  "Your plan":
+    "Votre formule",
+  "Your legaCrypt plan":
+    "Votre formule legaCrypt",
+  "Plans":
+    "Formules",
+  "Monthly":
+    "Mensuelle",
+  "Yearly":
+    "Annuelle",
+  "For life":
+    "À vie",
+  "{amount} a month":
+    "{amount} par mois",
+  "{amount} a year":
+    "{amount} par an",
+  "{amount}, once":
+    "{amount}, une seule fois",
+  "{net} and {percent}% GST":
+    "{net} et {percent} % de GST (taxe indienne)",
+  "{amount} less than paying every month for a year":
+    "{amount} de moins qu'en payant chaque mois pendant un an",
+  "Choose monthly":
+    "Choisir la formule mensuelle",
+  "Choose yearly":
+    "Choisir la formule annuelle",
+  "Choose for life":
+    "Choisir la formule à vie",
+  "Choose something else":
+    "Choisir autre chose",
+  "Go to the payment page":
+    "Aller à la page de paiement",
+  "You pay on a page of Razorpay, our payment company. We never see your card or bank details.":
+    "Vous payez sur une page de Razorpay, notre prestataire de paiement. Nous ne voyons jamais vos données de carte ou de banque.",
+  "When you have paid, come back here. This page changes by itself, usually within a minute.":
+    "Une fois le paiement fait, revenez ici. Cette page change toute seule, en général en moins d'une minute.",
+  "It is taken every month until you stop it.":
+    "Le montant est prélevé chaque mois jusqu'à ce que vous l'arrêtiez.",
+  "It is taken every year until you stop it.":
+    "Le montant est prélevé chaque année jusqu'à ce que vous l'arrêtiez.",
+  "You can stop whenever you like, here or in the app, and keep what you have paid for.":
+    "Vous pouvez arrêter quand vous voulez, ici ou dans l'application, et vous gardez ce que vous avez payé.",
+  "The first payment is taken on {date}, when what you have already paid for ends.":
+    "Le premier paiement est prélevé le {date}, à la fin de ce que vous avez déjà payé.",
+  "This is one payment. Nothing more is ever taken.":
+    "C'est un paiement unique. Plus rien n'est prélevé ensuite.",
+  "The plan you have now stops by itself once this is paid.":
+    "Votre formule actuelle s'arrête toute seule une fois ce paiement fait.",
+  "Thank you":
+    "Merci",
+  "Thank you. Your plan is in place.":
+    "Merci. Votre formule est en place.",
+  "If the payment went through, your plan shows in legaCrypt within a few minutes. You can close this page.":
+    "Si le paiement a abouti, votre formule apparaît dans legaCrypt en quelques minutes. Vous pouvez fermer cette page.",
+  "Type the email address you use for legaCrypt, and we will send you a code.":
+    "Saisissez l'adresse e-mail que vous utilisez pour legaCrypt, et nous vous enverrons un code.",
+  "We never ask for your legaCrypt password on a web page. If one does, close it.":
+    "Nous ne demandons jamais votre mot de passe legaCrypt sur une page web. Si une page le fait, fermez-la.",
+  "If {email} has a legaCrypt account, a code of six numbers is on its way.":
+    "Si {email} a un compte legaCrypt, un code à six chiffres est en route.",
+  "Use a different email address":
+    "Utiliser une autre adresse e-mail",
+  "You have not chosen a plan yet.":
+    "Vous n'avez pas encore choisi de formule.",
+  "You have the monthly plan.":
+    "Vous avez la formule mensuelle.",
+  "You have the yearly plan.":
+    "Vous avez la formule annuelle.",
+  "You have legaCrypt for life. There is nothing more to pay.":
+    "Vous avez legaCrypt à vie. Il n'y a plus rien à payer.",
+  "It is paid until {date}, and renews by itself.":
+    "Elle est payée jusqu'au {date} et se renouvelle toute seule.",
+  "You have stopped it, so nothing more will be taken.":
+    "Vous l'avez arrêtée, plus rien ne sera donc prélevé.",
+  "Everything works until {date}. After that you can read your notes, but not add or change them. Nothing is deleted.":
+    "Tout fonctionne jusqu'au {date}. Ensuite, vous pourrez lire vos notes, mais pas en ajouter ni les modifier. Rien n'est supprimé.",
+  "Your last payment did not go through. Everything still works for now.":
+    "Votre dernier paiement n'a pas abouti. Pour le moment, tout fonctionne encore.",
+  "If it stays unpaid, you will be able to read your notes, but not add or change them. Nothing is deleted.":
+    "S'il reste impayé, vous pourrez lire vos notes, mais pas en ajouter ni les modifier. Rien n'est supprimé.",
+  "Your plan has ended. You can read your notes, but not add or change them. Nothing has been deleted, and your family will still receive them.":
+    "Votre formule est terminée. Vous pouvez lire vos notes, mais pas en ajouter ni les modifier. Rien n'a été supprimé, et votre famille les recevra toujours.",
+  "Your bank or UPI app tells you before each payment is taken.":
+    "Votre banque ou votre application UPI vous prévient avant chaque prélèvement.",
+  "Stop my plan":
+    "Arrêter ma formule",
+  "Yes, stop my plan":
+    "Oui, arrêter ma formule",
+  "Keep my plan":
+    "Garder ma formule",
+  "Nothing more will be taken from today.":
+    "À partir d'aujourd'hui, plus rien ne sera prélevé.",
+  "Nothing more will be taken from today. What you have paid for lasts until {date}.":
+    "À partir d'aujourd'hui, plus rien ne sera prélevé. Ce que vous avez payé dure jusqu'au {date}.",
+  "Plans are chosen and paid for on our website: {address}":
+    "Les formules se choisissent et se paient sur notre site : {address}",
+  "Nothing is deleted, and your family will still receive your notes.":
+    "Rien n'est supprimé, et votre famille recevra toujours vos notes.",
+  "You can read your notes, but not add or change them, because your plan has ended.":
+    "Vous pouvez lire vos notes, mais pas en ajouter ni les modifier, car votre formule est terminée.",
+  "Soon you may not be able to add or change notes, because your last payment did not go through.":
+    "Bientôt, vous ne pourrez peut-être plus ajouter ni modifier de notes, car votre dernier paiement n'a pas abouti.",
+  "Please ask for a new code to go on.":
+    "Demandez un nouveau code pour continuer.",
+  "Please choose one of the plans.":
+    "Choisissez l'une des formules.",
+  "legaCrypt is free at the moment, so there is nothing to pay.":
+    "legaCrypt est gratuit pour le moment, il n'y a donc rien à payer.",
+  "This account is closed, so a plan cannot be bought for it.":
+    "Ce compte est fermé, on ne peut donc pas acheter de formule pour lui.",
+  "You already have legaCrypt for life. There is nothing more to pay.":
+    "Vous avez déjà legaCrypt à vie. Il n'y a plus rien à payer.",
+  "You already have a plan. Stop it first, and then choose another one.":
+    "Vous avez déjà une formule. Arrêtez-la d'abord, puis choisissez-en une autre.",
+  "We could not open the payment page. Nothing was charged. Please try again in a few minutes.":
+    "Nous n'avons pas pu ouvrir la page de paiement. Rien n'a été prélevé. Réessayez dans quelques minutes.",
+  "There is no running plan to stop.":
+    "Il n'y a pas de formule en cours à arrêter.",
+  "We could not stop your plan. Please try again in a few minutes.":
+    "Nous n'avons pas pu arrêter votre formule. Réessayez dans quelques minutes.",
 };

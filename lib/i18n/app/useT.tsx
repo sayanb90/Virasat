@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth/client";
 import { appText } from "./index";
 import { fillText, type Params } from "../fill";
 import { useAppLanguage } from "../appLanguage";
-import { localDate, localDateTime } from "../format";
+import { localDate, localDateTime, money } from "../format";
 import type { LanguageCode } from "../languages";
 
 export interface Translate {
@@ -17,6 +17,8 @@ export interface Translate {
   date(value: string | number | Date): string;
   /** The same, with the time. */
   dateTime(value: string | number | Date): string;
+  /** 23.60 rupees, as the language writes it. In paise or cents, as the server sends it. */
+  money(minorUnits: number, currency: string): string;
   lang: LanguageCode;
 }
 
@@ -33,6 +35,7 @@ function translator(lang: LanguageCode): Translate {
         }),
     date: (value: string | number | Date) => localDate(lang, new Date(value)),
     dateTime: (value: string | number | Date) => localDateTime(lang, new Date(value)),
+    money: (minorUnits: number, currency: string) => money(lang, minorUnits, currency),
   });
 }
 
@@ -46,9 +49,13 @@ function translator(lang: LanguageCode): Translate {
  * Write the English straight in the code, as one whole sentence: a sentence
  * put together from pieces cannot be translated. tests/unit/i18n-app.test.ts
  * finds every one and fails until each language has it.
+ *
+ * `language` is for the plans page on our website, where nobody is signed in
+ * to the app but the account, and so its language, is known.
  */
-export function useT(): Translate {
+export function useT(language?: LanguageCode): Translate {
   const { user } = useAuth();
-  const lang = useAppLanguage(user);
+  const ours = useAppLanguage(user);
+  const lang = language ?? ours;
   return useMemo(() => translator(lang), [lang]);
 }

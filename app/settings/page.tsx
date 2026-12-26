@@ -20,6 +20,9 @@ import { SetUpPhone } from "@/components/auth/SetUpPhone";
 import { ChangePassword } from "@/components/auth/ChangePassword";
 import { YourPhones } from "@/components/settings/YourPhones";
 import { PhoneAlertsSetting } from "@/components/settings/PhoneAlertsSetting";
+import { PlanStatus } from "@/components/billing/PlanStatus";
+import { loadPlan, plansAddress, stopMyPlan } from "@/lib/billing/client";
+import type { Subscription } from "@/lib/billing/purchase";
 import { useBiometrics } from "@/lib/device/useBiometrics";
 import { ErrorText, messageOf } from "@/components/auth/Fields";
 
@@ -64,6 +67,13 @@ export default function SettingsPage() {
       setKitError(messageOf(err));
     }
   };
+
+  const [plan, setPlan] = useState<Subscription | null>(null);
+  useEffect(() => {
+    // Nothing is shown if it cannot be read; the banner is what must not be missed.
+    void loadPlan().then(setPlan, () => {});
+  }, []);
+  const stopPlan = async () => setPlan(await stopMyPlan());
 
   useEffect(() => {
     let cancelled = false;
@@ -284,6 +294,16 @@ export default function SettingsPage() {
           )}
           <ErrorText>{t(settingsError)}</ErrorText>
         </Accordion>
+
+        {/* Only once billing is on: while legaCrypt is free there is no plan to show. */}
+        {plan && (
+          <Accordion id="plan" label={t("Your plan")} open={open === "plan"} onToggle={toggle}>
+            <PlanStatus subscription={plan} t={t} onStop={stopPlan} />
+            <p className="mt-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
+              {t("Plans are chosen and paid for on our website: {address}", { address: plansAddress() })}
+            </p>
+          </Accordion>
+        )}
 
         <Accordion id="data" label={t("My data")} open={open === "data"} onToggle={toggle}>
           <p className="text-[17px] leading-relaxed text-[var(--text-muted)]">

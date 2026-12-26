@@ -8,6 +8,7 @@ import { LocaleProvider } from "@/lib/locale/LocaleProvider";
 import { VaultSessionProvider } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
 import { ReleaseWarning, SafetyProvider } from "@/components/Safety";
+import { PlanBanner } from "@/components/billing/PlanBanner";
 import { RecoveryBanner } from "@/components/RecoveryBanner";
 import { boot, sendPushToken, useAuth, watchBackground } from "@/lib/auth/client";
 import { useAppLanguage } from "@/lib/i18n/appLanguage";
@@ -15,10 +16,11 @@ import { phoneAlerts } from "@/lib/push/alerts";
 
 /** Routes that render without the app chrome, or outside the sign-in gate. */
 // Pages for people without the app (Witnesses, Beneficiaries) carry no menu.
-const BARE_PREFIXES = ["/welcome", "/handover"];
+// Nor does the plans page, which is on our website.
+const BARE_PREFIXES = ["/welcome", "/handover", "/plans"];
 // An invited Witness is not a legaCrypt user, so the welcome flow must
 // not stand between them and the invitation they were sent.
-const PUBLIC_PREFIXES = ["/welcome", "/handover", "/claim"];
+const PUBLIC_PREFIXES = ["/welcome", "/handover", "/claim", "/plans"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -48,9 +50,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, []);
 
   // What screen readers and the browser are told. Pages opened from an
-  // emailed link set their own (lib/i18n/useLinkLanguage.ts).
+  // emailed link set their own (lib/i18n/useLinkLanguage.ts), as does /plans.
   const lang = useAppLanguage(user);
-  const setsItsOwn = pathname.startsWith("/handover") || pathname.startsWith("/welcome/recover/cancel");
+  const setsItsOwn = pathname.startsWith("/handover") || pathname.startsWith("/welcome/recover/cancel") || pathname.startsWith("/plans");
   useEffect(() => {
     if (!setsItsOwn) document.documentElement.lang = lang;
   }, [lang, setsItsOwn]);
@@ -89,6 +91,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             settings and the safety timer are as sensitive as the notes. */}
         {status === "unlocked" && !isPublic && <ReleaseWarning />}
         {status === "unlocked" && !isPublic && <RecoveryBanner />}
+        {status === "unlocked" && !isPublic && <PlanBanner />}
         {status === "unlocked" || isPublic ? children : <UnlockScreen />}
       </main>
     </div>

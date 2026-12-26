@@ -1012,4 +1012,124 @@ export const hi: Record<string, string> = {
     "यह हिस्सा किसी दूसरे देश के लिए है, और इसमें कुछ नहीं है।",
   "We could not load your notes. Please check your connection and try again.":
     "हम आपके नोट्स लोड नहीं कर पाए। कृपया अपना इंटरनेट जाँचें और फिर कोशिश करें।",
+  "Your plan":
+    "आपका प्लान",
+  "Your legaCrypt plan":
+    "आपका legaCrypt प्लान",
+  "Plans":
+    "प्लान",
+  "Monthly":
+    "मासिक",
+  "Yearly":
+    "सालाना",
+  "For life":
+    "जीवन भर",
+  "{amount} a month":
+    "{amount} हर महीने",
+  "{amount} a year":
+    "{amount} हर साल",
+  "{amount}, once":
+    "{amount}, सिर्फ़ एक बार",
+  "{net} and {percent}% GST":
+    "{net} और {percent}% GST",
+  "{amount} less than paying every month for a year":
+    "साल भर हर महीने देने से {amount} कम",
+  "Choose monthly":
+    "मासिक चुनें",
+  "Choose yearly":
+    "सालाना चुनें",
+  "Choose for life":
+    "जीवन भर वाला चुनें",
+  "Choose something else":
+    "कुछ और चुनें",
+  "Go to the payment page":
+    "भुगतान वाले पेज पर जाएँ",
+  "You pay on a page of Razorpay, our payment company. We never see your card or bank details.":
+    "भुगतान Razorpay के पेज पर होता है, जो हमारी भुगतान कंपनी है। आपके कार्ड या बैंक की जानकारी हम कभी नहीं देखते।",
+  "When you have paid, come back here. This page changes by itself, usually within a minute.":
+    "भुगतान करने के बाद यहाँ वापस आएँ। यह पेज अपने आप बदल जाता है, आम तौर पर एक मिनट के अंदर।",
+  "It is taken every month until you stop it.":
+    "जब तक आप इसे बंद न करें, यह रकम हर महीने ली जाती है।",
+  "It is taken every year until you stop it.":
+    "जब तक आप इसे बंद न करें, यह रकम हर साल ली जाती है।",
+  "You can stop whenever you like, here or in the app, and keep what you have paid for.":
+    "आप जब चाहें, यहाँ या ऐप में, इसे बंद कर सकते हैं। जितने समय का भुगतान हो चुका है, वह आपका रहेगा।",
+  "The first payment is taken on {date}, when what you have already paid for ends.":
+    "पहला भुगतान {date} को लिया जाएगा, जब पहले से चुकाया हुआ समय पूरा होगा।",
+  "This is one payment. Nothing more is ever taken.":
+    "यह सिर्फ़ एक बार का भुगतान है। इसके बाद कभी कुछ नहीं लिया जाएगा।",
+  "The plan you have now stops by itself once this is paid.":
+    "इसका भुगतान होते ही आपका मौजूदा प्लान अपने आप बंद हो जाएगा।",
+  "Thank you":
+    "धन्यवाद",
+  "Thank you. Your plan is in place.":
+    "धन्यवाद। आपका प्लान चालू हो गया है।",
+  "If the payment went through, your plan shows in legaCrypt within a few minutes. You can close this page.":
+    "अगर भुगतान हो गया है, तो आपका प्लान कुछ मिनटों में legaCrypt में दिखने लगेगा। आप यह पेज बंद कर सकते हैं।",
+  "Type the email address you use for legaCrypt, and we will send you a code.":
+    "legaCrypt के लिए आप जो ईमेल पता इस्तेमाल करते हैं, वह लिखें। हम आपको एक कोड भेजेंगे।",
+  "We never ask for your legaCrypt password on a web page. If one does, close it.":
+    "हम किसी वेब पेज पर आपका legaCrypt पासवर्ड कभी नहीं माँगते। अगर कोई पेज माँगे, तो उसे बंद कर दें।",
+  "If {email} has a legaCrypt account, a code of six numbers is on its way.":
+    "अगर {email} का legaCrypt खाता है, तो छह अंकों का कोड भेज दिया गया है।",
+  "Use a different email address":
+    "दूसरा ईमेल पता इस्तेमाल करें",
+  "You have not chosen a plan yet.":
+    "आपने अभी कोई प्लान नहीं चुना है।",
+  "You have the monthly plan.":
+    "आपके पास मासिक प्लान है।",
+  "You have the yearly plan.":
+    "आपके पास सालाना प्लान है।",
+  "You have legaCrypt for life. There is nothing more to pay.":
+    "legaCrypt जीवन भर के लिए आपका है। अब कुछ और नहीं देना है।",
+  "It is paid until {date}, and renews by itself.":
+    "इसका भुगतान {date} तक हो चुका है, और यह अपने आप आगे बढ़ता है।",
+  "You have stopped it, so nothing more will be taken.":
+    "आपने इसे बंद कर दिया है, इसलिए अब कुछ नहीं लिया जाएगा।",
+  "Everything works until {date}. After that you can read your notes, but not add or change them. Nothing is deleted.":
+    "{date} तक सब कुछ चलता रहेगा। उसके बाद आप अपने नोट्स पढ़ सकेंगे, पर जोड़ या बदल नहीं सकेंगे। कुछ भी मिटाया नहीं जाएगा।",
+  "Your last payment did not go through. Everything still works for now.":
+    "आपका पिछला भुगतान नहीं हो पाया। अभी सब कुछ चल रहा है।",
+  "If it stays unpaid, you will be able to read your notes, but not add or change them. Nothing is deleted.":
+    "अगर भुगतान नहीं हुआ, तो आप अपने नोट्स पढ़ सकेंगे, पर जोड़ या बदल नहीं सकेंगे। कुछ भी मिटाया नहीं जाएगा।",
+  "Your plan has ended. You can read your notes, but not add or change them. Nothing has been deleted, and your family will still receive them.":
+    "आपका प्लान ख़त्म हो गया है। आप अपने नोट्स पढ़ सकते हैं, पर जोड़ या बदल नहीं सकते। कुछ भी मिटाया नहीं गया है, और वे आपके परिवार को फिर भी मिलेंगे।",
+  "Your bank or UPI app tells you before each payment is taken.":
+    "हर भुगतान से पहले आपका बैंक या UPI ऐप आपको बताता है।",
+  "Stop my plan":
+    "मेरा प्लान बंद करें",
+  "Yes, stop my plan":
+    "हाँ, मेरा प्लान बंद करें",
+  "Keep my plan":
+    "मेरा प्लान चालू रखें",
+  "Nothing more will be taken from today.":
+    "आज से और कुछ नहीं लिया जाएगा।",
+  "Nothing more will be taken from today. What you have paid for lasts until {date}.":
+    "आज से और कुछ नहीं लिया जाएगा। जितना भुगतान हो चुका है, वह {date} तक चलेगा।",
+  "Plans are chosen and paid for on our website: {address}":
+    "प्लान हमारी वेबसाइट पर चुने और चुकाए जाते हैं: {address}",
+  "Nothing is deleted, and your family will still receive your notes.":
+    "कुछ भी मिटाया नहीं जाएगा, और आपके नोट्स आपके परिवार को फिर भी मिलेंगे।",
+  "You can read your notes, but not add or change them, because your plan has ended.":
+    "आप अपने नोट्स पढ़ सकते हैं, पर जोड़ या बदल नहीं सकते, क्योंकि आपका प्लान ख़त्म हो गया है।",
+  "Soon you may not be able to add or change notes, because your last payment did not go through.":
+    "हो सकता है कि जल्द ही आप नोट्स जोड़ या बदल न सकें, क्योंकि आपका पिछला भुगतान नहीं हो पाया।",
+  "Please ask for a new code to go on.":
+    "आगे बढ़ने के लिए कृपया नया कोड माँगें।",
+  "Please choose one of the plans.":
+    "कृपया कोई एक प्लान चुनें।",
+  "legaCrypt is free at the moment, so there is nothing to pay.":
+    "legaCrypt अभी मुफ़्त है, इसलिए कुछ नहीं देना है।",
+  "This account is closed, so a plan cannot be bought for it.":
+    "यह खाता बंद है, इसलिए इसके लिए प्लान नहीं ख़रीदा जा सकता।",
+  "You already have legaCrypt for life. There is nothing more to pay.":
+    "legaCrypt पहले से ही जीवन भर के लिए आपका है। अब कुछ और नहीं देना है।",
+  "You already have a plan. Stop it first, and then choose another one.":
+    "आपके पास पहले से एक प्लान है। पहले उसे बंद करें, फिर दूसरा चुनें।",
+  "We could not open the payment page. Nothing was charged. Please try again in a few minutes.":
+    "हम भुगतान वाला पेज नहीं खोल पाए। कुछ भी नहीं लिया गया है। कृपया कुछ मिनट बाद फिर कोशिश करें।",
+  "There is no running plan to stop.":
+    "बंद करने के लिए कोई चालू प्लान नहीं है।",
+  "We could not stop your plan. Please try again in a few minutes.":
+    "हम आपका प्लान बंद नहीं कर पाए। कृपया कुछ मिनट बाद फिर कोशिश करें।",
 };
