@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isResponse, requireSession, whenSaved } from "@/lib/auth/http";
-import { addHolder, markSent, removeHolder } from "@/lib/handover/holders";
+import { addHolder, changeHolder, forOwner, removeHolder } from "@/lib/handover/holders";
 import { MAX_WITNESSES } from "@/lib/state/mockDatabase";
 
 /**
@@ -11,7 +11,7 @@ import { MAX_WITNESSES } from "@/lib/state/mockDatabase";
 export async function GET(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
-  return NextResponse.json({ success: true, witnesses: caller.vault.getWitnesses(), max: MAX_WITNESSES });
+  return NextResponse.json({ success: true, witnesses: caller.vault.getWitnesses().map(forOwner), max: MAX_WITNESSES });
 }
 
 export async function POST(req: Request) {
@@ -25,13 +25,13 @@ async function add(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  return whenSaved(req, sent);
+  return whenSaved(req, change);
 }
 
-async function sent(req: Request) {
+async function change(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
-  return markSent(req, caller);
+  return changeHolder(req, caller);
 }
 
 export async function DELETE(req: Request) {

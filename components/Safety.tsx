@@ -71,7 +71,7 @@ export function SafetyProvider({ children }: { children: React.ReactNode }) {
     vaultKey !== null && work.vaultKey === vaultKey && (work.failed || work.problems.length > 0) && status?.release?.state !== "delivered";
   const light: SafetyLight = !mine
     ? "checking"
-    : status?.release || status?.checkInDue || copyTrouble
+    : status?.release || status?.checkInDue || copyTrouble || status?.emailTrouble.owner || status?.emailTrouble.people.length
       ? "attention"
       : mine.reached
         ? "well"

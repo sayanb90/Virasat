@@ -7,6 +7,9 @@ import { authStore } from "../../lib/auth/store";
 import { advanceClockForTesting, now, resetClockForTesting } from "../../lib/auth/clock";
 import { generateVaultKeyBytes, importVaultKey } from "../../lib/crypto/keys";
 import { listOutbox, resetOutbox } from "../../lib/email/outbox";
+import { resetContacts } from "../../lib/contact/log";
+import { applyDeliveryReports } from "../../lib/contact/reports";
+import type { DeliveryResult } from "../../lib/email/types";
 import { confirmDeath, readiness, replaceHandover, requestHolderCode, stopByToken, stopForOwner, WARNING_DAYS } from "../../lib/handover/release";
 import { MAX_EMAIL_PDF_BYTES } from "../../lib/handover/limits";
 import { buildFamilyPdfs } from "../../lib/handover/pdf";
@@ -76,6 +79,7 @@ Given(
     authStore.captureCodesForTesting = true;
     resetVaultsForTesting();
     resetOutbox();
+    resetContacts();
     resetClockForTesting();
     process.env.EMAIL_DRIVER = "console";
     ownerEmail = email;
@@ -298,6 +302,31 @@ When("the Owner names Witness {string} and sends them their email", function (wh
 
 When("the Owner removes Witness {string}", async function (who: string) {
   vault.deleteWitness(holder("witness", who).id);
+});
+
+/** As the webhook does with the provider's report (tests/unit/email-bounces.test.ts goes through the route). */
+function providerReports(messageId: string, result: DeliveryResult) {
+  applyDeliveryReports([{ id: `${messageId}:${result}`, messageId, email: ownerEmail, result, at: now() }]);
+}
+
+When(/^the provider reports that our last email to the Owner (bounced|arrived)$/, function (what: string) {
+  const last = listOutbox().find((e) => e.to === ownerEmail && e.status === "sent");
+  assert.ok(last?.providerId, "nothing was sent to the Owner");
+  providerReports(last.providerId, what === "bounced" ? "hard_bounce" : "delivered");
+});
+
+Given("our emails to the Owner bounce", function () {
+  providerReports("an-earlier-email", "hard_bounce");
+});
+
+Then("the release should be on hold", function () {
+  const release = vault.getRelease();
+  assert.ok(release?.coolingOffEndsAt && !release.ownerWarnedAt && !release.deliveredAt);
+});
+
+Then("{string} should have been told we cannot reach the Owner", function (email: string) {
+  const entry = listOutbox().find((e) => e.to === email && e.idempotencyKey.startsWith("check-on-owner:"));
+  assert.equal(entry?.subject, "We cannot reach Ramesh");
 });
 
 Then("no release should have started", function () {

@@ -9,9 +9,10 @@
 
 import { useT } from "@/lib/i18n/app/useT";
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, CheckCircle2, Copy, Mail, Plus, RefreshCw, Trash2, TriangleAlert, UserPlus } from "lucide-react";
+import { Check, CheckCircle2, Copy, Mail, MailWarning, Plus, RefreshCw, Trash2, TriangleAlert, UserPlus } from "lucide-react";
 import { EmptyState } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
+import { useSafety } from "@/components/Safety";
 import { apiFetch, useAuth } from "@/lib/auth/client";
 import { publicWebUrl } from "@/lib/config";
 import { languageFor } from "@/lib/i18n/languages";
@@ -36,6 +37,8 @@ export interface Holder {
   relationship?: string;
   sentAt?: string;
   checkedAt?: string;
+  /** Our emails to them do not arrive. */
+  emailNotArriving?: boolean;
 }
 
 const COPY = {
@@ -71,6 +74,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
   const copy = COPY[role];
   const { vaultKey } = useVaultSession();
   const { user } = useAuth();
+  const { refresh: refreshSafety } = useSafety();
   const [people, setPeople] = useState<Holder[]>([]);
   const [status, setStatus] = useState<HandoverStatus | null>(null);
   const [secrets, setSecrets] = useState<HandoverSecrets | null>(null);
@@ -264,7 +268,9 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
               key={person.id}
               data-testid="holder"
               className={`rounded-[16px] border p-4 ${
-                person.checkedAt ? "border-[#b6ddc8] bg-[var(--success-soft)]" : "border-[var(--border)] bg-white"
+                person.emailNotArriving
+                  ? "border-[var(--marigold)] bg-white"
+                  : person.checkedAt ? "border-[#b6ddc8] bg-[var(--success-soft)]" : "border-[var(--border)] bg-white"
               }`}
             >
               <div className="flex items-start gap-3">
@@ -275,7 +281,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
                     <Mail className="mt-[5px] h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 break-all">{person.email}</span>
                   </p>
-                  <HolderStatus person={person} />
+                  {!person.emailNotArriving && <HolderStatus person={person} />}
                   {role === "beneficiary" && (
                     <FamilyCopyStatus copy={copies.get(person.id)} state={states.get(person.id)} preparing={preparing} />
                   )}
@@ -289,6 +295,18 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
                   <Trash2 className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
+
+              {person.emailNotArriving && (
+                <CorrectAddress
+                  person={person}
+                  endpoint={copy.endpoint}
+                  onCorrected={() => {
+                    setPending(null);
+                    reload();
+                    void refreshSafety();
+                  }}
+                />
+              )}
 
               {pending?.person.id === person.id ? (
                 <div className="mt-3 space-y-3 rounded-[12px] border border-[var(--border-strong)] bg-white p-3">
@@ -359,6 +377,69 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
         <p className="mt-4 text-[16px] text-[var(--text-muted)]">
           {t(copy.full, { max: max ?? 0 })}
         </p>
+      )}
+    </div>
+  );
+}
+
+/** Our emails to this person bounce. Only the Owner can find out the right address. */
+function CorrectAddress({ person, endpoint, onCorrected }: { person: Holder; endpoint: string; onCorrected: () => void }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(person.email);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const res = await apiFetch(`${endpoint}?id=${encodeURIComponent(person.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) onCorrected();
+      else setError(data.error);
+    } catch (err) {
+      console.error("Could not correct an address:", err);
+      setError(t("We could not save the new address. Please check your connection and try again."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div role="alert" className="mt-3 rounded-[12px] bg-[var(--marigold-soft)] p-3">
+      <p className="flex items-start gap-2 text-[17px] font-bold leading-snug text-[var(--text)]">
+        <MailWarning className="mt-0.5 h-5 w-5 shrink-0 text-[var(--marigold)]" aria-hidden="true" />
+        {t("This address does not work")}
+      </p>
+      <p className="mt-1.5 text-[16px] leading-relaxed text-[var(--text)]">
+        {t("Our emails to {name} are not arriving. Please ask them for their right address and correct it here.", { name: person.name })}
+      </p>
+      {open ? (
+        <form onSubmit={save} className="mt-3 space-y-3">
+          <Field id={`${person.id}-email`} label={t("Their email address")} value={email} onChange={setEmail} type="email" required />
+          <p className="text-[16px] leading-relaxed text-[var(--text)]">
+            {t("After that, please send them their email again. The link in the old one stops working.")}
+          </p>
+          {error && <p className="text-[16px] font-semibold text-[var(--danger)]">{t(error)}</p>}
+          <div className="flex gap-3">
+            <Button variant="quiet" onClick={() => setOpen(false)} disabled={saving} className="flex-1">
+              {t("Cancel")}
+            </Button>
+            <Button type="submit" disabled={saving || !email.trim() || email.trim() === person.email} className="flex-1">
+              {saving ? t("Saving…") : t("Save")}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button variant="secondary" onClick={() => setOpen(true)} className="mt-3 w-full">
+          {t("Correct the address")}
+        </Button>
       )}
     </div>
   );

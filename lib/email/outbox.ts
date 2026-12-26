@@ -73,6 +73,11 @@ export function wasDelivered(idempotencyKey: string): boolean {
   return seen.has(idempotencyKey) && !printed.has(idempotencyKey);
 }
 
+/** The address a message was meant for, whatever inbox it was redirected to. */
+export function addressSentTo(idempotencyKey: string): string | undefined {
+  return entries.find((e) => e.idempotencyKey === idempotencyKey && e.status !== "skipped")?.to;
+}
+
 export function record(entry: OutboxEntry): void {
   // Only a success closes the key. A failed send stays retryable, otherwise a
   // provider outage would permanently swallow a release notice.

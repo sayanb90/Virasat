@@ -88,13 +88,13 @@
 <h2 id="keep">What we keep</h2>
 
 <h3>Your account</h3>
-<p>Your name, email address, language and country. We need these to know you and to write to you. We keep them until your account is deleted.</p>
+<p>Your name, email address, language and country. We need these to know you and to write to you. We also note whether our emails to you arrive. We keep them until your account is deleted.</p>
 
 <h3>Your notes, locked</h3>
 <p>We store each note in its scrambled form. Beside it we can see which section you filed it under (for example, “Bank accounts”), the kind of file attached, its size, the dates, and which Beneficiary it is for. A note stays until you delete it.</p>
 
 <h3>The people you name</h3>
-<p>For each Witness and Beneficiary: their name and email address, whether they were sent your email and have checked it, and the private link that is theirs. For a Beneficiary, also how they are related to you. We need these to reach them. We keep them until you remove that person. Their name also stays in your security log, and their address in our record of emails sent, until your account is deleted.</p>
+<p>For each Witness and Beneficiary: their name and email address, whether they were sent your email and have checked it, whether our emails to them arrive, and the private link that is theirs. For a Beneficiary, also how they are related to you. We need these to reach them. We keep them until you remove that person. Their name also stays in your security log, and their address in our record of emails sent, until your account is deleted.</p>
 
 <h3>Locked copies for your family</h3>
 <p>Your phone makes a PDF for each Beneficiary and locks it before sending it to us. We store it for the day it may be needed. Your phone replaces it when your notes change.</p>
@@ -103,13 +103,16 @@
 <p>When you last told us you are well, how often you want to be asked, and whether Vacation mode is on.</p>
 
 <h3>Your security log</h3>
-<p>A list of what happened in your account and when: you checked in, a note was saved, a person was named or removed, a handover began or was stopped. It never says what a note is about beyond its section. You can read it in the app. It is kept until your account is deleted.</p>
+<p>A list of what happened in your account and when: you checked in, a note was saved, a person was named or removed, a handover began or was stopped. It also lists each time we tried to reach you or someone you named, and whether the message arrived. It never says what a note is about beyond its section. You can read it in the app. It is kept until your account is deleted.</p>
 
 <h3>Your phones</h3>
 <p>The name and type of each phone you sign in with, when it was last used, and the keys that recognise it. If you turn on alerts, also the address Google uses to reach that phone. That address is deleted when you remove the phone. The rest stays until your account is deleted.</p>
 
 <h3>Emails we send</h3>
-<p>To whom, when, the subject, and whether it was sent. This is how we avoid writing to you twice. It is kept until your account is deleted.</p>
+<p>To whom, when, the subject, whether it was sent, and what Brevo tells us afterwards: that it arrived, was turned away and why, was blocked, was marked as unwanted, or that the person unsubscribed. This is how we avoid writing to you twice, and how we notice an address that no longer works. It is kept until your account is deleted.</p>
+
+<h3>Every time we try to reach someone</h3>
+<p>For each email and phone alert: which kind of message it was, whether it was for you, a Witness or a Beneficiary (by a number, not a name), when, and whether it arrived. Not what it said, and never a code. If your family ever asks whether we really tried to reach you, this is the answer. It is kept until your account is deleted, also for people you have since removed.</p>
 
 <h3>Payments, once plans start</h3>
 <p>Which plan you have, how long it is paid for, and the payment company’s reference numbers. If a payment fails, we also keep the reason it gives. We never see or keep your card, UPI or bank account number.</p>
@@ -138,7 +141,7 @@
 <p>We use a few companies to run legaCrypt. We give each one only what it needs.</p>
 <ul>
   <li><strong>Hostinger</strong> runs the server. Everything listed above is on it. The server is in [[SERVER_COUNTRY]].</li>
-  <li><strong>Brevo</strong>, in France, sends our emails. It handles the name and address, the subject, and the email itself. It may also note whether an email was opened and whether a link in it was tapped.</li>
+  <li><strong>Brevo</strong>, in France, sends our emails. It handles the name and address, the subject, and the email itself. It tells us whether each email arrived. It may also note whether an email was opened and whether a link in it was tapped.</li>
   <li><strong>Google</strong> carries alerts to your phone, through its Firebase service. An alert never contains a name or anything from your notes. If you choose to sign in with Google, Google tells us your name, your email address and a number that stands for your Google account.</li>
   <li><strong>Razorpay</strong>, in India, will take payments once plans start. You pay on Razorpay’s own page, and it handles your payment details under its own policy. We send it the plan you chose and a reference number, and never your notes.</li>
   <li><strong>Google Play</strong> is where you get the app. Google handles that under its own policy.</li>
@@ -151,10 +154,10 @@
 <h2 id="how-long">How long we keep things</h2>
 <ul>
   <li><strong>While you have an account</strong>, we keep what is listed above. We do not delete an account because it is quiet or because a plan has ended.</li>
-  <li><strong>When you delete a note or remove a person</strong>, it goes from our server at once. A person’s name stays in your security log, as we said above.</li>
+  <li><strong>When you delete a note or remove a person</strong>, it goes from our server at once. A person’s name stays in your security log, and so does the record of when we wrote to them, as we said above.</li>
   <li><strong>Safety copies.</strong> Every night the server makes a copy of everything, in case it breaks. Each copy is deleted after about 14 days. Something you delete can stay in those copies until then.</li>
   <li><strong>After a handover</strong>, the locked notes stay as they were until someone asks us to delete them.</li>
-  <li><strong>When you ask us to delete your account</strong>, we do it within 30 days. <a href="/delete-account/">See what is deleted and what is kept.</a></li>
+  <li><strong>When you delete your account</strong> in the app, it goes at once. If you ask us by email, we do it within 30 days. <a href="/delete-account/">See what is deleted and what is kept.</a></li>
 </ul>
 
 <h2 id="safe">How we keep it safe</h2>
@@ -164,7 +167,7 @@
 <h2 id="people">If you are a Witness or a Beneficiary</h2>
 <p>You may never have signed up. The Owner gave us your name and email address, and for a Beneficiary how you are related. We use them only to:</p>
 <ul>
-  <li>ask you to check on the Owner, if they have been quiet for a long time;</li>
+  <li>ask you to check on the Owner, if they have been quiet for a long time or our emails to them no longer arrive;</li>
   <li>send you a code when you want to confirm something;</li>
   <li>tell you when a handover starts or stops;</li>
   <li>send you the notes that were left for you.</li>

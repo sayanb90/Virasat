@@ -14,6 +14,9 @@
  *   EMAIL_FROM       e.g. "legaCrypt <no-reply@legacrypt.tensortlabs.com>"   (required for real sends)
  *   APP_URL          e.g. "https://legacrypt.tensortlabs.com"              (links in emails)
  *   BREVO_API_KEY    when a driver is brevo
+ *   BREVO_WEBHOOK_TOKEN
+ *                    the secret Brevo sends with its delivery reports (bounces).
+ *                    Without it every report is refused (app/api/email/webhook)
  *   RESEND_API_KEY   when a driver is resend
  *   SENDGRID_API_KEY when a driver is sendgrid
  *   EMAIL_REDIRECT_TO  development and demos only: deliver every message to
@@ -29,7 +32,8 @@ import { createConsoleDriver } from "./drivers/console";
 import { createResendDriver } from "./drivers/resend";
 import { createSendGridDriver } from "./drivers/sendgrid";
 import { claim, record, wasDelivered } from "./outbox";
-import type { EmailAddress, EmailDriver, EmailMessage, MailResult, SendResult } from "./types";
+import { recordAttempt } from "../contact/log";
+import type { DeliveryWebhook, EmailAddress, EmailDriver, EmailMessage, MailResult, SendResult } from "./types";
 import type { TemplateContext } from "./templates";
 import { languageFor } from "../i18n/languages";
 
@@ -47,7 +51,7 @@ export function parseFrom(raw: string | undefined): EmailAddress {
 export function resolveDriver(env: NodeJS.ProcessEnv = process.env, name: string | undefined = env.EMAIL_DRIVER): EmailDriver {
   switch ((name ?? "console").toLowerCase()) {
     case "brevo":
-      return createBrevoDriver(env.BREVO_API_KEY);
+      return createBrevoDriver(env.BREVO_API_KEY, undefined, env.BREVO_WEBHOOK_TOKEN);
     case "resend":
       return createResendDriver(env.RESEND_API_KEY);
     case "sendgrid":
@@ -78,13 +82,19 @@ export function driverFor(message: EmailMessage, env: NodeJS.ProcessEnv = proces
   return message.attachments?.length && forFiles ? resolveDriver(env, forFiles) : resolveDriver(env);
 }
 
+/** The delivery reports of the providers in use: the first that has its secret, or undefined. */
+export function deliveryWebhook(env: NodeJS.ProcessEnv = process.env): DeliveryWebhook | undefined {
+  const names = [env.EMAIL_DRIVER, env.EMAIL_ATTACHMENT_DRIVER?.trim() || undefined];
+  return names.map((name) => resolveDriver(env, name).webhook).find((w) => w?.ready);
+}
+
 /**
  * `owner`: whose account the email is about. Everyone it involves is written
  * to in that Owner's language. Required, so that no email can fall back to
  * English by accident; undefined is for an address with no account yet.
  */
-export function templateContext(owner: { language?: string } | undefined): TemplateContext {
-  return { appUrl: process.env.APP_URL ?? DEFAULT_APP_URL, lang: languageFor(owner) };
+export function templateContext(owner: { language?: string; id?: string } | undefined): TemplateContext {
+  return { appUrl: process.env.APP_URL ?? DEFAULT_APP_URL, lang: languageFor(owner), ownerId: owner?.id };
 }
 
 export interface MailerStatus {
@@ -141,6 +151,18 @@ export function productionMailProblem(env: NodeJS.ProcessEnv = process.env): str
   return null;
 }
 
+/**
+ * What a production server says at start when it cannot learn of bounces, or
+ * null. It runs without them, but then an Owner whose mailbox is gone looks
+ * just like an Owner who does not answer.
+ */
+export function deliveryReportsWarning(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.NODE_ENV !== "production" || env.LEGACRYPT_E2E === "1" || deliveryWebhook(env)) return null;
+  const driver = resolveDriver(env);
+  const why = driver.webhook ? driver.webhook.notReadyReason : `legaCrypt cannot read the delivery reports of "${driver.name}" yet.`;
+  return `[email] WARNING: bounced emails will go unnoticed. ${why} See docs/deploy.md §3c.`;
+}
+
 /** The message as delivered under EMAIL_REDIRECT_TO; unchanged when it is unset. */
 export function redirected(message: EmailMessage, to: string | undefined = process.env.EMAIL_REDIRECT_TO): EmailMessage {
   const target = to?.trim();
@@ -184,6 +206,16 @@ export async function sendEmail(message: EmailMessage): Promise<MailResult> {
     return { ok: true, skipped: true, delivered: wasDelivered(message.idempotencyKey) };
   }
 
+  const log = (outcome: "accepted" | "refused", more: { messageId?: string; detail?: string }) =>
+    recordAttempt({
+      ...(message.person ?? { role: "other" }),
+      channel: "email",
+      key: message.idempotencyKey,
+      provider: driver.name,
+      outcome,
+      ...more,
+    });
+
   if (!driver.ready) {
     const error = driver.notReadyReason ?? `Email driver "${driver.name}" is not configured.`;
     record({
@@ -195,6 +227,7 @@ export async function sendEmail(message: EmailMessage): Promise<MailResult> {
       error,
       at: new Date().toISOString(),
     });
+    log("refused", { detail: error });
     return { ok: false, error, delivered: false };
   }
 
@@ -229,8 +262,10 @@ export async function sendEmail(message: EmailMessage): Promise<MailResult> {
     error: result.error,
     at: new Date().toISOString(),
   });
+  const delivered = result.ok && driver.delivers;
+  log(delivered ? "accepted" : "refused", { messageId: result.providerId, detail: result.error ?? (delivered ? undefined : "printed, not sent") });
 
-  return { ...result, delivered: result.ok && driver.delivers };
+  return { ...result, delivered };
 }
 
 export { listOutbox, resetOutbox, alreadySent, wasDelivered } from "./outbox";

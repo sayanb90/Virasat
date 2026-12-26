@@ -10,6 +10,8 @@
  * key material, passphrase material or decrypted note content.
  */
 
+import type { ContactPerson } from "../contact/log";
+
 export interface EmailAddress {
   email: string;
   name?: string;
@@ -32,6 +34,8 @@ export interface EmailMessage {
    * password-protected PDF at release, which the server cannot open.
    */
   attachments?: EmailAttachment[];
+  /** Whom it is for, by role and id, for the contact log. Not sent to the provider. */
+  person?: ContactPerson;
 }
 
 export interface EmailAttachment {
@@ -56,6 +60,42 @@ export interface MailResult extends SendResult {
   delivered: boolean;
 }
 
+/** What became of an email, in our words. Each driver translates its provider's. */
+export type DeliveryResult =
+  | "delivered"
+  /** Turned away for now: a full mailbox, a server that is down. */
+  | "soft_bounce"
+  /** Turned away for good: there is no such mailbox. */
+  | "hard_bounce"
+  | "invalid_address"
+  /** Not sent at all: the provider has the address on its block list. */
+  | "blocked"
+  | "spam"
+  | "unsubscribed";
+
+export interface DeliveryReport {
+  /** The same for every copy of the same report, so a repeated one changes nothing. */
+  id: string;
+  /** The provider's id for the message, as `SendResult.providerId` gave it. */
+  messageId: string;
+  email: string;
+  result: DeliveryResult;
+  /** When it happened, by the provider's clock. */
+  at: Date;
+  reason?: string;
+}
+
+/** The provider calling us to say what became of an email. */
+export interface DeliveryWebhook {
+  /** False without its secret. Nothing is accepted then. */
+  readonly ready: boolean;
+  readonly notReadyReason?: string;
+  /** Whether the call proves it comes from the provider. Asked before the body is read. */
+  accepts(headers: Headers): boolean;
+  /** The reports in it; those we have no use for are left out. Null: this is not a report at all. */
+  read(rawBody: string, received: Date): DeliveryReport[] | null;
+}
+
 export interface EmailDriver {
   /** Short name for logs, the audit trail and `GET /api/email/status`. */
   readonly name: string;
@@ -74,4 +114,6 @@ export interface EmailDriver {
   /** Why it is not ready, when it is not. */
   readonly notReadyReason?: string;
   send(message: EmailMessage, from: EmailAddress): Promise<SendResult>;
+  /** Absent for a provider whose reports we do not read yet. */
+  readonly webhook?: DeliveryWebhook;
 }

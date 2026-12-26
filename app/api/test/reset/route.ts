@@ -3,6 +3,7 @@ import { resetVaultsForTesting } from "@/lib/state/mockDatabase";
 import { authStore } from "@/lib/auth/store";
 import { resetClockForTesting } from "@/lib/auth/clock";
 import { resetOutbox, sentForTesting } from "@/lib/email";
+import { resetContacts } from "@/lib/contact/log";
 import { resetLedger } from "@/lib/billing";
 import { resetBillingAccounts } from "@/lib/billing/accounts";
 
@@ -28,6 +29,7 @@ export async function POST() {
   authStore.resetForTesting();
   resetClockForTesting();
   resetOutbox();
+  resetContacts();
   sentForTesting().length = 0;
   resetLedger();
   resetBillingAccounts();

@@ -16,6 +16,7 @@ import { createStubDriver } from "@/lib/billing/drivers/stub";
 import type { BillingDriver } from "@/lib/billing/types";
 import { generateMockDb, type SeededAccount } from "@/lib/dev/mockDb";
 import { sendMockEmails } from "@/lib/dev/mockEmails";
+import { sentForTesting } from "@/lib/email";
 import { listOutbox, resetOutbox } from "@/lib/email/outbox";
 import { takeSnapshot } from "@/lib/persistence/snapshot";
 import { existingVault, resetVaultsForTesting } from "@/lib/state/mockDatabase";
@@ -37,6 +38,7 @@ beforeEach(async () => {
   leaving = accounts.find((a) => a.stage === "urgent")!;
 });
 afterEach(() => {
+  delete process.env.LEGACRYPT_E2E;
   resetClockForTesting();
   restore();
 });
@@ -98,11 +100,10 @@ describe("deleting an account", () => {
 
   test("the last email says so, and the same address can start again", async () => {
     const token = await signIn();
-    const sent: string[] = [];
-    console.log = (text: string) => void sent.push(text); // the console email driver; put back by afterEach
+    process.env.LEGACRYPT_E2E = "1"; // keeps what was sent; put back by afterEach
+    sentForTesting().length = 0;
     assert.equal((await remove(token)).status, 200);
-    assert.equal(sent.length, 1);
-    assert.ok(sent[0].includes(leaving.email) && sent[0].includes("Your legaCrypt account is deleted"), sent[0]);
+    assert.deepEqual(sentForTesting().map((m) => [m.to.email, m.subject]), [[leaving.email, "Your legaCrypt account is deleted"]]);
     assert.equal((await post("/api/auth/password/change", {}, token)).status, 401, "the session is over");
     assert.equal((await post("/api/auth/signup/start", { email: leaving.email })).status, 200);
     assert.match(lastCode(leaving.email), /^\d{6}$/);

@@ -10,6 +10,7 @@ import { UnlockScreen } from "@/components/UnlockScreen";
 import { CopyTrouble } from "@/components/CopyTrouble";
 import { ReleaseWarning, SafetyProvider } from "@/components/Safety";
 import { PlanBanner } from "@/components/billing/PlanBanner";
+import { EmailTrouble } from "@/components/EmailTrouble";
 import { RecoveryBanner } from "@/components/RecoveryBanner";
 import { boot, sendPushToken, useAuth, watchBackground } from "@/lib/auth/client";
 import { useAppLanguage } from "@/lib/i18n/appLanguage";
@@ -94,6 +95,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {status === "unlocked" && !isPublic && <CopyTrouble />}
         {status === "unlocked" && !isPublic && <RecoveryBanner />}
         {status === "unlocked" && !isPublic && <PlanBanner />}
+        {status === "unlocked" && !isPublic && <EmailTrouble />}
         {status === "unlocked" || isPublic ? children : <UnlockScreen />}
       </main>
     </div>

@@ -125,6 +125,12 @@ export const en = {
   "push.release.first": "Someone has told us you have passed away. Open legaCrypt to stop it.",
   "push.recovery.title": "Is someone getting into your legaCrypt?",
   "push.recovery.body": "Someone has started using your Recovery Kit. Open legaCrypt to stop it if it is not you.",
+
+  // Our emails to the Owner do not arrive (SCRUM-87).
+  "check.unreachable.subject": "We cannot reach {owner}",
+  "check.unreachable.witness": "{owner} uses legaCrypt to keep important papers safe for their family, and named you as a Witness. We ask them now and then whether they are well, but our emails to them no longer arrive. So we do not know how they are, and they may not know that we are asking.",
+  "check.unreachable.beneficiary": "{owner} uses legaCrypt to keep important papers safe for their family, and named you as someone to receive them. We ask them now and then whether they are well, but our emails to them no longer arrive. So we do not know how they are, and they may not know that we are asking.",
+  "push.ladder.body": "Our emails to you are not arriving. Please open legaCrypt and tell us you are well.",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -51,6 +51,7 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/billing/plans": { GET: "owner" },
   "/api/billing/subscription": { GET: "owner" },
   "/api/email": { GET: "owner" },
+  "/api/email/webhook": { POST: { rule: "public", because: "Needs the secret we gave the email provider; without one configured, refuses everything" } },
   "/api/heartbeat": { GET: "owner", POST: "owner" },
   "/api/inherited": { GET: "owner" },
   "/api/push/register": { POST: "owner" },
@@ -224,6 +225,7 @@ const NO_LIMIT: Record<string, string> = {
   "/api/billing/web/account": "Needs a ticket from an emailed code, which is limited; reads one plan",
   "/api/billing/web/cancel": "Needs the same ticket. Stopping a plan must always work",
   "/api/billing/webhook": "Called by the payment provider, signed. Turning one away loses a payment",
+  "/api/email/webhook": "Called by the email provider, with a token of at least 32 characters. Turning one away hides a bounce",
   "/api/health": "Asked every few seconds by the proxy",
 };
 

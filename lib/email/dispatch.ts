@@ -14,12 +14,18 @@ import {
   getPhaseFromElapsedDays,
   generateNotificationsForElapsedDays,
 } from "@/lib/state/heartbeatMachine";
+import { notifyOwnerPhones } from "../auth/flows";
+import { reachedPhone } from "../contact/log";
+import { languageFor } from "../i18n/languages";
+import { text } from "../i18n/translate";
 import { sendEmail, templateContext } from "./index";
 import { alreadySent, record } from "./outbox";
 import { safetyCheckIn, checkOnOwner, invitationSubject, type LadderTone } from "./templates";
 
 /** Who the ladder is addressed to: the signed-in account's own details. */
 export interface Owner {
+  /** Their account, for alerts on their phones and for the contact log. */
+  id?: string;
   name: string;
   email: string;
   language?: string;
@@ -71,6 +77,11 @@ export async function dispatchDueEmails(
     }
   };
 
+  // Our emails to the Owner bounce: the ladder is broken, and hearing nothing
+  // means nothing. It still runs, because an email that arrives is how we
+  // learn that the address works again.
+  const lost = db.ownerNotReached(OWNER.email);
+
   const phaseInfo = getPhaseFromElapsedDays(elapsed, checkInCycleDays);
   const due = generateNotificationsForElapsedDays(elapsed, checkInCycleDays);
 
@@ -114,6 +125,18 @@ export async function dispatchDueEmails(
       summary.skipped += 1;
     }
     if (latest) tally(await sendEmail(latest));
+    if (latest && lost && OWNER.id) {
+      const key = `push-${latest.idempotencyKey}`;
+      const lang = languageFor(OWNER);
+      if (!reachedPhone(key)) {
+        await notifyOwnerPhones(OWNER.id, {
+          title: text(lang, "push.release.title"),
+          body: text(lang, "push.ladder.body"),
+          data: { route: "/heartbeat" },
+          key,
+        });
+      }
+    }
   }
 
   /* --- The ladder ended unanswered: ask the people named to check --- */
@@ -134,6 +157,7 @@ export async function dispatchDueEmails(
               cycleKey: db.cycleId,
               holderId: person.id,
               invitation: invitationSubject(OWNER, person),
+              unreachable: lost,
             })
           )
         );
@@ -141,7 +165,8 @@ export async function dispatchDueEmails(
     }
   }
 
-  if (summary.sent > 0) db.log("remindersSent", { count: summary.sent });
+  // What was sent is in the contact log, and the Owner sees it from there
+  // (lib/contact/activity.ts).
   if (summary.failed > 0) {
     // Tried again each day and each time the app opens: one line a day will do.
     const today = now().toISOString().slice(0, 10);

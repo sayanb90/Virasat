@@ -1,4 +1,5 @@
 import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "../types";
+import { brevoWebhook } from "./brevoWebhook";
 
 /**
  * The development and test driver. Sends nothing; records everything.
@@ -11,12 +12,16 @@ import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "../typ
  * So it does not deliver, and a release never goes on with it: no 21 days
  * start and no notes count as sent. In the test harness it does, because
  * there the tests read the outbox, which is everyone's inbox.
+ *
+ * It reads Brevo's delivery reports, with the same secret and the same
+ * checks, so the tests can bounce an email through the real route.
  */
 export function createConsoleDriver(env: Record<string, string | undefined> = process.env): EmailDriver {
   return {
     name: "console",
     ready: true,
     delivers: env.LEGACRYPT_E2E === "1" || env.NODE_ENV === "test",
+    webhook: brevoWebhook(env.BREVO_WEBHOOK_TOKEN),
 
     async send(message: EmailMessage, from: EmailAddress): Promise<SendResult> {
       if (process.env.NODE_ENV !== "test") {

@@ -118,4 +118,10 @@ export const de: Messages = {
   "push.release.first": "Jemand hat uns mitgeteilt, dass Sie verstorben sind. Öffnen Sie legaCrypt, um es zu stoppen.",
   "push.recovery.title": "Verschafft sich jemand Zugang zu Ihrem legaCrypt?",
   "push.recovery.body": "Jemand hat begonnen, Ihr Recovery Kit zu benutzen. Öffnen Sie legaCrypt, um es zu stoppen, wenn Sie das nicht sind.",
+
+  // Our emails to the Owner do not arrive (SCRUM-87).
+  "check.unreachable.subject": "Wir können {owner} nicht erreichen",
+  "check.unreachable.witness": "{owner} bewahrt mit legaCrypt wichtige Unterlagen für die Familie auf und hat Sie als Zeugen benannt. Wir fragen von Zeit zu Zeit nach, ob alles in Ordnung ist, aber unsere E-Mails an {owner} kommen nicht mehr an. Wir wissen also nicht, wie es {owner} geht, und unsere Fragen sind vielleicht gar nicht bekannt.",
+  "check.unreachable.beneficiary": "{owner} bewahrt mit legaCrypt wichtige Unterlagen für die Familie auf und hat Sie als Empfänger benannt. Wir fragen von Zeit zu Zeit nach, ob alles in Ordnung ist, aber unsere E-Mails an {owner} kommen nicht mehr an. Wir wissen also nicht, wie es {owner} geht, und unsere Fragen sind vielleicht gar nicht bekannt.",
+  "push.ladder.body": "Unsere E-Mails an Sie kommen nicht an. Bitte öffnen Sie legaCrypt und sagen Sie uns, dass es Ihnen gut geht.",
 };

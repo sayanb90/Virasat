@@ -18,7 +18,7 @@
  * sends the reminder ladder.
  */
 export async function startNodeServer(): Promise<void> {
-  const { productionMailProblem } = await import("./lib/email");
+  const { deliveryReportsWarning, productionMailProblem } = await import("./lib/email");
   const mailProblem = productionMailProblem();
   if (mailProblem) throw new Error(mailProblem);
   const { productionPieceKeyProblem } = await import("./lib/handover/pieceKey");
@@ -28,6 +28,8 @@ export async function startNodeServer(): Promise<void> {
   const { pushNotice } = await import("./lib/push");
   const notice = pushNotice();
   if (notice) console.warn(notice);
+  const unheard = deliveryReportsWarning();
+  if (unheard) console.warn(unheard);
   await startStores();
   // The check-in ladder's job (lib/jobs/daily.ts). Off in the test harness,
   // where the tests move time themselves, and with CHECK_IN_JOB=off.

@@ -18,6 +18,7 @@ import { buildNewAccount, buildRecoveryKit, loginProof } from "@/lib/crypto/acco
 import { resetVaultsForTesting, vaultFor } from "@/lib/state/mockDatabase";
 import { alreadySent, record as recordEmail, resetOutbox } from "@/lib/email/outbox";
 import { resetLedger } from "@/lib/billing/ledger";
+import { recordAttempt, recordReport } from "@/lib/contact/log";
 import { ensureBillingAccount, resetBillingAccounts } from "@/lib/billing/accounts";
 import { databaseReachable, startPostgresPersistence, type PostgresPersistence } from "@/lib/persistence/postgres";
 import { MIGRATIONS, migrate } from "@/lib/persistence/migrations";
@@ -206,6 +207,11 @@ describe("postgres persistence", { skip: !URL && "TEST_DATABASE_URL is not set" 
     mail("check-on-owner:c:wit-1", "Ravi@example.com", "We have not heard from you");
     mail("check-on-owner:c:wit-9", "removed@example.com", "We have not heard from Meera");
     mail("check-on-owner:c:wit-2", "tara@example.com", "We have not heard from Asha");
+    authStore.codeCounts.set("emails|recover:meera@example.com", { count: 1, windowStart: 0 });
+    for (const [ownerId, id] of [[gone, "wit-1"], [stays, "wit-2"]]) {
+      recordAttempt({ role: "witness", id, ownerId, channel: "email", key: `check-on-owner:c:${id}`, provider: "console", messageId: `m-${id}`, outcome: "accepted" });
+      recordReport({ id: `r-${id}`, messageId: `m-${id}`, email: "x@example.com", result: "delivered", at: new Date(0) });
+    }
     const billing = ensureBillingAccount(gone);
     billing.providerSubscriptionId = "sub_1";
     await running.stop();

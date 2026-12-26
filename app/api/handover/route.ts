@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isResponse, readJson, requireSession, whenSaved } from "@/lib/auth/http";
+import { notArriving } from "@/lib/contact/reach";
 import { isPiece } from "@/lib/handover/code";
 import { copyStates, readiness, replaceHandover, sentTo, stateOf } from "@/lib/handover/release";
 import { requestPersist } from "@/lib/persistence/signal";
@@ -36,11 +37,18 @@ export async function GET(req: Request) {
     readiness: readiness(db),
     copies: copyStates(db),
     checkInDue: !db.isOnVacation() && getPhaseFromElapsedDays(db.elapsedDays(), db.getSettings().checkInCycleDays).phase > 0,
+    emailTrouble: {
+      owner: db.ownerNotReached(caller.user.email),
+      people: (["witness", "beneficiary"] as const).flatMap((role) =>
+        db.holdersOf(role).filter((p) => notArriving(p.reach, p.email)).map((p) => ({ id: p.id, name: p.name, role }))
+      ),
+    },
     release: release && {
       state: stateOf(release),
       startedAt: release.startedAt,
       confirmedBy: [release.witness?.name, release.beneficiary?.name].filter(Boolean),
-      coolingOffEndsAt: release.coolingOffEndsAt ?? null,
+      // Held, because our warning did not arrive: the old date no longer stands.
+      coolingOffEndsAt: (release.ownerWarnedAt && release.coolingOffEndsAt) || null,
       deliveredAt: release.deliveredAt ?? null,
       sentTo: sentTo(db, release).map((b) => b.name),
     },

@@ -13,6 +13,8 @@ import { now as clockNow } from "../auth/clock";
 import type { HolderRole } from "../handover/code";
 import { copyStateOf, notesFor, type CopyState } from "../handover/copyState";
 import { isSealed, openPiece, sealPiece, stopTokenFor, stopTokenHash } from "../handover/pieceKey";
+import { nextReach, notArriving, sameAddress, type Reach } from "../contact/reach";
+import type { DeliveryReport } from "../email/types";
 import { COOLING_OFF_DAYS, LONE_CONFIRMATION_DAYS } from "../handover/limits";
 
 export interface VaultItemRecord {
@@ -62,6 +64,8 @@ interface HolderFields {
   sentIn?: LanguageCode;
   /** When the person last showed they still have the email ("Check it still works"). */
   checkedAt?: string;
+  /** Whether our emails to them arrive (lib/contact/reach.ts). */
+  reach?: Reach;
   createdAt: string;
 }
 
@@ -163,6 +167,12 @@ export interface ReleaseRecord {
    * are counted from it.
    */
   ownerWarnedAt?: string;
+  /**
+   * How many times the wait has been held because the warning that started
+   * it turned out not to have arrived. The warnings after that are new ones,
+   * with keys of their own (lib/handover/release.ts).
+   */
+  held?: number;
   /** Warning steps that reached a phone, so a retry of the email does not push again. */
   pushedSteps?: string[];
   /** For the Owner's one-tap "I am here" link. Never stored: see StoredRelease. */
@@ -213,6 +223,8 @@ export class MockZeroKnowledgeDatabase {
   private handover: HandoverRecord | null = null;
   private familyCopies: Map<string, FamilyCopyRecord> = new Map();
   private release: StoredRelease | null = null;
+  /** Whether our emails to the Owner arrive (lib/contact/reach.ts). */
+  private ownerReach: Reach | undefined;
   private settings: AccountSettings = {
     checkInCycleDays: 365,
     vacationUntil: null,
@@ -476,6 +488,52 @@ export class MockZeroKnowledgeDatabase {
     return false;
   }
 
+  /**
+   * The Owner corrects an address. The person stays the same, so the code
+   * does too. But the email with the old link went somewhere else, or
+   * nowhere: they get a new link, the old one stops working at once, and the
+   * Owner is asked to send them their email again.
+   */
+  public changeHolderEmail(id: string, email: string): boolean {
+    for (const map of [this.witnesses, this.beneficiaries] as Array<Map<string, HolderFields>>) {
+      const holder = map.get(id);
+      if (!holder) continue;
+      map.set(id, { ...holder, email, linkId: newLinkId(), sentAt: undefined, sentIn: undefined, checkedAt: undefined, reach: undefined });
+      this.log("addressCorrected", { name: holder.name });
+      return true;
+    }
+    return false;
+  }
+
+  // Do our emails arrive?
+  /**
+   * What the provider reported about an address, kept with everyone here who
+   * uses it. True when the address is the Owner's own.
+   */
+  public noteDelivery(ownerEmail: string, address: string, report: DeliveryReport): boolean {
+    for (const map of [this.witnesses, this.beneficiaries] as Array<Map<string, HolderFields>>) {
+      for (const [id, holder] of map) {
+        if (!sameAddress(holder.email, address)) continue;
+        const reach = nextReach(holder.reach, holder.email, report);
+        if (notArriving(reach, holder.email) && !notArriving(holder.reach, holder.email)) this.log("addressNotWorking", { name: holder.name });
+        map.set(id, { ...holder, reach });
+      }
+    }
+    if (!sameAddress(ownerEmail, address)) return false;
+    const before = this.ownerNotReached(ownerEmail);
+    this.ownerReach = nextReach(this.ownerReach, ownerEmail, report);
+    if (this.ownerNotReached(ownerEmail) && !before) this.log("ownerAddressNotWorking");
+    return true;
+  }
+
+  /**
+   * True while we know our emails to the Owner do not arrive. Their silence
+   * then means nothing, and nothing may be decided by it.
+   */
+  public ownerNotReached(ownerEmail: string): boolean {
+    return notArriving(this.ownerReach, ownerEmail);
+  }
+
   // The handover code
   public getHandover(): HandoverRecord | null {
     return this.handover ? { ...this.handover } : null;
@@ -622,6 +680,17 @@ export class MockZeroKnowledgeDatabase {
     }
   }
 
+  /**
+   * The warning the 21 days were counted from did not arrive after all. The
+   * wait starts again, in full, when one does. `again`: the next warnings
+   * are new messages, because this one was already sent.
+   */
+  public holdRelease(at: Date, again: boolean): void {
+    if (!this.release || this.release.deliveredAt || !(again || this.release.ownerWarnedAt)) return;
+    if (this.release.ownerWarnedAt) this.log("releaseHeld", undefined, at);
+    this.release = { ...this.release, ownerWarnedAt: undefined, held: (this.release.held ?? 0) + (again ? 1 : 0) };
+  }
+
   /** A warning step reached at least one of the Owner's phones. */
   public markWarningPushed(step: string): void {
     if (!this.release) return;
@@ -706,6 +775,7 @@ export class MockZeroKnowledgeDatabase {
     this.handover = null;
     this.familyCopies.clear();
     this.release = null;
+    this.ownerReach = undefined;
     this.auditLogs = [];
     this.settings = {
       checkInCycleDays: 365,
@@ -730,6 +800,7 @@ export class MockZeroKnowledgeDatabase {
       handover: this.handover,
       familyCopies: [...this.familyCopies.values()],
       release: this.release,
+      ownerReach: this.ownerReach,
       auditLogs: [...this.auditLogs],
       settings: { ...this.settings },
       simulatedElapsedDays: this.simulatedElapsedDays,
@@ -748,6 +819,7 @@ export class MockZeroKnowledgeDatabase {
     db.handover = snap.handover ?? null;
     db.familyCopies = new Map((snap.familyCopies ?? []).map((x) => [x.beneficiaryId, x]));
     db.release = snap.release ?? null;
+    db.ownerReach = snap.ownerReach;
     db.auditLogs = snap.auditLogs.map(withoutNoteTitle);
     // Switches that no longer exist: a Witness is now part of every release.
     const { checkInCycleDays, vacationUntil, vacationStartedAt } = snap.settings;
@@ -803,6 +875,7 @@ export interface VaultSnapshot {
   handover?: HandoverRecord | null;
   familyCopies?: FamilyCopyRecord[];
   release?: StoredRelease | null;
+  ownerReach?: Reach;
   /** The same list, as data saved before the rename to Witness named it. */
   trustedFriends?: WitnessRecord[];
   auditLogs: AuditLogRecord[];

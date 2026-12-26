@@ -22,6 +22,7 @@ import type { SessionRecord, UserRecord } from "../auth/types";
 import { forgetBillingAccount } from "../billing/accounts";
 import { stopAllBilling } from "../billing/purchase";
 import type { BillingDriver } from "../billing/types";
+import { forgetContacts } from "../contact/log";
 import { sendEmail, templateContext } from "../email";
 import { forgetInOutbox } from "../email/outbox";
 import { accountDeleted } from "../email/templates";
@@ -55,6 +56,7 @@ export async function deleteAccount(
   const goodbye = accountDeleted(templateContext(user), { email: user.email, name: user.name, sendId: randomHex(8) });
   forgetEverything(user);
   await sendEmail(goodbye);
+  forgetContacts(user.id, [user.email]);
   forgetInOutbox((e) => e.idempotencyKey === goodbye.idempotencyKey);
   return { ok: true, data: { deleted: true } };
 }
@@ -65,6 +67,8 @@ function forgetEverything(user: UserRecord): void {
   const addresses = new Set(
     [user.email, ...(vault ? [...vault.getWitnesses(), ...vault.getBeneficiaries()].map((p) => p.email) : [])].map((a) => a.toLowerCase())
   );
+  // Before the outbox, which it asks for addresses.
+  forgetContacts(user.id, addresses);
   // By address, by id, and by the Owner's name for people they had since removed.
   forgetInOutbox(
     (e) => addresses.has(e.to.toLowerCase()) || e.idempotencyKey.includes(user.id) || (user.name !== "" && e.subject.includes(user.name))

@@ -51,12 +51,24 @@ describe("the security log", () => {
     vault.expireLoneConfirmation(new Date(at.getTime() + 31 * DAY));
     both();
     vault.markOwnerWarned(at, new Date(at.getTime() + 22 * DAY));
+    vault.holdRelease(at, true);
+    vault.markOwnerWarned(at, new Date(at.getTime() + 23 * DAY));
+    const bounced = (email: string) =>
+      vault.noteDelivery("meera@example.com", email, { id: email, messageId: email, email, result: "hard_bounce", at });
+    bounced("meera@example.com");
+    bounced("p@example.com");
+    vault.changeHolderEmail("w", "priya@example.com");
     vault.markDelivered();
     vault.deleteWitness("w");
     vault.deleteBeneficiary("b");
 
     const seen = new Set(entries(vault).map((e) => e.event));
-    const elsewhere = ["checkedIn", "remindersSent", "remindersFailed", "deliveryWaiting"];
+    const elsewhere = [
+      "checkedIn", "remindersSent", "remindersFailed", "deliveryWaiting",
+      // From the contact log (tests/unit/email-bounces.test.ts).
+      "askedByEmail", "askedByPhone", "warnedByEmail", "warnedByPhone", "accountByEmail", "accountByPhone",
+      "witnessWrittenTo", "beneficiaryWrittenTo", "someoneWrittenTo",
+    ];
     assert.deepEqual(Object.keys(ACTIVITY).filter((e) => !seen.has(e as never)).sort(), elsewhere.sort());
     for (const e of entries(vault)) {
       const { title, details } = ACTIVITY[e.event];

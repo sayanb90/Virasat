@@ -11,6 +11,7 @@ import path from "node:path";
 import { authStore } from "@/lib/auth/store";
 import { resetClockForTesting } from "@/lib/auth/clock";
 import { resetOutbox } from "@/lib/email/outbox";
+import { resetContacts } from "@/lib/contact/log";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 
@@ -38,6 +39,7 @@ export function resetServer(): void {
   process.env.EMAIL_DRIVER = "console";
   resetClockForTesting();
   resetOutbox();
+  resetContacts();
   requests.length = 0;
 }
 
