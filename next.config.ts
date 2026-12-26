@@ -32,8 +32,9 @@ if (process.env.NEXT_PUBLIC_NATIVE === "1" && !process.env.NEXT_PUBLIC_API_BASE)
 
 /**
  * The proxy buffers each request body, and cuts it off at 10 MB by default.
- * A note with a scan attached, and a Beneficiary's family PDF
- * (lib/handover/familyCopy.ts), are larger than that.
+ * A note with the largest file allowed (lib/handover/limits.ts, 12 MB) is
+ * about 50 MB on its way here, because it travels as text. A Beneficiary's
+ * family copy comes one PDF a request, under 19 MB each.
  */
 const server: NextConfig = { experimental: { proxyClientMaxBodySize: "64mb" } };
 

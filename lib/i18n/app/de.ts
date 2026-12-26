@@ -106,8 +106,6 @@ export const de: Record<string, string> = {
     "Benennen Sie einen Zeugen und schicken Sie ihm seine E-Mail aus Ihrem eigenen Postfach. Ein Zeuge und ein Begünstigter müssen beide bestätigen, bevor etwas verschickt wird.",
   "Name a Beneficiary and send them their email from your own mail.":
     "Benennen Sie einen Begünstigten und schicken Sie ihm seine E-Mail aus Ihrem eigenen Postfach.",
-  "Someone was removed, so everyone needs a new email from you.":
-    "Jemand wurde entfernt. Deshalb brauchen alle eine neue E-Mail von Ihnen.",
   "Witnesses":
     "Zeugen",
   "Beneficiaries":
@@ -1012,4 +1010,32 @@ export const de: Record<string, string> = {
     "Dieser Bereich gehört zu einem anderen Land und ist leer.",
   "We could not load your notes. Please check your connection and try again.":
     "Wir konnten Ihre Notizen nicht laden. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
+  "Your family would not receive everything":
+    "Ihre Familie würde nicht alles erhalten",
+  "We could not bring the copies of your notes for your family up to date. Please check your connection and try again.":
+    "Wir konnten die Kopien Ihrer Notizen für Ihre Familie nicht auf den neuesten Stand bringen. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
+  "Open this note":
+    "Diese Notiz öffnen",
+  "The newest copy of your notes for {name} is not with us yet. Until it is, {name} could miss your latest changes.":
+    "Die neueste Kopie Ihrer Notizen für {name} ist noch nicht bei uns. Bis dahin könnten {name} Ihre letzten Änderungen fehlen.",
+  "Your note <q>{title}</q> does not open, so {name} would receive it without its words. Please write it again.":
+    "Ihre Notiz <q>{title}</q> lässt sich nicht öffnen. {name} würde sie ohne Text erhalten. Bitte schreiben Sie sie noch einmal.",
+  "The file in your note <q>{title}</q> is {size}, too large for any email. {name} would receive the note without it. Please replace it with a file smaller than {max}.":
+    "Die Datei in Ihrer Notiz <q>{title}</q> hat {size} und ist zu groß für eine E-Mail. {name} würde die Notiz ohne sie erhalten. Bitte ersetzen Sie sie durch eine Datei unter {max}.",
+  "The files in your notes for {name} are too large together. The largest is in your note <q>{title}</q> ({size}), and {name} would receive that note without it. Please make that file smaller, or remove it.":
+    "Die Dateien in Ihren Notizen für {name} sind zusammen zu groß. Die größte gehört zu Ihrer Notiz <q>{title}</q> ({size}), und {name} würde diese Notiz ohne sie erhalten. Bitte verkleinern oder entfernen Sie diese Datei.",
+  "This file is {size}. Your family receives your notes by email, and the largest file that can go is {max}. Please choose a smaller one.":
+    "Diese Datei hat {size}. Ihre Familie erhält Ihre Notizen per E-Mail, und die größte Datei, die dafür möglich ist, hat {max}. Bitte wählen Sie eine kleinere.",
+  "Their copy of your notes is not ready":
+    "Die Kopie Ihrer Notizen ist noch nicht fertig",
+  "Their copy is ready, but something is left out of it":
+    "Die Kopie ist fertig, aber es fehlt etwas darin",
+  "The newest copy of your notes is not ready yet for: {names}.":
+    "Die neueste Kopie Ihrer Notizen ist noch nicht fertig für: {names}.",
+  "Stopped. These people already had your notes, and we have told them you are well: {names}. Your code has to change, so everyone needs a new email from you.":
+    "Gestoppt. Diese Personen hatten Ihre Notizen schon, und wir haben ihnen gesagt, dass es Ihnen gut geht: {names}. Ihr Code muss geändert werden, deshalb brauchen alle eine neue E-Mail von Ihnen.",
+  "Your notes have already gone to: {names}. The rest goes as soon as we can send it, unless you stop it.":
+    "Ihre Notizen sind bereits gegangen an: {names}. Der Rest folgt, sobald wir ihn schicken können, wenn Sie es nicht stoppen.",
+  "Your code has to change, so everyone needs a new email from you.":
+    "Ihr Code muss geändert werden, deshalb brauchen alle eine neue E-Mail von Ihnen.",
 };

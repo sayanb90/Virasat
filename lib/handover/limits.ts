@@ -29,3 +29,32 @@ export const LATE_COPY_WAIT_DAYS = 7;
  * still arrives; then it closes and the pieces of the code are deleted.
  */
 export const NEWER_COPY_DAYS = 90;
+
+/*
+ * How large notes can be and still reach the family by email.
+ *
+ * Brevo's help centre ("Add an attachment to a transactional email") allows
+ * 20 MB for a whole email, attachment and text together, and advises keeping
+ * each file under 4 MB; its API reference names no limit. It does not say
+ * whether the 20 MB is counted before or after base64, which with its line
+ * breaks turns 1 MB into 1.37 MB. So it is counted after: 14,000,000 bytes
+ * become 19.2 million, with room for the text. Gmail takes 25 MB, counted
+ * the same way. EMAIL_ATTACHMENT_DRIVER is the way out if Brevo holds to 4 MB.
+ */
+
+/** The largest PDF one email carries. */
+export const MAX_EMAIL_PDF_BYTES = 14_000_000;
+
+/** The largest file a note can carry: alone in its PDF, it still fits one email. */
+export const MAX_FILE_BYTES = 12 * 1024 * 1024;
+
+/**
+ * All the files for one Beneficiary: five full emails, usually six to eight.
+ * A limit there has to be, for the server's sake; past it the largest files
+ * are left out of the copy and the Owner is told which.
+ */
+export const MAX_COPY_BYTES = 60 * 1024 * 1024;
+
+/** What the server takes for one copy: the files, their pages and the words around them. */
+export const MAX_COPY_PDF_BYTES = MAX_COPY_BYTES * 1.25;
+export const MAX_COPY_PARTS = 40;

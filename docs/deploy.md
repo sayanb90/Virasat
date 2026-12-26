@@ -146,8 +146,8 @@ anything else to the website first, then to the API. To change the website,
 reload for that.
 
 `deploy/nginx/legacrypt.conf` raises nginx's request limit to 64 MB, because a
-Beneficiary's family copy is uploaded in one request and nginx refuses
-anything over 1 MB by default. If you change `API_LOCAL_PORT`, change the
+note with a 12 MB file, the largest the app accepts, is about 50 MB on its
+way to the server, and nginx refuses anything over 1 MB by default. If you change `API_LOCAL_PORT`, change the
 `proxy_pass` port in the file to match.
 
 Then, from §3: `docker compose up -d --build` and the health check.

@@ -54,6 +54,7 @@ import { requestPersist } from "../persistence/signal";
 import type { StopReason } from "../state/activity";
 import { applyLiveEvent } from "../billing/apply";
 import { deriveHandoverCode, isPiece, pieceHash, type HolderRole } from "./code";
+import type { CopyState, Missing } from "./copyState";
 import { LATE_COPY_WAIT_DAYS, NEWER_COPY_DAYS } from "./limits";
 import { pieceKeyId } from "./pieceKey";
 import { codesByVersion } from "./setup";
@@ -119,14 +120,16 @@ export function stateOf(release: ReleaseRecord | null): ReleaseState {
  * Whether a release could happen at all. It needs a code, and at least one
  * Witness and one Beneficiary who have been sent their email. If the list
  * falls below that (someone removed, a new code nobody has been sent), the
- * Owner is told on the check-in screen: their notes have no way out.
+ * Owner is told on the check-in screen: their notes have no way out. So they
+ * are when a Beneficiary's copy is missing, or is not all their notes.
  */
-export function readiness(vault: MockZeroKnowledgeDatabase): { ready: boolean; missing: Array<"code" | "witness" | "beneficiary"> } {
+export function readiness(vault: MockZeroKnowledgeDatabase): { ready: boolean; missing: Missing[] } {
   const handover = vault.getHandover();
-  const missing: Array<"code" | "witness" | "beneficiary"> = [];
+  const missing: Missing[] = [];
   if (!handover || handover.rotateNeeded) missing.push("code");
   if (!vault.getWitnesses().some((w) => w.sentAt)) missing.push("witness");
   if (!vault.getBeneficiaries().some((b) => b.sentAt)) missing.push("beneficiary");
+  if (copyStates(vault).some((c) => c.state !== "current" && c.state !== "none-needed")) missing.push("copy");
   return { ready: missing.length === 0, missing };
 }
 
@@ -145,6 +148,11 @@ function stateFor(release: ReleaseRecord | null, holderId: string, askingAgain: 
 /** The Beneficiaries who already hold notes and code from this release. */
 export function sentTo(vault: MockZeroKnowledgeDatabase, release: ReleaseRecord | null): BeneficiaryRecord[] {
   return vault.getBeneficiaries().filter((b) => release?.sent?.[b.id]?.copy);
+}
+
+/** Whether each Beneficiary's copy holds the notes that are for them now. */
+export function copyStates(vault: MockZeroKnowledgeDatabase): Array<{ beneficiaryId: string; name: string; state: CopyState }> {
+  return vault.getBeneficiaries().map((b) => ({ beneficiaryId: b.id, name: b.name, state: vault.copyState(b.id) }));
 }
 
 /** What the handover page shows before anyone does anything. Nothing secret. */

@@ -20,6 +20,7 @@ import { familyText, type FamilyKey } from "../i18n/family";
 import type { Params } from "../i18n/fill";
 import { fileSize, longDate } from "../i18n/format";
 import type { LanguageCode } from "../i18n/languages";
+import { MAX_COPY_PDF_BYTES, MAX_EMAIL_PDF_BYTES, MAX_FILE_BYTES } from "./limits";
 
 export interface PdfNote {
   title: string;
@@ -28,6 +29,10 @@ export interface PdfNote {
   body: string;
   updatedAt: string;
   file?: { name: string; mimeType: string; bytes: Uint8Array };
+  /** A file too large to send: named in the PDF, not in it. */
+  leftOut?: { name: string; size: number };
+  /** Its words could not be decrypted when the copy was made. */
+  unreadable?: boolean;
 }
 
 export interface PdfFonts {
@@ -36,8 +41,8 @@ export interface PdfFonts {
   devanagari: Uint8Array;
 }
 
-/** One email's worth, with room for the text and the encoding. */
-export const MAX_PART_BYTES = 12 * 1024 * 1024;
+/** What notes are grouped to, so that each PDF stays under one email's limit (./limits.ts). */
+export const MAX_PART_BYTES = MAX_FILE_BYTES;
 
 const A4 = { width: 595.28, height: 841.89 };
 const MARGIN = 56;
@@ -223,6 +228,8 @@ async function buildOne(args: {
   parts: number;
   preparedAt: Date;
   lang: LanguageCode;
+  /** Attach every file as it is, instead of drawing pictures and PDFs as pages. */
+  asFiles: boolean;
 }): Promise<Uint8Array> {
   const { lang } = args;
   const t = (key: FamilyKey, params?: Params) => familyText(lang, key, params);
@@ -261,7 +268,11 @@ async function buildOne(args: {
       color: MUTED,
       gapAfter: 8,
     });
-    if (note.body.trim()) w.text(note.body, { size: 12.5, gapAfter: 6 });
+    if (note.unreadable) w.text(t("pdf.unreadable"), { size: 12.5, gapAfter: 6 });
+    else if (note.body.trim()) w.text(note.body, { size: 12.5, gapAfter: 6 });
+    if (note.leftOut) {
+      w.text(t("pdf.leftOut", { file: note.leftOut.name, size: fileSize(lang, note.leftOut.size), owner: args.ownerName }), { size: 12.5, gapAfter: 6 });
+    }
 
     const file = note.file;
     if (!file) continue;
@@ -269,7 +280,8 @@ async function buildOne(args: {
     const isPdf = file.mimeType === "application/pdf";
     w.text(t("pdf.attached", { file: file.name, size: fileSize(lang, file.bytes.length) }), { size: 11, color: MUTED, gapAfter: 6 });
     let shown = false;
-    if (isImage) shown = await w.image(file.bytes, file.mimeType);
+    if (args.asFiles) shown = false;
+    else if (isImage) shown = await w.image(file.bytes, file.mimeType);
     else if (isPdf) {
       w.text(t("pdf.pages"), { size: 11, color: MUTED });
       shown = await w.mergePdf(file.bytes);
@@ -319,15 +331,33 @@ export async function buildFamilyPdfs(args: {
   fonts: PdfFonts;
   preparedAt?: Date;
   maxPartBytes?: number;
+  maxEmailBytes?: number;
+  maxTotalBytes?: number;
   /** The family's language. The notes themselves stay as they were written. */
   lang: LanguageCode;
 }): Promise<Uint8Array[]> {
-  const groups = splitIntoParts(args.notes, args.maxPartBytes);
-  const out: Uint8Array[] = [];
-  for (const [i, notes] of groups.entries()) {
-    out.push(
-      await buildOne({ ...args, notes, part: i + 1, parts: groups.length, preparedAt: args.preparedAt ?? new Date() })
-    );
+  const maxEmail = args.maxEmailBytes ?? MAX_EMAIL_PDF_BYTES;
+  const maxTotal = args.maxTotalBytes ?? MAX_COPY_PDF_BYTES;
+  let groups = splitIntoParts(args.notes, args.maxPartBytes).map((notes) => ({ notes, asFiles: false }));
+  for (;;) {
+    const out: Uint8Array[] = [];
+    let next: typeof groups = [];
+    for (const [i, group] of groups.entries()) {
+      const pdf = await buildOne({ ...args, ...group, part: i + 1, parts: groups.length, preparedAt: args.preparedAt ?? new Date() });
+      out.push(pdf);
+      if (pdf.length <= maxEmail) next.push(group);
+      // A picture can take more room drawn on a page than in its own file.
+      else if (group.notes.length > 1) {
+        const half = Math.ceil(group.notes.length / 2);
+        next.push({ ...group, notes: group.notes.slice(0, half) }, { ...group, notes: group.notes.slice(half) });
+      } else if (!group.asFiles) next.push({ ...group, asFiles: true });
+      else throw new Error("A note is too large for one email.");
+    }
+    if (out.every((pdf) => pdf.length <= maxEmail)) {
+      if (out.reduce((n, pdf) => n + pdf.length, 0) <= maxTotal) return out;
+      if (groups.every((group) => group.asFiles)) throw new Error("The notes are too large to email.");
+      next = groups.map((group) => ({ ...group, asFiles: true }));
+    }
+    groups = next;
   }
-  return out;
 }

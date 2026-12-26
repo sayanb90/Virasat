@@ -7,6 +7,7 @@ import { DrawerNav } from "@/components/ui/DrawerNav";
 import { LocaleProvider } from "@/lib/locale/LocaleProvider";
 import { VaultSessionProvider } from "@/lib/vault/VaultSession";
 import { UnlockScreen } from "@/components/UnlockScreen";
+import { CopyTrouble } from "@/components/CopyTrouble";
 import { ReleaseWarning, SafetyProvider } from "@/components/Safety";
 import { RecoveryBanner } from "@/components/RecoveryBanner";
 import { boot, sendPushToken, useAuth, watchBackground } from "@/lib/auth/client";
@@ -88,6 +89,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {/* Every Owner screen, not just the note screens, needs tier two:
             settings and the safety timer are as sensitive as the notes. */}
         {status === "unlocked" && !isPublic && <ReleaseWarning />}
+        {status === "unlocked" && !isPublic && <CopyTrouble />}
         {status === "unlocked" && !isPublic && <RecoveryBanner />}
         {status === "unlocked" || isPublic ? children : <UnlockScreen />}
       </main>

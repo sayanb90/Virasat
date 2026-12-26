@@ -83,6 +83,8 @@ export function ReleaseWarning() {
   const [stopping, setStopping] = useState(false);
   /** The release we stopped, by when it started: another may begin later. */
   const [stopped, setStopped] = useState<string | null>(null);
+  /** Who already had notes and code when it was stopped. */
+  const [hadNotes, setHadNotes] = useState<string[]>([]);
   const [error, setError] = useState("");
   const release = status?.release;
 
@@ -94,8 +96,10 @@ export function ReleaseWarning() {
       const data = await withTimeout(async (signal) =>
         (await apiFetch("/api/handover/stop", { method: "POST", signal })).json()
       );
-      if (data.success) setStopped(release.startedAt);
-      else setError(data.error);
+      if (data.success) {
+        setStopped(release.startedAt);
+        setHadNotes(release.sentTo);
+      } else setError(data.error);
       await refresh();
     } catch (err) {
       console.error("Stopping the release failed:", err);
@@ -115,7 +119,11 @@ export function ReleaseWarning() {
   if (!release || release.startedAt === stopped) {
     return stopped ? (
       <p role="status" className="mt-4 rounded-[16px] bg-[var(--success-soft)] p-4 text-[17px] font-semibold leading-relaxed text-[var(--text)]">
-        {t("Stopped. Your notes are not being sent to anyone.")}
+        {hadNotes.length
+          ? t("Stopped. These people already had your notes, and we have told them you are well: {names}. Your code has to change, so everyone needs a new email from you.", {
+              names: list(t.lang, hadNotes),
+            })
+          : t("Stopped. Your notes are not being sent to anyone.")}
       </p>
     ) : null;
   }
@@ -129,7 +137,9 @@ export function ReleaseWarning() {
         {t(release.confirmedBy.length > 1 ? "{names} have confirmed it." : "{names} has confirmed it.", {
           names: list(t.lang, release.confirmedBy),
         })}{" "}
-        {release.coolingOffEndsAt
+        {release.sentTo.length
+          ? t("Your notes have already gone to: {names}. The rest goes as soon as we can send it, unless you stop it.", { names: list(t.lang, release.sentTo) })
+          : release.coolingOffEndsAt
           ? t("Your notes go to your family on {date} unless you stop it.", { date: t.date(release.coolingOffEndsAt) })
           : t("Nothing is sent until a Witness and a Beneficiary have both confirmed and 21 days have passed.")}
       </p>

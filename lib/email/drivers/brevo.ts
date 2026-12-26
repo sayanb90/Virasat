@@ -36,7 +36,9 @@ export function htmlFromText(text: string): string {
  * the live API yet (the Runbook (Notion) §5.1 lists it among the checks).
  *
  * Brevo's help centre says an attachment should stay under 4 MB and a whole
- * message under 20 MB. The API reference states no limit, so this driver
+ * message under 20 MB. The API reference states no limit. A family PDF is
+ * kept under the 20 MB as an email carries it (lib/handover/limits.ts), but
+ * can be over 4 MB. This driver
  * does not refuse a file itself: a message Brevo rejects for size stays open
  * in the outbox with Brevo's own reason in the log. EMAIL_ATTACHMENT_DRIVER
  * (lib/email/index.ts) sends messages with files through another provider.

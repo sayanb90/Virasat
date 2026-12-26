@@ -87,6 +87,24 @@ Feature: Releasing an Owner's notes
     When 1 day goes by with the check-in job running daily
     Then "anita@example.com" should have received the notes and then, separately, the code
 
+  Scenario: The Owner is told when a Beneficiary does not have the newest copy
+    Given the Owner has a note for everyone
+    And everyone has been sent their email
+    Then the Owner should be told nothing is missing
+    When the Owner changes the note
+    Then the Owner should be told a copy is missing
+    When the Owner's phone makes the copy for "anita"
+    Then the Owner should be told a copy is missing
+    When the Owner's phone makes the copy for "arjun"
+    Then the Owner should be told nothing is missing
+
+  Scenario: Notes with many large photos still reach the family
+    Given "anita" has notes with 8 photos of 4 MB each
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And 21 days go by with the check-in job running daily
+    Then "anita@example.com" should have received 8 photos in PDFs that fit an email, and one code
+
   Scenario: A copy of the database taken during the 21 days opens nothing
     When Witness "priya" confirms the Owner has died
     And Beneficiary "anita" confirms the Owner has died

@@ -18,6 +18,9 @@ export type CopyState =
   | "incomplete"
   | "current";
 
+/** What keeps the notes from reaching the family, or all of the notes from reaching all of them. */
+export type Missing = "code" | "witness" | "beneficiary" | "copy";
+
 interface NoteFacts {
   id: string;
   updatedAt: string;

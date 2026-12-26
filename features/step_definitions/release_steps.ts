@@ -1,10 +1,15 @@
 import { After, Given, Then, When } from "@cucumber/cucumber";
 import assert from "assert";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { authStore } from "../../lib/auth/store";
 import { advanceClockForTesting, now, resetClockForTesting } from "../../lib/auth/clock";
 import { generateVaultKeyBytes, importVaultKey } from "../../lib/crypto/keys";
 import { listOutbox, resetOutbox } from "../../lib/email/outbox";
 import { confirmDeath, readiness, replaceHandover, requestHolderCode, stopByToken, stopForOwner, WARNING_DAYS } from "../../lib/handover/release";
+import { MAX_EMAIL_PDF_BYTES } from "../../lib/handover/limits";
+import { buildFamilyPdfs } from "../../lib/handover/pdf";
 import { makeHandover, type HandoverSecrets } from "../../lib/handover/setup";
 import { deriveHandoverCode, newPiece } from "../../lib/handover/code";
 import * as consoleDriver from "../../lib/email/drivers/console";
@@ -121,6 +126,47 @@ Given("the Owner's phone made a new code but not yet the new copies", async func
 
 When("the Owner's phone makes the copy for {string}", function (who: string) {
   copyFor(holder("beneficiary", who));
+});
+
+Given("everyone has been sent their email", function () {
+  for (const p of [...vault.getWitnesses(), ...vault.getBeneficiaries()]) vault.markHolder(p.id, "sentAt");
+});
+
+When("the Owner changes the note", function () {
+  vault.updateVaultItem("n1", { ciphertextHex: "ef" });
+});
+
+Then("the Owner should be told a copy is missing", function () {
+  assert.deepEqual(readiness(vault), { ready: false, missing: ["copy"] });
+});
+
+let carried: Array<{ pdf: Buffer }> = [];
+Given("{string} has notes with {int} photos of {int} MB each", async function (who: string, count: number, mb: number) {
+  const font = (n: string) => readFileSync(`public/fonts/${n}.ttf`);
+  const photo = randomBytes(mb * 1024 * 1024);
+  const pdfs = await buildFamilyPdfs({
+    lang: "en",
+    ownerName: "Ramesh",
+    beneficiaryName: who,
+    code: secrets.code,
+    fonts: { regular: font("NotoSans-Regular"), bold: font("NotoSans-Bold"), devanagari: font("NotoSansDevanagari-Regular") },
+    notes: Array.from({ length: count }, (_, i) => ({
+      title: `Photo ${i + 1}`, category: "Banks", body: "", updatedAt: now().toISOString(),
+      file: { name: "photo.heic", mimeType: "image/heic", bytes: photo },
+    })),
+  });
+  const { id } = holder("beneficiary", who);
+  vault.setFamilyCopy({ ...vault.getFamilyCopy(id)!, parts: pdfs.map((p) => Buffer.from(p).toString("base64")) });
+  // What a mail server would be handed.
+  carried = pdfs.map((p) => ({ pdf: Buffer.from(p) }));
+});
+
+Then("{string} should have received {int} photos in PDFs that fit an email, and one code", async function (email: string, count: number) {
+  const kinds = sent(email).map((k) => k.split(":")[0]).filter((k) => k.startsWith("handover-"));
+  assert.deepEqual(kinds, [...carried.map(() => "handover-pdf"), "handover-code"]);
+  assert.ok(carried.length > 1 && carried.every(({ pdf }) => pdf.length <= MAX_EMAIL_PDF_BYTES));
+  const opened = await Promise.all(carried.map(({ pdf }) => PDFDocument.load(pdf, { password: secrets.code })));
+  assert.equal(opened.flatMap((d) => d.getAttachments()).length, count);
 });
 
 /** Email to the Owner is refused while this holds a way back. */
