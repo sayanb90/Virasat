@@ -122,7 +122,7 @@ certificate on its own, as it does for the server's other sites.
 
 The same host also serves the public website, the static pages in `site/`
 (plain HTML and CSS, no scripts), from `/var/www/legacrypt`. The file sends
-`/api`, `/handover`, `/welcome`, `/_next` and `/fonts` to the API and gives
+`/api`, `/handover`, `/welcome`, `/plans`, `/_next` and `/fonts` to the API and gives
 anything else to the website first, then to the API. To change the website,
 `git pull` and copy `site/.` over `/var/www/legacrypt` again; nginx needs no
 reload for that.

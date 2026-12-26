@@ -36,6 +36,17 @@ export function list(lang: LanguageCode, names: string[]): string {
   return new Intl.ListFormat(LANGUAGES[lang].locale, { type: "conjunction" }).format(names);
 }
 
+/** "₹23.60", or "₹220" when there is nothing after the point. */
+export function money(lang: LanguageCode, minorUnits: number, currency: string): string {
+  return new Intl.NumberFormat(LANGUAGES[lang].locale, {
+    style: "currency",
+    currency,
+    // "US$3", not "$3": a Canadian or Australian has another dollar in mind.
+    currencyDisplay: "symbol",
+    minimumFractionDigits: minorUnits % 100 ? 2 : 0,
+  }).format(minorUnits / 100);
+}
+
 /** "1.5 MB" or "12 KB". */
 export function fileSize(lang: LanguageCode, bytes: number): string {
   const mb = bytes >= 1024 * 1024;
