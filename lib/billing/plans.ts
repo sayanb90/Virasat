@@ -95,6 +95,12 @@ export function listPlans(market: Market): PlanListing[] {
   });
 }
 
+/**
+ * How many payments a mandate covers; the gateway requires a number. Thirty
+ * years: long enough that nobody's plan ends because the count ran out.
+ */
+export const CYCLES: Record<Exclude<PlanKey, "lifetime">, number> = { monthly: 360, yearly: 30 };
+
 export interface MarketDecision {
   market: Market;
   /** What the decision rests on: the card or UPI, the country picked in Settings, or neither. */

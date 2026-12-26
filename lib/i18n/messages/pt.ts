@@ -31,6 +31,8 @@ export const pt: Messages = {
   "code.recover.why": "Este é o código para começar a recuperar a sua conta legaCrypt com o seu Recovery Kit.",
   "code.confirm.subject": "O seu código legaCrypt",
   "code.confirm.why": "Este é o código para terminar o que começou na página da legaCrypt.",
+  "code.billing.subject": "O seu código legaCrypt para a página de planos",
+  "code.billing.why": "Este é o código para ver e alterar o seu plano da legaCrypt no nosso site.",
   "code.valid": "O código funciona durante 10 minutos. Ninguém da legaCrypt lho vai pedir.",
   "code.ignore": "Se não pediu isto, pode ignorar este e-mail. Nada vai mudar.",
 

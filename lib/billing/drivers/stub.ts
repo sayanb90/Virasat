@@ -4,6 +4,8 @@ import type {
   BillingResult,
   CheckoutRequest,
   CheckoutSession,
+  PaymentLink,
+  PaymentLinkRequest,
   SubscriptionRef,
   SubscriptionRequest,
 } from "../types";
@@ -32,6 +34,16 @@ export function createStubDriver(webhookSecret = "stub-webhook-secret"): Billing
           providerOrderId: `order_stub_${randomBytes(8).toString("hex")}`,
           money: req.money,
           publicKey: "key_stub",
+        },
+      };
+    },
+
+    async createPaymentLink(req: PaymentLinkRequest): Promise<BillingResult<PaymentLink>> {
+      return {
+        ok: true,
+        data: {
+          providerLinkId: `plink_stub_${randomBytes(8).toString("hex")}`,
+          url: `https://example.invalid/pay/${encodeURIComponent(req.reference)}`,
         },
       };
     },

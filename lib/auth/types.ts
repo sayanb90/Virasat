@@ -109,7 +109,7 @@ export interface RefreshRecord {
   replacedBy?: string;
 }
 
-export type CodePurpose = "signup" | "new-device" | "reset" | "recover" | "confirm";
+export type CodePurpose = "signup" | "new-device" | "reset" | "recover" | "confirm" | "billing";
 
 export interface EmailCodeRecord {
   codeHash: string;

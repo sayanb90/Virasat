@@ -1,10 +1,12 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type {
   BillingDriver,
   BillingEvent,
   BillingResult,
   CheckoutRequest,
   CheckoutSession,
+  PaymentLink,
+  PaymentLinkRequest,
   SubscriptionRef,
   SubscriptionRequest,
 } from "../types";
@@ -157,13 +159,35 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
       };
     },
 
+    async createPaymentLink(req: PaymentLinkRequest) {
+      const result = await call<RazorpayEntity>("/payment_links", {
+        method: "POST",
+        body: {
+          amount: req.money.amount,
+          currency: req.money.currency,
+          description: req.description,
+          // Must be new for every link, 40 characters at most. The account
+          // is found by the note, which does not change.
+          reference_id: `${req.reference}.${randomBytes(4).toString("hex")}`,
+          notes: { legacrypt_reference: req.reference },
+          callback_url: req.returnUrl,
+          callback_method: "get",
+        },
+      });
+      if (!result.ok || !result.data) return { ok: false, error: result.error };
+      const id = str(result.data.id);
+      const url = str(result.data.short_url);
+      if (!id || !url) return { ok: false, error: "Razorpay returned a payment link with no address." };
+      return { ok: true, data: { providerLinkId: id, url } satisfies PaymentLink };
+    },
+
     async createSubscription(req: SubscriptionRequest) {
       const result = await call<RazorpayEntity>("/subscriptions", {
         method: "POST",
         body: {
           plan_id: req.plan.providerPlanId,
-          customer_notify: 1,
-          ...(req.totalCycles ? { total_count: req.totalCycles } : {}),
+          customer_notify: true,
+          total_count: req.totalCycles,
           ...(req.startAt ? { start_at: req.startAt } : {}),
           notes: { legacrypt_reference: req.reference },
         },
@@ -199,7 +223,7 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
     async cancelSubscription(id: string, atCycleEnd: boolean) {
       const result = await call<RazorpayEntity>(
         `/subscriptions/${encodeURIComponent(id)}/cancel`,
-        { method: "POST", body: { cancel_at_cycle_end: atCycleEnd ? 1 : 0 } }
+        { method: "POST", body: { cancel_at_cycle_end: atCycleEnd } }
       );
       if (!result.ok || !result.data) return { ok: false, error: result.error };
       return {
@@ -235,8 +259,10 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
       const subscription = asRecord(asRecord(payload?.subscription)?.entity);
       const order = asRecord(asRecord(payload?.order)?.entity);
 
-      const amount = payment?.amount ?? order?.amount;
-      const currency = str(payment?.currency) ?? str(order?.currency);
+      const link = asRecord(asRecord(payload?.payment_link)?.entity);
+
+      const amount = payment?.amount ?? order?.amount ?? link?.amount_paid;
+      const currency = str(payment?.currency) ?? str(order?.currency) ?? str(link?.currency);
 
       return {
         ok: true,
@@ -248,11 +274,11 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
             headers.get("x-razorpay-event-id") ??
             // created_at tells two failures of one subscription apart; a
             // retry of the same delivery repeats it.
-            [type, str(payment?.id) ?? str(subscription?.id) ?? str(order?.id) ?? "unknown", body?.created_at]
+            [type, str(payment?.id) ?? str(subscription?.id) ?? str(order?.id) ?? str(link?.id) ?? "unknown", body?.created_at]
               .filter((part) => part !== undefined)
               .join(":"),
           type,
-          reference: referenceFrom(payment) ?? referenceFrom(subscription) ?? referenceFrom(order),
+          reference: referenceFrom(payment) ?? referenceFrom(subscription) ?? referenceFrom(order) ?? referenceFrom(link),
           providerOrderId: str(payment?.order_id) ?? str(order?.id),
           providerPaymentId: str(payment?.id),
           providerSubscriptionId: str(subscription?.id),
@@ -266,6 +292,7 @@ export function createRazorpayDriver(config: RazorpayConfig): BillingDriver {
               .filter((s): s is string => Boolean(s))
               .join(" | ") || undefined,
           occurredAt: typeof body?.created_at === "number" ? body.created_at : undefined,
+          paidUntil: typeof subscription?.current_end === "number" ? subscription.current_end : undefined,
           raw: parsed,
         } satisfies BillingEvent,
       };

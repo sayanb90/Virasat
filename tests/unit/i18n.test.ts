@@ -41,7 +41,7 @@ function everyEmail(lang: LanguageCode, owner = "Meera", person = "Anil"): Array
       ])
     ),
     ["concern", templates.billingConcern(ctx, { ownerName: owner, ownerEmail: to, key: "k" })],
-    ...(["signup", "new-device", "reset", "recover", "confirm"] as const).map((purpose): [string, EmailMessage] => [
+    ...(["signup", "new-device", "reset", "recover", "confirm", "billing"] as const).map((purpose): [string, EmailMessage] => [
       `code ${purpose}`,
       templates.verificationCode(ctx, { email: to, code: "482915", purpose, sendId: "s" }),
     ]),

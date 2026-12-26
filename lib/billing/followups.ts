@@ -22,6 +22,21 @@ import { requestPersist } from "../persistence/signal";
 import { addHistory, allBillingAccounts, getBillingAccount } from "./accounts";
 import type { BillingDriver } from "./types";
 
+/** What the provider calls a subscription that will never charge again. */
+const OVER = new Set(["cancelled", "completed", "expired"]);
+
+/**
+ * Stops a subscription at once. The provider refuses to cancel one that is
+ * already over, so a refusal is checked before it counts as a failure.
+ */
+export async function stopAtProvider(driver: BillingDriver, id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await driver.cancelSubscription(id, false);
+  if (r.ok) return { ok: true };
+  const now = await driver.fetchSubscription(id);
+  if (now.ok && now.data && OVER.has(now.data.status)) return { ok: true };
+  return { ok: false, error: r.error ?? "the provider refused" };
+}
+
 export interface FollowUpSummary {
   cancelled: number;
   asked: number;
@@ -44,7 +59,7 @@ export async function runBillingFollowUps(
       out.errors.push(`${userId}: cannot stop billing, ${driver.notReadyReason ?? "billing is not configured"}.`);
     } else {
       // Immediately, not at the end of the cycle: nothing more is owed.
-      const r = await driver.cancelSubscription(account.providerSubscriptionId, false);
+      const r = await stopAtProvider(driver, account.providerSubscriptionId);
       if (r.ok) {
         account.cancelPending = false;
         account.subscriptionEndedAt = at.toISOString();
@@ -52,8 +67,24 @@ export async function runBillingFollowUps(
         out.cancelled += 1;
       } else {
         out.failed += 1;
-        out.errors.push(`${userId}: could not stop billing: ${r.error ?? "the provider refused"}.`);
+        out.errors.push(`${userId}: could not stop billing: ${r.error}.`);
       }
+    }
+  }
+
+  for (const id of account.replaced ?? []) {
+    if (!driver.ready) {
+      out.failed += 1;
+      out.errors.push(`${userId}: cannot stop a replaced subscription, ${driver.notReadyReason ?? "billing is not configured"}.`);
+      break;
+    }
+    const r = await stopAtProvider(driver, id);
+    if (r.ok) {
+      account.replaced = account.replaced?.filter((other) => other !== id);
+      out.cancelled += 1;
+    } else {
+      out.failed += 1;
+      out.errors.push(`${userId}: could not stop a replaced subscription: ${r.error}.`);
     }
   }
 
@@ -89,7 +120,7 @@ export async function runBillingFollowUps(
 export async function runAllBillingFollowUps(driver: BillingDriver, at: Date = new Date()): Promise<FollowUpSummary> {
   const total: FollowUpSummary = { cancelled: 0, asked: 0, failed: 0, errors: [] };
   for (const a of allBillingAccounts()) {
-    if (!a.cancelPending && !a.concernPending) continue;
+    if (!a.cancelPending && !a.concernPending && !a.replaced?.length) continue;
     const r = await runBillingFollowUps(a.userId, driver, at);
     total.cancelled += r.cancelled;
     total.asked += r.asked;

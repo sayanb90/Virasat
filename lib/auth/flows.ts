@@ -315,6 +315,36 @@ export async function sendHolderCode(email: string, owner: { language?: string }
   await sendCode("confirm", email, owner);
 }
 
+/**
+ * For the plans page on our website (lib/billing/visit.ts). A code, never the
+ * password: the password locks the notes, and is only ever typed in the app.
+ * An unknown address gets a code nobody receives, so the answers are the
+ * same and do not show who has an account.
+ */
+export async function sendBillingCode(rawEmail: unknown): Promise<Outcome<{ sent: true }>> {
+  const email = normaliseEmail(rawEmail);
+  if (!email) return fail(400, "Please enter a valid email address.");
+  const user = store.userByEmail(email);
+  if (user) await sendCode("billing", user.email, user);
+  else {
+    store.emailCodes.set(store.codeKey("billing", email), {
+      codeHash: slowHash(randomHex(16)),
+      attempts: 0,
+      expiresAt: nowMs() + POLICY.codeTtlMs,
+    });
+  }
+  return ok({ sent: true });
+}
+
+export function checkBillingCode(rawEmail: unknown, code: unknown): Outcome<UserRecord> {
+  const email = normaliseEmail(rawEmail);
+  if (!email) return fail(400, "Please enter a valid email address.");
+  const checked = checkCode("billing", email, code);
+  if (!checked.ok) return checked;
+  const user = store.userByEmail(email);
+  return user ? ok(user) : fail(400, "That code is not right. Please check the email and try again.");
+}
+
 export function checkHolderCode(email: string, code: unknown): Outcome<true> {
   return checkCode("confirm", email, code);
 }

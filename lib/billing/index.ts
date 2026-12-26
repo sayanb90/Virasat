@@ -46,6 +46,9 @@ export function resolveDriver(): BillingDriver {
         async createCheckout() {
           return { ok: false, error: "No billing driver configured." };
         },
+        async createPaymentLink() {
+          return { ok: false, error: "No billing driver configured." };
+        },
         async createSubscription() {
           return { ok: false, error: "No billing driver configured." };
         },

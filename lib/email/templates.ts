@@ -187,7 +187,7 @@ export function billingConcern(
  * own. Every sign-in email still follows THE RULE above.
  */
 
-export type CodeEmailPurpose = "signup" | "new-device" | "reset" | "recover" | "confirm";
+export type CodeEmailPurpose = "signup" | "new-device" | "reset" | "recover" | "confirm" | "billing";
 
 export function verificationCode(
   ctx: TemplateContext,
