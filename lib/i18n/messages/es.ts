@@ -101,4 +101,10 @@ export const es: Messages = {
   "push.release.first": "Alguien nos ha comunicado que usted ha fallecido. Abra legaCrypt para detenerlo.",
   "push.recovery.title": "¿Alguien intenta entrar en su legaCrypt?",
   "push.recovery.body": "Alguien ha empezado a usar su Recovery Kit. Abra legaCrypt para detenerlo si no es usted.",
+
+  // Our emails to the Owner do not arrive (SCRUM-87).
+  "check.unreachable.subject": "No podemos contactar con {owner}",
+  "check.unreachable.witness": "{owner} usa legaCrypt para guardar documentos importantes para su familia y le nombró a usted como testigo. De vez en cuando le preguntamos si está bien, pero nuestros correos ya no le llegan. Por eso no sabemos cómo está, y quizá no sepa que le estamos preguntando.",
+  "check.unreachable.beneficiary": "{owner} usa legaCrypt para guardar documentos importantes para su familia y le nombró a usted para recibirlos. De vez en cuando le preguntamos si está bien, pero nuestros correos ya no le llegan. Por eso no sabemos cómo está, y quizá no sepa que le estamos preguntando.",
+  "push.ladder.body": "Nuestros correos no le llegan. Abra legaCrypt y díganos que está bien.",
 };

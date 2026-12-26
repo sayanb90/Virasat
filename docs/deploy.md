@@ -134,6 +134,57 @@ anything over 1 MB by default. If you change `API_LOCAL_PORT`, change the
 
 Then, from §3: `docker compose up -d --build` and the health check.
 
+## 3c. Telling legaCrypt about bounced emails
+
+legaCrypt takes an Owner's silence as a sign that something may have
+happened. That is only fair while our emails reach them, so Brevo must tell
+the server what became of each one.
+
+1. Put a new secret in `deploy/.env` as `BREVO_WEBHOOK_TOKEN`
+   (`openssl rand -hex 32`; under 32 characters it is refused), then
+   `docker compose up -d api`. If it is missing, the API says so in its log
+   when it starts, and refuses every report.
+2. In Brevo: your account name (bottom left) → **Integrations → Webhooks →
+   Add webhook → Outbound webhook**.
+   - URL: `https://legacrypt.tensortlabs.com/api/email/webhook`
+   - Authentication: **Token authentication**, with the value of
+     `BREVO_WEBHOOK_TOKEN`
+   - Sending: one at a time (batches work too)
+3. Event category **Transactional email**. Leave on exactly these, and turn
+   the others off:
+   **Delivered, Soft bounced, Hard bounced, Invalid email, Blocked, Spam,
+   Unsubscribed**.
+   Never leave out Delivered: it is how legaCrypt learns that an address works
+   again.
+4. Use **Send test request** on one event. Brevo should show a 200 answer. On
+   401 the token did not arrive as `Authorization: Bearer <token>`: choose no
+   authentication instead and add a header named `X-Legacrypt-Webhook-Token`
+   with the same value.
+
+The same webhook can be made with Brevo's API (`POST /v3/webhooks`), with
+`"type": "transactional"`, `"auth": {"type": "bearer", "token": "..."}` and
+`"events": ["delivered", "softBounce", "hardBounce", "invalid", "blocked",
+"spam", "unsubscribed"]`.
+
+What legaCrypt does with it:
+
+- **The Owner's address does not work:** the 21 days before a release are put
+  on hold unless their phone took the alert, and start again in full when a
+  warning gets through. The job log says `release held`. Reminders also go
+  to their phone, and the people they named are told that we cannot reach
+  them, not that they have not answered.
+- **A Witness's or Beneficiary's address does not work:** the app asks the
+  Owner to correct it.
+
+**An address that bounced stays blocked in Brevo**, so it cannot recover by
+itself: after a hard bounce or a spam complaint Brevo sends nothing more
+there, and reports every later email as blocked. When the person's mailbox
+works again, unblock it: **CRM → Contacts →** the person **→ Preferences →
+Transactional emails → Subscribed**, or `DELETE
+/v3/smtp/blockedContacts/{email}` with the API. The next email that arrives
+clears the warning in legaCrypt. Do not unblock someone who asked not to be
+written to.
+
 ## 4. Upgrading
 
 ```bash

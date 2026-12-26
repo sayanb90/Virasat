@@ -26,6 +26,8 @@ const apiServerEnv = {
   // machine. The ladder goes to the signed-in account, which the specs
   // create as owner@legacrypt.test (e2e/support/app.ts).
   EMAIL_DRIVER: "console",
+  // Lets e2e/bounces.spec.ts bounce an email through the real webhook route.
+  BREVO_WEBHOOK_TOKEN: "for-the-e2e-tests-only-0123456789abcdef",
   EMAIL_FROM: "legaCrypt <hello@legacrypt.test>",
   // Emailed links open in a browser, so they point at the web host — which
   // in the split topology is the API host.

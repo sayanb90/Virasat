@@ -3,7 +3,8 @@
  *
  * Until the real database (the Runbook (Notion), blocker 1), this is how data
  * survives a restart: the accounts and sessions (lib/auth/store.ts), every
- * vault (lib/state/mockDatabase.ts), the email outbox and the billing ledger.
+ * vault (lib/state/mockDatabase.ts), the email outbox, the
+ * contact log and the billing ledger.
  * `npm run db:mock` writes one of these files; a server started with
  * DATA_FILE pointing at it loads it, and saves back as things change.
  *
@@ -21,6 +22,7 @@ import { dirname } from "node:path";
 import { authStore, type AuthSnapshot } from "../auth/store";
 import { restoreVaults, snapshotVaults, type VaultSnapshot } from "../state/mockDatabase";
 import { restoreOutbox, snapshotOutbox, type OutboxSnapshot } from "../email/outbox";
+import { listContacts, restoreContacts, type ContactEntry } from "../contact/log";
 import { restoreLedger, snapshotLedger, type LedgerSnapshot } from "../billing/ledger";
 import { restoreBillingAccounts, snapshotBillingAccounts, type BillingAccount } from "../billing/accounts";
 
@@ -37,6 +39,8 @@ export interface Snapshot {
   ledger: LedgerSnapshot;
   /** Each Owner's entitlement. Absent in a file written before billing was linked to accounts. */
   billing?: BillingAccount[];
+  /** The contact log, newest first. Absent in a file written before there was one. */
+  contacts?: ContactEntry[];
 }
 
 export function takeSnapshot(now: Date = new Date()): Snapshot {
@@ -49,6 +53,7 @@ export function takeSnapshot(now: Date = new Date()): Snapshot {
     outbox: snapshotOutbox(),
     ledger: snapshotLedger(),
     billing: snapshotBillingAccounts(),
+    contacts: listContacts(),
   };
 }
 
@@ -63,6 +68,7 @@ export function restoreSnapshot(snap: Snapshot): void {
   restoreOutbox(snap.outbox);
   restoreLedger(snap.ledger);
   restoreBillingAccounts(snap.billing);
+  restoreContacts(snap.contacts);
 }
 
 /** Writes atomically (a temporary file, then a rename), readable by the owner only. */

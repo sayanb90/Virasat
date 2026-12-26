@@ -53,10 +53,14 @@ function everyEmail(lang: LanguageCode, owner = "Meera", person = "Anil"): Array
       `check ${role}`,
       templates.checkOnOwner(ctx, { to, name: person, ownerName: owner, role, cycleKey: "c", holderId: "h", invitation: "S" }),
     ]),
-    ["confirm", templates.confirmOtherSide(ctx, { to, name: person, ownerName: owner, confirmerName: person, invitation: "S", ...ids })],
+    ...(["witness", "beneficiary"] as const).map((role): [string, EmailMessage] => [
+      `check ${role}, Owner unreachable`,
+      templates.checkOnOwner(ctx, { to, name: person, ownerName: owner, role, cycleKey: "c", holderId: "h", invitation: "S", unreachable: true }),
+    ]),
+    ["confirm", templates.confirmOtherSide(ctx, { to, name: person, ownerName: owner, confirmerName: person, invitation: "S", role: "witness", ...ids })],
     ["warning dated", templates.releaseWarning(ctx, { to, ownerName: owner, confirmers: [person, owner], deliverOn: at, stopToken: "t", step: "s", ...ids })],
     ["warning first", templates.releaseWarning(ctx, { to, ownerName: owner, confirmers: [person], stopToken: "t", step: "s", ...ids })],
-    ["stopped", templates.releaseStopped(ctx, { to, name: person, ownerName: owner, ...ids })],
+    ["stopped", templates.releaseStopped(ctx, { to, name: person, ownerName: owner, role: "witness", ...ids })],
     ...[1, 2].map((parts): [string, EmailMessage] => [
       `pdf ${parts}`,
       templates.familyPdf(ctx, { to, name: person, ownerName: owner, part: 1, parts, pdfBase64: "", ...ids }),

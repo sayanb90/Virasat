@@ -80,3 +80,30 @@ Feature: Releasing an Owner's notes
     Then the Owner should be told nothing is missing
     When the Owner removes Witness "imran"
     Then the Owner should be told a Witness is missing
+
+  # Silence only means something while our emails arrive.
+  Scenario: The notes do not go out while our emails to the Owner bounce
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And the provider reports that our last email to the Owner bounced
+    And 60 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+    And the release should be on hold
+
+  Scenario: When an email reaches the Owner again, they get all 21 days
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And 15 days go by with the check-in job running daily
+    And the provider reports that our last email to the Owner bounced
+    And 10 days go by with the check-in job running daily
+    And the provider reports that our last email to the Owner arrived
+    And 21 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+    When 1 day goes by with the check-in job running daily
+    Then "anita@example.com" should have received the notes and then, separately, the code
+
+  Scenario: People are asked to check on an Owner we cannot reach, without calling it silence
+    Given our emails to the Owner bounce
+    When 365 days go by with the check-in job running daily
+    Then "priya@example.com" should have been told we cannot reach the Owner
+    And nobody should have received the Owner's notes

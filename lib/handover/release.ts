@@ -9,7 +9,10 @@
  *      arriving first asks the other side to confirm too.
  *   3. 21 days pass, counted from the first warning to the Owner that was
  *      accepted for sending (email or phone). If none is, the release waits:
- *      nothing is delivered behind the Owner's back. Throughout, the Owner
+ *      nothing is delivered behind the Owner's back. The same if we learn
+ *      later that our emails to them bounce and no phone took the alert: the
+ *      wait is held, and all 21 days start again when a warning gets
+ *      through. Throughout, the Owner
  *      is warned on every channel, and one tap ("I am here"), a check-in, or a new handover code stops it.
  *   4. The server combines the three pieces into the handover code, emails
  *      each Beneficiary their PDF and then, separately, the code, and
@@ -31,6 +34,7 @@ import {
   invitationSubject,
   releaseStopped,
   releaseWarning,
+  releaseWarningKey,
 } from "../email/templates";
 import {
   allVaults,
@@ -55,6 +59,8 @@ export const WARNING_DAYS = [0, 7, 14, 18, 20] as const;
 
 interface Owner {
   userId: string;
+  /** The same, by the name templateContext reads it from. */
+  id: string;
   name: string;
   email: string;
   language?: string;
@@ -73,7 +79,7 @@ function fail<T = never>(status: number, error: string): Outcome<T> {
 
 function ownerOf(userId: string): Owner | null {
   const user = authStore.users.get(userId);
-  return user ? { userId, name: user.name, email: user.email, language: user.language } : null;
+  return user ? { userId, id: userId, name: user.name, email: user.email, language: user.language } : null;
 }
 
 /** The person whose link this is, in whichever Owner's vault names them. */
@@ -148,7 +154,7 @@ export function holderView(linkId: unknown): Outcome<{
 export async function requestHolderCode(linkId: unknown): Promise<Outcome<{ sentTo: string }>> {
   const found = findByLink(linkId);
   if (!found) return fail(404, NOT_FOUND);
-  await sendHolderCode(found.holder.email, found.owner);
+  await sendHolderCode(found.holder.email, found.owner, { role: found.role, id: found.holder.id });
   return { ok: true, data: { sentTo: maskEmail(found.holder.email) } };
 }
 
@@ -220,6 +226,7 @@ export async function confirmDeath(
             name: person.name,
             ownerName: owner.name,
             confirmerName: holder.name,
+            role: other,
             releaseId: release.id,
             holderId: person.id,
             invitation: invitationSubject(owner, person),
@@ -233,6 +240,31 @@ export async function confirmDeath(
   return { ok: true, data: { state: stateOf(release), deliverOn: release.coolingOffEndsAt } };
 }
 
+/** A step's name, for its email and its alert. After a hold the steps are new messages. */
+const stepName = (release: ReleaseRecord, step: string): string => (release.held ? `${step}.${release.held}` : step);
+
+/** The first warning that names a date: the 21 days are counted from it. */
+const FIRST_DATED = "cool-0";
+
+/** Whether this is the email the Owner's 21 days are counted from. */
+export function startedTheWait(vault: MockZeroKnowledgeDatabase, key: string): boolean {
+  const release = vault.getRelease();
+  return Boolean(release) && key === releaseWarningKey(release!.id, stepName(release!, FIRST_DATED));
+}
+
+/**
+ * Our emails to the Owner do not arrive, so they may not know that anyone
+ * has reported them dead: their silence must not run the 21 days out. An
+ * alert their phone accepted is a warning too, and then the wait goes on.
+ */
+export function holdRelease(vault: MockZeroKnowledgeDatabase, at: Date): void {
+  const release = vault.getRelease();
+  if (!release?.coolingOffEndsAt || release.deliveredAt) return;
+  const first = stepName(release, FIRST_DATED);
+  if (release.pushedSteps?.includes(first)) return;
+  vault.holdRelease(at, alreadySent(releaseWarningKey(release.id, first)));
+}
+
 /**
  * Warns the Owner by email and on their phones. Each channel is tried
  * whatever the other did, and each is sent once a step. True when a warning
@@ -241,6 +273,10 @@ export async function confirmDeath(
  * The first warning that names a date starts the 21 days: it promises a date
  * 21 days from now, and only once a channel has accepted it does that become
  * the delivery date. Until then `runRelease` delivers nothing.
+ *
+ * While we know our emails to the Owner do not arrive, "accepted" is worth
+ * nothing: the email is still tried, once a day, because its arrival is how
+ * we learn that the address works again. It starts nothing itself.
  */
 async function warnOwner(
   owner: Owner,
@@ -257,6 +293,9 @@ async function warnOwner(
       ? new Date(release.coolingOffEndsAt)
       : undefined;
 
+  const name = stepName(release, step);
+  const lost = vault.ownerNotReached(owner.email);
+
   const message = releaseWarning(templateContext(owner), {
     to: owner.email,
     ownerName: owner.name,
@@ -264,29 +303,34 @@ async function warnOwner(
     deliverOn,
     stopToken: release.stopToken,
     releaseId: release.id,
-    step,
+    // A key of its own each day: a provider may refuse one it has seen.
+    step: lost ? `${name}@${at.toISOString().slice(0, 10)}` : name,
   });
   const sent = await sendEmail(message);
-  const emailedNow = sent.ok && !sent.skipped;
 
   let pushedNow = false;
-  if (!release.pushedSteps?.includes(step)) {
+  if (!release.pushedSteps?.includes(name)) {
     const lang = languageFor(owner);
     const days = deliverOn ? Math.max(1, Math.ceil((deliverOn.getTime() - at.getTime()) / DAY)) : 0;
     const phones = await notifyOwnerPhones(owner.userId, {
       title: text(lang, "push.release.title"),
       body: text(lang, !deliverOn ? "push.release.first" : days === 1 ? "push.release.one" : "push.release.many", { days }),
       data: { route: "/heartbeat" },
+      key: `push-release-warning:${release.id}:${name}`,
     });
     pushedNow = phones > 0;
   }
 
+  // Asked again: a bounce can be reported while the alert was being sent.
+  const arrives = !lost && !vault.ownerNotReached(owner.email);
+  const emailedNow = arrives && sent.ok && !sent.skipped;
+
   // The Owner may have stopped it, or a new one may have started, meanwhile.
   if (vault.getRelease()?.id !== release.id) return emailedNow || pushedNow;
-  if (pushedNow) vault.markWarningPushed(step);
+  if (pushedNow) vault.markWarningPushed(name);
   // alreadySent: this step went out before, but the server stopped before it
   // could write that down. A copy still being sent elsewhere does not count.
-  if (startsWindow && deliverOn && (emailedNow || pushedNow || alreadySent(message.idempotencyKey))) {
+  if (startsWindow && deliverOn && (emailedNow || pushedNow || (arrives && alreadySent(message.idempotencyKey)))) {
     vault.markOwnerWarned(at, deliverOn);
   }
   return emailedNow || pushedNow;
@@ -306,6 +350,7 @@ async function stop(found: { vault: MockZeroKnowledgeDatabase; owner: Owner }, r
         to: person.email,
         name: person.name,
         ownerName: found.owner.name,
+        role: c === stopped.witness ? "witness" : "beneficiary",
         releaseId: stopped.id,
         holderId: person.id,
       })
@@ -373,6 +418,9 @@ export async function runRelease(
   if (!owner) return out;
 
   vault.expireLoneConfirmation(at);
+  // A report does this as it arrives; asked again here so that no path to
+  // the delivery below goes round it.
+  if (vault.ownerNotReached(owner.email)) holdRelease(vault, at);
   const release = vault.getRelease();
   if (!release || release.deliveredAt) return out;
 

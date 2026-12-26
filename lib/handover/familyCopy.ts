@@ -44,6 +44,8 @@ export interface HandoverStatus {
   readiness: { ready: boolean; missing: Array<"code" | "witness" | "beneficiary"> };
   /** We have started asking the Owner, or their people, whether all is well. */
   checkInDue: boolean;
+  /** Whose emails from us do not arrive (lib/contact/reach.ts). */
+  emailTrouble: { owner: boolean; people: Array<{ id: string; name: string; role: "witness" | "beneficiary" }> };
 }
 
 export async function fetchHandoverStatus(signal?: AbortSignal): Promise<HandoverStatus> {

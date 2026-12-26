@@ -24,6 +24,10 @@ function snapshot(): Snapshot {
       seen: ["b"],
     },
     ledger: { entries: [{ eventId: "evt-1", type: "t", outcome: "applied", at: "1" }], applied: ["evt-1"] },
+    contacts: [
+      { type: "report", entryId: "c-2", at: "2", occurredAt: "2", reportId: "r-1", attemptId: "c-1", messageId: "m-1", result: "delivered" },
+      { type: "attempt", entryId: "c-1", at: "1", role: "owner", id: "user-1", ownerId: "user-1", channel: "email", kind: "ladder", key: "b", provider: "console", messageId: "m-1", outcome: "accepted" },
+    ],
     billing: [{ userId: "user-1", reference: "lc_1", state: "past_due" } as unknown as BillingAccount],
   };
 }
@@ -44,6 +48,8 @@ describe("snapshot ↔ rows", () => {
       "auth.users",
       "auth.usersByEmail",
       "billing.account",
+      "contact.entry",
+      "contact.entry",
       "ledger.applied",
       "ledger.entry",
       "outbox.entry",

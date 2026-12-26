@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { NAV_ITEMS } from "@/lib/nav";
-import { ACTIVITY } from "@/lib/state/activity";
+import { ACTIVITY, ARRIVAL } from "@/lib/state/activity";
 import { CYCLE_OPTIONS, VACATION_PRESETS } from "@/lib/state/heartbeatMachine";
 import { COUNTRY_OPTIONS } from "@/lib/taxonomy";
 
@@ -22,6 +22,7 @@ export const EXPLAINED: Record<string, () => string[]> = {
   "entry.about": () => Object.values(ACTIVITY).map((a) => a.about),
   "entry.title": () => Object.values(ACTIVITY).map((a) => a.title),
   "entry.details": () => Object.values(ACTIVITY).map((a) => a.details),
+  "ARRIVAL[log.arrival]": () => Object.values(ARRIVAL),
   'COUNTRY_OPTIONS.find((c) => c.code === country)?.name ?? ""': () => COUNTRY_OPTIONS.map((o) => o.name),
   "o.name": () => COUNTRY_OPTIONS.map((o) => o.name),
   "option.name": () => COUNTRY_OPTIONS.map((o) => o.name),

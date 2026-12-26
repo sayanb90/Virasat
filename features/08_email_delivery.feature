@@ -22,6 +22,7 @@ Feature: Email delivery
       | critical           |
       | billing-concern    |
       | check-on-owner     |
+      | check-on-owner-unreachable |
       | confirm-other-side |
       | release-warning    |
       | release-stopped    |
@@ -53,6 +54,7 @@ Feature: Email delivery
     Examples:
       | template           |
       | check-on-owner     |
+      | check-on-owner-unreachable |
       | confirm-other-side |
       | release-warning    |
       | release-stopped    |

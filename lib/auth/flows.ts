@@ -38,6 +38,7 @@ import {
   passwordChanged,
   recoveryStarted,
   verificationCode,
+  type Holder,
 } from "../email/templates";
 import type {
   CodePurpose,
@@ -54,6 +55,7 @@ import type {
 } from "./types";
 import { ARGON2ID, isAcceptableKdf, kdfNeedsUpgrade, pickKdf } from "../crypto/kdfPolicy";
 import { sendPush } from "../push";
+import { recordAttempt } from "../contact/log";
 
 /* ---------------------------------------------------------------------- */
 /* Policy                                                                 */
@@ -265,7 +267,7 @@ export function userFor(session: SessionRecord): UserRecord | null {
 /* ---------------------------------------------------------------------- */
 
 /** `reader` is whose language the email is in: the account it belongs to, or one about to exist. */
-async function sendCode(purpose: CodePurpose, email: string, reader: { language?: string } | undefined): Promise<void> {
+async function sendCode(purpose: CodePurpose, email: string, reader: { language?: string; id?: string } | undefined, holder?: Holder): Promise<void> {
   const code = sixDigitCode();
   store.emailCodes.set(store.codeKey(purpose, email), {
     codeHash: slowHash(code),
@@ -276,7 +278,7 @@ async function sendCode(purpose: CodePurpose, email: string, reader: { language?
     store.lastCodesForTesting.set(email, code);
   }
   await sendEmail(
-    verificationCode(templateContext(reader), { email, code, purpose, sendId: randomHex(8) })
+    verificationCode(templateContext(reader), { email, code, purpose, sendId: randomHex(8), holder })
   );
 }
 
@@ -311,8 +313,8 @@ function checkCode(purpose: CodePurpose, email: string, code: unknown): Outcome<
  * read the inbox the Owner named. It is written in the Owner's language, like
  * everything else this family gets.
  */
-export async function sendHolderCode(email: string, owner: { language?: string }): Promise<void> {
-  await sendCode("confirm", email, owner);
+export async function sendHolderCode(email: string, owner: { language?: string; id: string }, holder: Holder): Promise<void> {
+  await sendCode("confirm", email, owner, holder);
 }
 
 /**
@@ -1138,6 +1140,7 @@ export async function beginKitRecovery(
     title: text(languageFor(user), "push.recovery.title"),
     body: text(languageFor(user), "push.recovery.body"),
     data: { kind: "recovery-started" },
+    key: `push-recovery-started:${record.id}`,
   });
 
   return ok({ recoveryToken, releasableAt: record.releasableAt });
@@ -1421,13 +1424,24 @@ export function registerPushToken(session: SessionRecord, token: unknown): Outco
  */
 export async function notifyOwnerPhones(
   userId: string,
-  message: { title: string; body: string; data?: Record<string, string> }
+  /** `key` names the alert in the contact log, as an email's idempotency key does. Nothing secret. */
+  { key, ...message }: { title: string; body: string; data?: Record<string, string>; key: string }
 ): Promise<number> {
   let delivered = 0;
   for (const device of store.devicesFor(userId)) {
     const target = store.pushTokens.get(device.id);
     if (!target || device.revokedAt) continue;
     const result = await sendPush({ ...message, token: target.token, platform: target.platform });
+    recordAttempt({
+      role: "owner",
+      id: userId,
+      ownerId: userId,
+      channel: "push",
+      key,
+      provider: target.platform,
+      outcome: result.ok ? "accepted" : "refused",
+      detail: result.ok ? undefined : result.error,
+    });
     if (result.ok) delivered++;
     else if (result.gone) store.pushTokens.delete(device.id);
   }

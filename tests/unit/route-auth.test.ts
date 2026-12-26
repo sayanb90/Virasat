@@ -49,6 +49,7 @@ const ROUTES: Record<string, Partial<Record<(typeof METHODS)[number], Entry>>> =
   "/api/billing/plans": { GET: "owner" },
   "/api/billing/subscription": { GET: "owner" },
   "/api/email": { GET: "owner" },
+  "/api/email/webhook": { POST: { rule: "public", because: "Needs the secret we gave the email provider; without one configured, refuses everything" } },
   "/api/heartbeat": { GET: "owner", POST: "owner" },
   "/api/inherited": { GET: "owner" },
   "/api/push/register": { POST: "owner" },

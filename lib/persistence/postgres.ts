@@ -1,9 +1,9 @@
 /**
  * legaCrypt - Every store, kept in Postgres.
  *
- * The stores (lib/auth/store.ts, lib/state/mockDatabase.ts, the email outbox
- * and the billing ledger) stay in memory as the working set. This module
- * loads them from Postgres at start and writes back each record that
+ * The stores (lib/auth/store.ts, lib/state/mockDatabase.ts, the email outbox,
+ * the contact log and the billing ledger) stay in memory as the working set.
+ * This module loads them from Postgres at start and writes back each record that
  * changed: after every API response (`requestPersist` in ./signal, called
  * from lib/auth/http.ts), once a second as a backstop, and once more on SIGTERM.
  * A write is one transaction, so the database is never half a change.

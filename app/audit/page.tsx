@@ -6,7 +6,7 @@ import { RefreshCw, ShieldCheck } from "lucide-react";
 import { Eyebrow, PageTitle, EmptyState } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
 import { ErrorText } from "@/components/auth/Fields";
-import { ACTIVITY, type AuditLogRecord } from "@/lib/state/activity";
+import { ACTIVITY, ARRIVAL, type AuditLogRecord } from "@/lib/state/activity";
 import { useLocale } from "@/lib/locale/LocaleProvider";
 import { apiFetch } from "@/lib/auth/client";
 
@@ -24,6 +24,7 @@ function inWords(log: AuditLogRecord, t: Translate, describe: (section: string) 
       ...(section ? { section: describe(String(section)).subcategoryLabel } : {}),
     }),
     when: t.dateTime(log.at),
+    arrival: log.arrival && t(ARRIVAL[log.arrival]),
   };
 }
 
@@ -96,7 +97,7 @@ export default function SecurityLogPage() {
               return (
                 <li key={log.id} className="rounded-[16px] border border-[var(--border)] bg-white p-4">
                   <p className="text-[18px] font-bold leading-snug text-[var(--text)]">{entry.title}</p>
-                  <p className="mt-1.5 text-[16px] leading-relaxed text-[var(--text-muted)]">{entry.details}</p>
+                  <p className="mt-1.5 text-[16px] leading-relaxed text-[var(--text-muted)]">{entry.details}{entry.arrival && ` ${entry.arrival}`}</p>
                   <p className="mt-2 text-[15px] text-[var(--text-faint)]">
                     {entry.when}
                     {entry.about && ` · ${entry.about}`}

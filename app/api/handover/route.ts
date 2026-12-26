@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isResponse, readJson, requireSession } from "@/lib/auth/http";
+import { notArriving } from "@/lib/contact/reach";
 import { isPiece } from "@/lib/handover/code";
 import { readiness, replaceHandover, stateOf } from "@/lib/handover/release";
 import { requestPersist } from "@/lib/persistence/signal";
@@ -34,6 +35,12 @@ export async function GET(req: Request) {
     })),
     readiness: readiness(db),
     checkInDue: !db.isOnVacation() && getPhaseFromElapsedDays(db.elapsedDays(), db.getSettings().checkInCycleDays).phase > 0,
+    emailTrouble: {
+      owner: db.ownerNotReached(caller.user.email),
+      people: (["witness", "beneficiary"] as const).flatMap((role) =>
+        db.holdersOf(role).filter((p) => notArriving(p.reach, p.email)).map((p) => ({ id: p.id, name: p.name, role }))
+      ),
+    },
     release: release && {
       state: stateOf(release),
       startedAt: release.startedAt,

@@ -42,6 +42,7 @@ export const PUBLIC_ROUTES: Record<string, string> = {
   "billing/web/checkout": "Needs that ticket (lib/billing/visit.ts).",
   "billing/web/cancel": "Needs that ticket (lib/billing/visit.ts).",
   "billing/webhook": "Called by the payment provider; verified by its signature.",
+  "email/webhook": "Called by the email provider; must carry the secret we gave it.",
   "test/reset": "Test harness only; 404 unless LEGACRYPT_E2E=1.",
   "test/codes": "Test harness only; 404 unless LEGACRYPT_E2E=1.",
   "test/clock": "Test harness only; 404 unless LEGACRYPT_E2E=1.",

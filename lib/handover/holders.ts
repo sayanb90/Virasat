@@ -14,9 +14,27 @@ import { readJson } from "../auth/http";
 import { requestPersist } from "../persistence/signal";
 import { MAX_WITNESSES, newLinkId, type BeneficiaryRecord, type WitnessRecord } from "../state/mockDatabase";
 import type { HolderRole } from "./code";
+import { notArriving, sameAddress } from "../contact/reach";
 
 function bad(status: number, error: string): NextResponse {
   return NextResponse.json({ success: false, error }, { status });
+}
+
+/** Why this cannot be the address of a Witness or Beneficiary, or null. `who`: the person whose address it is to be. */
+function emailProblem(email: string, caller: Caller, who?: string): NextResponse | null {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(400, "Please enter a valid email address.");
+  if (email.length > 254) return bad(400, "That name or address is too long.");
+  if (sameAddress(email, caller.user.email)) return bad(400, "That is your own address. Please name someone else.");
+  const others = [...caller.vault.getWitnesses(), ...caller.vault.getBeneficiaries()].filter((p) => p.id !== who);
+  // One person cannot be both: a Witness exists to confirm from outside
+  // the family's interest, and holding both pieces would let one person
+  // do what the rule needs two for.
+  return others.some((p) => sameAddress(p.email, email)) ? bad(409, "You have already named that person.") : null;
+}
+
+/** A Witness or Beneficiary as the Owner's screens need them: whether our emails arrive, not each report about them. */
+export function forOwner<T extends WitnessRecord | BeneficiaryRecord>({ reach, ...person }: T) {
+  return { ...person, emailNotArriving: notArriving(reach, person.email) };
 }
 
 /** A name, an email address and, for a Beneficiary, how they are related. */
@@ -25,20 +43,10 @@ export async function addHolder(req: Request, caller: Caller, role: HolderRole):
   const body = await readJson(req);
   const email = String(body.email ?? "").trim();
   const name = String(body.name ?? "").trim();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(400, "Please enter a valid email address.");
+  const problem = emailProblem(email, caller);
+  if (problem) return problem;
   if (!name) return bad(400, "Please enter their name.");
-  if (name.length > 80 || email.length > 254) return bad(400, "That name or address is too long.");
-  if (email.toLowerCase() === caller.user.email.toLowerCase()) {
-    return bad(400, "That is your own address. Please name someone else.");
-  }
-
-  const everyone = [...db.getWitnesses(), ...db.getBeneficiaries()];
-  if (everyone.some((p) => p.email.toLowerCase() === email.toLowerCase())) {
-    // One person cannot be both: a Witness exists to confirm from outside
-    // the family's interest, and holding both pieces would let one person
-    // do what the rule needs two for.
-    return bad(409, "You have already named that person.");
-  }
+  if (name.length > 80) return bad(400, "That name or address is too long.");
   if (role === "witness" && db.getWitnesses().length >= MAX_WITNESSES) {
     return bad(409, `You can name at most ${MAX_WITNESSES} Witnesses.`);
   }
@@ -58,11 +66,22 @@ export async function addHolder(req: Request, caller: Caller, role: HolderRole):
   return NextResponse.json({ success: true, person: record });
 }
 
-/** `PATCH ?id=` with `{ sent: true, language }`: the Owner says the email has gone, and in which language. */
-export async function markSent(req: Request, caller: Caller): Promise<NextResponse> {
+/**
+ * `PATCH ?id=` with `{ sent: true, language }`: the Owner says the email has
+ * gone, and in which language. Or with `{ email }`: they correct the address.
+ */
+export async function changeHolder(req: Request, caller: Caller): Promise<NextResponse> {
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return bad(400, "Missing id.");
   const body = await readJson(req);
+  if (body.email !== undefined) {
+    const email = String(body.email).trim();
+    const problem = emailProblem(email, caller, id);
+    if (problem) return problem;
+    if (!caller.vault.changeHolderEmail(id, email)) return bad(404, "That person is not on your list.");
+    requestPersist();
+    return NextResponse.json({ success: true });
+  }
   if (body.sent !== true) return bad(400, "Nothing to change.");
   const sentIn = isLanguageOn(body.language) ? body.language : "en";
   if (!caller.vault.markHolder(id, "sentAt", undefined, sentIn)) return bad(404, "That person is not on your list.");

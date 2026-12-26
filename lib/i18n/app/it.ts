@@ -1012,4 +1012,71 @@ export const it: Record<string, string> = {
     "Questa sezione riguarda un altro Paese ed è vuota.",
   "We could not load your notes. Please check your connection and try again.":
     "Non siamo riusciti a caricare le Sue note. Controlli la connessione e riprovi.",
+  // Our emails do not arrive, and the contact log (SCRUM-87).
+  "Messages we sent":
+    "Messaggi che abbiamo inviato",
+  "An email address does not work":
+    "Un indirizzo e-mail non funziona",
+  "Our emails to {name} are not arriving. Please check the address and correct it.":
+    "Le nostre e-mail a {name} non arrivano. Controlli l'indirizzo e lo corregga.",
+  "Email address corrected":
+    "Indirizzo e-mail corretto",
+  "You corrected the address of {name}. They need a new email from you.":
+    "Ha corretto l'indirizzo di {name}. Questa persona ha bisogno di una nuova e-mail da Lei.",
+  "Our emails are not reaching you":
+    "Le nostre e-mail non Le arrivano",
+  "We are not taking your silence as a sign that something has happened. Please check that your mailbox works.":
+    "Non consideriamo il Suo silenzio un segno che sia successo qualcosa. Controlli che la Sua casella di posta funzioni.",
+  "The 21 days are on hold":
+    "I 21 giorni sono in pausa",
+  "Our warnings are not reaching you. Nothing is sent to your family until one does, and then you have the full 21 days again.":
+    "I nostri avvertimenti non Le arrivano. Alla Sua famiglia non viene inviato nulla finché non Gliene arriva uno, e allora avrà di nuovo tutti i 21 giorni.",
+  "We asked if you are well":
+    "Le abbiamo chiesto se sta bene",
+  "We sent an email to your address.":
+    "Abbiamo inviato un'e-mail al Suo indirizzo.",
+  "We sent an alert to your phone.":
+    "Abbiamo inviato un avviso al Suo telefono.",
+  "We warned you about the handover":
+    "L'abbiamo avvisata della consegna",
+  "We wrote to you about your account":
+    "Le abbiamo scritto riguardo al Suo account",
+  "We wrote to a Witness":
+    "Abbiamo scritto a un testimone",
+  "We sent an email to {name}.":
+    "Abbiamo inviato un'e-mail a {name}.",
+  "We wrote to a Beneficiary":
+    "Abbiamo scritto a un beneficiario",
+  "We wrote to someone you named":
+    "Abbiamo scritto a una persona indicata da Lei",
+  "We sent an email to a person you have since removed.":
+    "Abbiamo inviato un'e-mail a una persona che nel frattempo ha rimosso.",
+  "It arrived.":
+    "Il messaggio è arrivato.",
+  "It could not be delivered this time.":
+    "Questa volta non è stato possibile consegnarlo.",
+  "It did not arrive. The address may be wrong.":
+    "Il messaggio non è arrivato. L'indirizzo potrebbe essere sbagliato.",
+  "It was marked as unwanted, so our next emails may not arrive.":
+    "È stato segnato come indesiderato, quindi le nostre prossime e-mail potrebbero non arrivare.",
+  "It could not be sent.":
+    "Non è stato possibile inviarlo.",
+  "We write to {email} when we have not heard from you, and those emails do not arrive. Please check that this mailbox still works.":
+    "Scriviamo a {email} quando non abbiamo Sue notizie, e quelle e-mail non arrivano. Controlli che questa casella funzioni ancora.",
+  "Until it does, please open legaCrypt now and then and tell us you are well. You can also turn on alerts on your phone.":
+    "Fino ad allora, apra legaCrypt ogni tanto e ci dica che sta bene. Può anche attivare gli avvisi sul telefono.",
+  "Our emails to {name} are not arriving":
+    "Le nostre e-mail a {name} non arrivano",
+  "The address you gave us does not work, so we could not reach them when it matters.":
+    "L'indirizzo che ci ha dato non funziona, quindi non potremmo raggiungere questa persona nel momento del bisogno.",
+  "Correct the address":
+    "Correggi l'indirizzo",
+  "This address does not work":
+    "Questo indirizzo non funziona",
+  "Our emails to {name} are not arriving. Please ask them for their right address and correct it here.":
+    "Le nostre e-mail a {name} non arrivano. Chieda l'indirizzo giusto e lo corregga qui.",
+  "After that, please send them their email again. The link in the old one stops working.":
+    "Dopo, invii di nuovo l'e-mail a questa persona. Il link in quella vecchia smette di funzionare.",
+  "We could not save the new address. Please check your connection and try again.":
+    "Non siamo riusciti a salvare il nuovo indirizzo. Controlli la connessione e riprovi.",
 };

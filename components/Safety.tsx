@@ -64,7 +64,7 @@ export function SafetyProvider({ children }: { children: React.ReactNode }) {
   const status = mine?.status ?? null;
   const light: SafetyLight = !mine
     ? "checking"
-    : status?.release || status?.checkInDue
+    : status?.release || status?.checkInDue || status?.emailTrouble.owner || status?.emailTrouble.people.length
       ? "attention"
       : mine.reached
         ? "well"

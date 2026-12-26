@@ -1,4 +1,5 @@
 import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "../types";
+import { brevoWebhook } from "./brevoWebhook";
 
 /**
  * The development and test driver. Sends nothing; records everything.
@@ -7,11 +8,15 @@ import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "../typ
  * mail to the log, not post it to a provider with someone's real address on
  * it — and tests need to assert what *would* have gone out without a network
  * call or an API key.
+ *
+ * It reads Brevo's delivery reports, with the same secret and the same
+ * checks, so the tests can bounce an email through the real route.
  */
-export function createConsoleDriver(): EmailDriver {
+export function createConsoleDriver(webhookToken?: string): EmailDriver {
   return {
     name: "console",
     ready: true,
+    webhook: brevoWebhook(webhookToken),
 
     async send(message: EmailMessage, from: EmailAddress): Promise<SendResult> {
       if (process.env.NODE_ENV !== "test") {

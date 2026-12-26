@@ -42,12 +42,16 @@ import { list, longDate, longDateTime } from "../i18n/format";
 import { withLanguage } from "../i18n/link";
 import { html, text } from "../i18n/translate";
 import type { EmailAttachment, EmailMessage } from "./types";
+import type { ContactPerson } from "../contact/log";
+import type { HolderRole } from "../handover/code";
 
 export interface TemplateContext {
   /** Absolute base URL for links, e.g. https://legacrypt.app */
   appUrl: string;
   /** The Owner's language. English when absent. */
   lang?: LanguageCode;
+  /** Whose account the email is about, for the contact log. Absent before there is an account. */
+  ownerId?: string;
 }
 
 const langOf = (ctx: TemplateContext): LanguageCode => ctx.lang ?? "en";
@@ -83,6 +87,17 @@ function toHtml(lang: LanguageCode, subject: string, paragraphs: string[], cta?:
 type Paragraph = { key: MessageKey; params?: Params } | { code: string };
 const p = (key: MessageKey, params?: Params): Paragraph => ({ key, params });
 
+/** Which Witness or Beneficiary an email is for. */
+export interface Holder {
+  role: HolderRole;
+  id: string;
+}
+
+function personFor({ ownerId }: TemplateContext, holder?: Holder): ContactPerson {
+  if (holder) return { ...holder, ownerId };
+  return ownerId ? { role: "owner", id: ownerId, ownerId } : { role: "other" };
+}
+
 /** Builds both parts of an email from the same paragraphs, so they cannot drift apart. */
 function message(
   ctx: TemplateContext,
@@ -93,6 +108,8 @@ function message(
     idempotencyKey: string;
     cta?: { label: MessageKey; url: string };
     attachments?: EmailAttachment[];
+    /** The Witness or Beneficiary it is for. Without one, it is for the Owner. */
+    holder?: Holder;
   }
 ): EmailMessage {
   const lang = langOf(ctx);
@@ -110,6 +127,7 @@ function message(
     text: [...plain, ...(cta ? ["", cta.url] : []), "", SIGN_OFF].join("\n"),
     html: toHtml(lang, subject, rich, cta),
     idempotencyKey: m.idempotencyKey,
+    person: personFor(ctx, m.holder),
     ...(m.attachments ? { attachments: m.attachments } : {}),
   };
 }
@@ -191,7 +209,7 @@ export type CodeEmailPurpose = "signup" | "new-device" | "reset" | "recover" | "
 
 export function verificationCode(
   ctx: TemplateContext,
-  args: { email: string; code: string; purpose: CodeEmailPurpose; sendId: string }
+  args: { email: string; code: string; purpose: CodeEmailPurpose; sendId: string; /** For "confirm": who is confirming. */ holder?: Holder }
 ): EmailMessage {
   return message(ctx, {
     to: { email: args.email },
@@ -204,6 +222,7 @@ export function verificationCode(
       p("code.ignore"),
     ],
     idempotencyKey: `code:${args.purpose}:${args.sendId}`,
+    holder: args.holder,
   });
 }
 
@@ -292,30 +311,35 @@ export function invitationSubject(
 /**
  * To everyone the Owner named, when the check-in ladder ends unanswered.
  * The ladder alone never releases anything: it asks people to check.
+ *
+ * `unreachable`: our emails to the Owner do not arrive. Then "we have not
+ * heard from them" would be unfair to the Owner and frighten the family for
+ * nothing. It says what we know, and asks them to pass it on.
  */
 export function checkOnOwner(
   ctx: TemplateContext,
-  args: { to: string; name: string; ownerName: string; role: "witness" | "beneficiary"; cycleKey: string; holderId: string; /** Subject of the Owner's own email to them. */ invitation: string }
+  args: { to: string; name: string; ownerName: string; role: "witness" | "beneficiary"; cycleKey: string; holderId: string; /** Subject of the Owner's own email to them. */ invitation: string; unreachable?: boolean }
 ): EmailMessage {
   const owner = args.ownerName;
   return message(ctx, {
     to: { email: args.to, name: args.name },
-    subject: ["check.subject", { owner }],
+    subject: [args.unreachable ? "check.unreachable.subject" : "check.subject", { owner }],
     paragraphs: [
       p("hello", { name: args.name }),
-      p(`check.${args.role}`, { owner }),
+      p(args.unreachable ? `check.unreachable.${args.role}` : `check.${args.role}`, { owner }),
       p("check.please"),
       p("check.passed", { owner, subject: args.invitation }),
       p("check.rule", { owner }),
     ],
     idempotencyKey: `check-on-owner:${args.cycleKey}:${args.holderId}`,
+    holder: { role: args.role, id: args.holderId },
   });
 }
 
 /** One side has confirmed; the other side is asked to confirm too, if it is true. */
 export function confirmOtherSide(
   ctx: TemplateContext,
-  args: { to: string; name: string; ownerName: string; confirmerName: string; releaseId: string; holderId: string; /** Subject of the Owner's own email to them. */ invitation: string }
+  args: { to: string; name: string; ownerName: string; confirmerName: string; role: HolderRole; releaseId: string; holderId: string; /** Subject of the Owner's own email to them. */ invitation: string }
 ): EmailMessage {
   const names = { owner: args.ownerName, confirmer: args.confirmerName };
   return message(ctx, {
@@ -328,8 +352,11 @@ export function confirmOtherSide(
       p("confirm.nottrue"),
     ],
     idempotencyKey: `confirm-other-side:${args.releaseId}:${args.holderId}`,
+    holder: { role: args.role, id: args.holderId },
   });
 }
+
+export const releaseWarningKey = (releaseId: string, step: string): string => `release-warning:${releaseId}:${step}`;
 
 /**
  * The Owner's warning, on every channel, throughout the 21 days. One tap
@@ -362,14 +389,14 @@ export function releaseWarning(
       p(`warning.${stage}.action`),
     ],
     cta: { label: "warning.button", url: link(ctx, withLanguage(`/handover/stop#${encodeURIComponent(args.stopToken)}`, lang)) },
-    idempotencyKey: `release-warning:${args.releaseId}:${args.step}`,
+    idempotencyKey: releaseWarningKey(args.releaseId, args.step),
   });
 }
 
 /** To the people who confirmed, when the Owner stops a release. */
 export function releaseStopped(
   ctx: TemplateContext,
-  args: { to: string; name: string; ownerName: string; releaseId: string; holderId: string }
+  args: { to: string; name: string; ownerName: string; role: HolderRole; releaseId: string; holderId: string }
 ): EmailMessage {
   const owner = args.ownerName;
   return message(ctx, {
@@ -377,6 +404,7 @@ export function releaseStopped(
     subject: ["stopped.subject", { owner }],
     paragraphs: [p("hello", { name: args.name }), p("stopped.told", { owner }), p("stopped.thanks")],
     idempotencyKey: `release-stopped:${args.releaseId}:${args.holderId}`,
+    holder: { role: args.role, id: args.holderId },
   });
 }
 
@@ -411,6 +439,7 @@ export function familyPdf(
       p("pdf.private"),
     ],
     idempotencyKey: `handover-pdf:${args.releaseId}:${args.beneficiaryId}:${args.part}`,
+    holder: { role: "beneficiary", id: args.beneficiaryId },
     attachments: [
       {
         filename: `${text(langOf(ctx), several ? "pdf.filename.part" : "pdf.filename", { ...params, owner: safeName })}.pdf`,
@@ -438,5 +467,6 @@ export function handoverCode(
       p("handover.keep"),
     ],
     idempotencyKey: `handover-code:${args.releaseId}:${args.beneficiaryId}`,
+    holder: { role: "beneficiary", id: args.beneficiaryId },
   });
 }

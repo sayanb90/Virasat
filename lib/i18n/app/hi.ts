@@ -1012,4 +1012,71 @@ export const hi: Record<string, string> = {
     "यह हिस्सा किसी दूसरे देश के लिए है, और इसमें कुछ नहीं है।",
   "We could not load your notes. Please check your connection and try again.":
     "हम आपके नोट्स लोड नहीं कर पाए। कृपया अपना इंटरनेट जाँचें और फिर कोशिश करें।",
+  // Our emails do not arrive, and the contact log (SCRUM-87).
+  "Messages we sent":
+    "हमारे भेजे हुए संदेश",
+  "An email address does not work":
+    "एक ईमेल पता काम नहीं कर रहा है",
+  "Our emails to {name} are not arriving. Please check the address and correct it.":
+    "{name} को भेजे गए हमारे ईमेल नहीं पहुँच रहे हैं। कृपया पता जाँचें और उसे ठीक करें।",
+  "Email address corrected":
+    "ईमेल पता ठीक किया गया",
+  "You corrected the address of {name}. They need a new email from you.":
+    "आपने {name} का पता ठीक किया। उन्हें आपसे नया ईमेल चाहिए।",
+  "Our emails are not reaching you":
+    "हमारे ईमेल आप तक नहीं पहुँच रहे हैं",
+  "We are not taking your silence as a sign that something has happened. Please check that your mailbox works.":
+    "हम आपकी चुप्पी का यह मतलब नहीं निकाल रहे कि कुछ हो गया है। कृपया जाँचें कि आपका ईमेल काम कर रहा है।",
+  "The 21 days are on hold":
+    "21 दिन की गिनती रुकी हुई है",
+  "Our warnings are not reaching you. Nothing is sent to your family until one does, and then you have the full 21 days again.":
+    "हमारी चेतावनियाँ आप तक नहीं पहुँच रही हैं। जब तक कोई एक आप तक नहीं पहुँचती, आपके परिवार को कुछ नहीं भेजा जाएगा, और उसके बाद आपको फिर से पूरे 21 दिन मिलेंगे।",
+  "We asked if you are well":
+    "हमने पूछा कि क्या आप ठीक हैं",
+  "We sent an email to your address.":
+    "हमने आपके पते पर ईमेल भेजा।",
+  "We sent an alert to your phone.":
+    "हमने आपके फ़ोन पर सूचना भेजी।",
+  "We warned you about the handover":
+    "हमने आपको सौंपे जाने के बारे में चेतावनी दी",
+  "We wrote to you about your account":
+    "हमने आपके खाते के बारे में आपको लिखा",
+  "We wrote to a Witness":
+    "हमने एक गवाह को लिखा",
+  "We sent an email to {name}.":
+    "हमने {name} को ईमेल भेजा।",
+  "We wrote to a Beneficiary":
+    "हमने एक लाभार्थी को लिखा",
+  "We wrote to someone you named":
+    "हमने आपके चुने हुए एक व्यक्ति को लिखा",
+  "We sent an email to a person you have since removed.":
+    "हमने एक ऐसे व्यक्ति को ईमेल भेजा, जिन्हें आपने बाद में हटा दिया।",
+  "It arrived.":
+    "वह पहुँच गया।",
+  "It could not be delivered this time.":
+    "इस बार वह पहुँचाया नहीं जा सका।",
+  "It did not arrive. The address may be wrong.":
+    "वह नहीं पहुँचा। शायद पता गलत है।",
+  "It was marked as unwanted, so our next emails may not arrive.":
+    "उसे अनचाहा बताया गया, इसलिए हो सकता है कि हमारे अगले ईमेल न पहुँचें।",
+  "It could not be sent.":
+    "वह भेजा नहीं जा सका।",
+  "We write to {email} when we have not heard from you, and those emails do not arrive. Please check that this mailbox still works.":
+    "जब आपकी कोई ख़बर नहीं मिलती, तो हम {email} पर लिखते हैं, और वे ईमेल नहीं पहुँच रहे हैं। कृपया जाँचें कि यह ईमेल अब भी काम कर रहा है।",
+  "Until it does, please open legaCrypt now and then and tell us you are well. You can also turn on alerts on your phone.":
+    "तब तक कृपया बीच-बीच में legaCrypt खोलें और हमें बताएँ कि आप ठीक हैं। आप अपने फ़ोन पर सूचनाएँ भी चालू कर सकते हैं।",
+  "Our emails to {name} are not arriving":
+    "{name} को भेजे गए हमारे ईमेल नहीं पहुँच रहे हैं",
+  "The address you gave us does not work, so we could not reach them when it matters.":
+    "आपका दिया हुआ पता काम नहीं करता, इसलिए ज़रूरत के समय हम उन तक नहीं पहुँच पाएँगे।",
+  "Correct the address":
+    "पता ठीक करें",
+  "This address does not work":
+    "यह पता काम नहीं कर रहा है",
+  "Our emails to {name} are not arriving. Please ask them for their right address and correct it here.":
+    "{name} को भेजे गए हमारे ईमेल नहीं पहुँच रहे हैं। कृपया उनसे सही पता पूछें और यहाँ ठीक करें।",
+  "After that, please send them their email again. The link in the old one stops working.":
+    "उसके बाद कृपया उन्हें उनका ईमेल फिर से भेजें। पुराने ईमेल का लिंक काम करना बंद कर देगा।",
+  "We could not save the new address. Please check your connection and try again.":
+    "हम नया पता सेव नहीं कर पाए। कृपया अपना इंटरनेट जाँचें और फिर से कोशिश करें।",
 };

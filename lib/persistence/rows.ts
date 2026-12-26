@@ -11,6 +11,7 @@
  */
 
 import type { AuthSnapshot } from "../auth/store";
+import type { ContactEntry } from "../contact/log";
 import type { BillingAccount } from "../billing/accounts";
 import type { Snapshot } from "./snapshot";
 import { SNAPSHOT_FORMAT, SNAPSHOT_VERSION } from "./snapshot";
@@ -27,7 +28,7 @@ export const rowId = (row: Pick<Row, "store" | "key">) => `${row.store}\u0000${r
 const AUTH = "auth.";
 
 /**
- * Lists are stored oldest first, keyed by position. Both lists only ever
+ * Lists are stored oldest first, keyed by position. These lists only ever
  * grow at the front (newest first in memory), so an entry keeps its key for
  * life and a new email or webhook adds one row.
  */
@@ -51,6 +52,7 @@ export function snapshotToRows(snap: Snapshot): Row[] {
   rows.push(...listRows("ledger.entry", snap.ledger.entries));
   for (const id of snap.ledger.applied) rows.push({ store: "ledger.applied", key: id, value: true });
   for (const account of snap.billing ?? []) rows.push({ store: "billing.account", key: account.userId, value: account });
+  rows.push(...listRows("contact.entry", snap.contacts ?? []));
   return rows;
 }
 
@@ -84,6 +86,7 @@ export function rowsToSnapshot(rows: Row[], savedAt = new Date().toISOString()):
       applied: take("ledger.applied").map((r) => r.key),
     },
     billing: take("billing.account").map((r) => r.value as BillingAccount),
+    contacts: listFrom(take("contact.entry")) as ContactEntry[],
   };
 }
 

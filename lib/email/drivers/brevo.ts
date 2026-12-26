@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "../types";
+import { brevoWebhook } from "./brevoWebhook";
 import { postWithRetry, rateLimitedOrDown, realTransport, type Transport } from "../retry";
 
 const ENDPOINT = "https://api.brevo.com/v3/smtp/email";
@@ -41,11 +42,16 @@ export function htmlFromText(text: string): string {
  * in the outbox with Brevo's own reason in the log. EMAIL_ATTACHMENT_DRIVER
  * (lib/email/index.ts) sends messages with files through another provider.
  */
-export function createBrevoDriver(apiKey: string | undefined, transport: Transport = realTransport): EmailDriver {
+export function createBrevoDriver(
+  apiKey: string | undefined,
+  transport: Transport = realTransport,
+  webhookToken?: string
+): EmailDriver {
   return {
     name: "brevo",
     ready: Boolean(apiKey),
     notReadyReason: apiKey ? undefined : "BREVO_API_KEY is not set.",
+    webhook: brevoWebhook(webhookToken),
 
     async send(message: EmailMessage, from: EmailAddress): Promise<SendResult> {
       if (!apiKey) return { ok: false, error: "BREVO_API_KEY is not set." };
