@@ -285,7 +285,7 @@ Caddy's root certificate out
 (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/caddy.crt`),
 `export NODE_EXTRA_CA_CERTS=/tmp/caddy.crt` and set `STACK_URL=https://localhost`.
 
-Last run: 11 December 2026 on the renamed kit, all three steps passed.
+Last run: 26 December 2026 with encrypted backups, all three steps passed.
 
 ## 8. Moving to a new server
 
