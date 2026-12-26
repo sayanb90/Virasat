@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/lib/i18n/app/useT";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +9,8 @@ import { BottomBar } from "@/components/ui/BottomBar";
 import { Breadcrumb } from "@/components/ui/Page";
 import { NoteRefused, saveNote, type NoteDraft } from "@/lib/vault/notes";
 import { refreshFamilyCopiesInBackground } from "@/lib/handover/familyCopy";
+import { MAX_FILE_BYTES } from "@/lib/handover/limits";
+import { fileSize } from "@/lib/i18n/format";
 import { useAuth } from "@/lib/auth/client";
 import type { BeneficiaryRecord } from "@/lib/state/mockDatabase";
 
@@ -61,12 +63,30 @@ export function NoteForm({
   );
   const canChooseRecipient = beneficiaries.length > 1;
 
+  // Down here the message can be under the bar with Save, so it is brought into view.
+  const errorLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorLine.current?.scrollIntoView({ block: "center" });
+  }, [error]);
+
   const photoInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      // Said now, while they are choosing: later, nobody could tell the family.
+      setError(
+        t("This file is {size}. Your family receives your notes by email, and the largest file that can go is {max}. Please choose a smaller one.", {
+          size: fileSize(t.lang, file.size),
+          max: fileSize(t.lang, MAX_FILE_BYTES),
+        })
+      );
+      e.target.value = "";
+      return;
+    }
+    setError("");
     setAttachment({
       buffer: await file.arrayBuffer(),
       name: file.name,
@@ -216,7 +236,7 @@ export function NoteForm({
           </div>
 
           {error && (
-            <p role="alert" className="text-[16px] text-[var(--danger)]">
+            <p ref={errorLine} role="alert" className="text-[16px] text-[var(--danger)]">
               {t(error)}
             </p>
           )}

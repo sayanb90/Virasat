@@ -68,4 +68,10 @@ export const it: FamilyMessages = {
   "pdf.attached": "Allegato: {file} ({size})",
   "pdf.pages": "Seguono le sue pagine.",
   "pdf.inside": "Questo file si trova all'interno di questo PDF con il nome «{file}». La maggior parte dei lettori PDF lo mostra tra gli allegati (una graffetta), dove può aprirlo o salvarlo.",
+
+  "late.title": "Non è ancora stato inviato tutto",
+  "late.body": "Il periodo di attesa è finito. Alcune note di {owner} non sono ancora partite. Continuiamo a provare e qui Lei non deve fare nulla.",
+  "stop.part.body": "Alcune delle Sue note erano già state inviate a {names}. Abbiamo fatto sapere che Lei sta bene e nessuno riceverà altro. Apra legaCrypt, così il Suo telefono può creare un nuovo codice.",
+  "pdf.leftOut": "Questa nota ha anche un file, {file} ({size}). Era troppo grande per un'e-mail, quindi non è in questo PDF. Si trova ancora nel legaCrypt di {owner}.",
+  "pdf.unreadable": "Non è stato possibile leggere questa nota quando è stata fatta questa copia.",
 };

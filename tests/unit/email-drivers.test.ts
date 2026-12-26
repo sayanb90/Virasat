@@ -358,6 +358,11 @@ describe("a production server and its email (SCRUM-230)", () => {
     assert.match(productionMailProblem({ ...ready, APP_URL: "http://localhost:3000" })!, /APP_URL must be/);
   });
 
+  test("refuses to start when every email would go to one other inbox", () => {
+    assert.match(productionMailProblem({ ...ready, EMAIL_REDIRECT_TO: "demo@example.com" })!, /EMAIL_REDIRECT_TO is set/);
+    assert.equal(productionMailProblem({ ...ready, EMAIL_REDIRECT_TO: "demo@example.com", ALLOW_CONSOLE_EMAIL: "1" }), null);
+  });
+
   test("the test harness, a declared throwaway server and development start without a provider", () => {
     const bare = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
     assert.equal(productionMailProblem({ ...bare, LEGACRYPT_E2E: "1" }), null);
@@ -389,7 +394,7 @@ describe("a send that fails", () => {
   test("is logged by kind, never by address, and stays in the outbox to be sent again", async () => {
     globalThis.fetch = async () => new Response(JSON.stringify({ message: "Domain not verified" }), { status: 422 });
     const result = await sendEmail({ ...MESSAGE, attachments: undefined });
-    assert.deepEqual(result, { ok: false, error: "Domain not verified" });
+    assert.deepEqual(result, { ok: false, error: "Domain not verified", delivered: false });
 
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /^\[email\] handover-pdf not sent via resend: Domain not verified/);
@@ -401,6 +406,6 @@ describe("a send that fails", () => {
 
     // The key was not closed: the next try goes out.
     globalThis.fetch = async () => new Response(JSON.stringify({ id: "re_ok" }), { status: 200 });
-    assert.deepEqual(await sendEmail({ ...MESSAGE, attachments: undefined }), { ok: true, providerId: "re_ok" });
+    assert.deepEqual(await sendEmail({ ...MESSAGE, attachments: undefined }), { ok: true, providerId: "re_ok", delivered: true });
   });
 });

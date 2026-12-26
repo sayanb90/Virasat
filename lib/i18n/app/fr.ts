@@ -106,8 +106,6 @@ export const fr: Record<string, string> = {
     "Désignez un témoin et envoyez-lui son e-mail depuis votre propre messagerie. Un témoin et un bénéficiaire doivent tous deux confirmer avant tout envoi.",
   "Name a Beneficiary and send them their email from your own mail.":
     "Désignez un bénéficiaire et envoyez-lui son e-mail depuis votre propre messagerie.",
-  "Someone was removed, so everyone needs a new email from you.":
-    "Une personne a été retirée, donc tout le monde a besoin d'un nouvel e-mail de votre part.",
   "Witnesses":
     "Témoins",
   "Beneficiaries":
@@ -974,10 +972,10 @@ export const fr: Record<string, string> = {
     "Notes envoyées à votre famille",
   "Every Beneficiary was sent their PDF and its code. legaCrypt deleted the pieces of the code it held.":
     "Chaque bénéficiaire a reçu son PDF et le code. legaCrypt a supprimé les parts du code qu'il détenait.",
-  "Notes not sent":
-    "Notes non envoyées",
-  "{name} had no copy of your notes made with the newest handover code.":
-    "{name} n'avait pas de copie de vos notes faite avec le code de transmission le plus récent.",
+  "Notes not sent yet":
+    "Notes pas encore envoyées",
+  "We have no copy of your notes to send to {name}. We keep trying.":
+    "Nous n'avons aucune copie de vos notes à envoyer à {name}. Nous continuons d'essayer.",
   "Please enter their name.":
     "Saisissez le nom de la personne.",
   "That name or address is too long.":
@@ -1012,4 +1010,32 @@ export const fr: Record<string, string> = {
     "Cette rubrique correspond à un autre pays et elle est vide.",
   "We could not load your notes. Please check your connection and try again.":
     "Nous n'avons pas pu charger vos notes. Vérifiez votre connexion et réessayez.",
+  "Your family would not receive everything":
+    "Votre famille ne recevrait pas tout",
+  "We could not bring the copies of your notes for your family up to date. Please check your connection and try again.":
+    "Nous n'avons pas pu mettre à jour les copies de vos notes pour votre famille. Vérifiez votre connexion et réessayez.",
+  "Open this note":
+    "Ouvrir cette note",
+  "The newest copy of your notes for {name} is not with us yet. Until it is, {name} could miss your latest changes.":
+    "La copie la plus récente de vos notes pour {name} ne nous est pas encore parvenue. En attendant, vos derniers changements pourraient manquer à {name}.",
+  "Your note <q>{title}</q> does not open, so {name} would receive it without its words. Please write it again.":
+    "Votre note <q>{title}</q> ne s'ouvre pas, donc {name} la recevrait sans son texte. Merci de la réécrire.",
+  "The file in your note <q>{title}</q> is {size}, too large for any email. {name} would receive the note without it. Please replace it with a file smaller than {max}.":
+    "Le fichier de votre note <q>{title}</q> fait {size}, c'est trop pour un e-mail. {name} recevrait la note sans lui. Merci de le remplacer par un fichier de moins de {max}.",
+  "The files in your notes for {name} are too large together. The largest is in your note <q>{title}</q> ({size}), and {name} would receive that note without it. Please make that file smaller, or remove it.":
+    "Les fichiers de vos notes pour {name} sont trop volumineux ensemble. Le plus gros est dans votre note <q>{title}</q> ({size}), et {name} recevrait cette note sans lui. Merci de réduire ce fichier ou de le retirer.",
+  "This file is {size}. Your family receives your notes by email, and the largest file that can go is {max}. Please choose a smaller one.":
+    "Ce fichier fait {size}. Votre famille reçoit vos notes par e-mail, et le plus gros fichier possible est de {max}. Merci d'en choisir un plus petit.",
+  "Their copy of your notes is not ready":
+    "La copie de vos notes n'est pas prête",
+  "Their copy is ready, but something is left out of it":
+    "La copie est prête, mais il y manque quelque chose",
+  "The newest copy of your notes is not ready yet for: {names}.":
+    "La copie la plus récente de vos notes n'est pas encore prête pour : {names}.",
+  "Stopped. These people already had your notes, and we have told them you are well: {names}. Your code has to change, so everyone needs a new email from you.":
+    "Tout est arrêté. Ces personnes avaient déjà vos notes, et nous leur avons dit que vous allez bien : {names}. Votre code doit changer, donc chacun a besoin d'un nouvel e-mail de votre part.",
+  "Your notes have already gone to: {names}. The rest goes as soon as we can send it, unless you stop it.":
+    "Vos notes ont déjà été envoyées à : {names}. Le reste partira dès que nous pourrons l'envoyer, sauf si vous l'arrêtez.",
+  "Your code has to change, so everyone needs a new email from you.":
+    "Votre code doit changer, donc chacun a besoin d'un nouvel e-mail de votre part.",
 };

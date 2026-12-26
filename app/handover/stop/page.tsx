@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Heading, messageOf } from "@/components/auth/Fields";
 import { apiUrl } from "@/lib/config";
+import { list } from "@/lib/i18n/format";
 import { serverError } from "@/lib/i18n/serverErrors";
 import { useLinkLanguage } from "@/lib/i18n/useLinkLanguage";
 
@@ -19,6 +20,8 @@ export default function StopReleasePage() {
   const { lang, t } = useLinkLanguage();
   const [state, setState] = useState<"working" | "done" | "failed">("working");
   const [error, setError] = useState("");
+  /** People who already had notes when it was stopped. */
+  const [hadNotes, setHadNotes] = useState<string[]>([]);
 
   useEffect(() => {
     const token = decodeURIComponent(window.location.hash.replace(/^#/, ""));
@@ -31,6 +34,7 @@ export default function StopReleasePage() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) throw new Error(data.error ?? "There is nothing to stop. This link may already have been used.");
+        setHadNotes(Array.isArray(data.hadNotes) ? data.hadNotes : []);
         setState("done");
       } catch (err) {
         setError(messageOf(err));
@@ -47,7 +51,7 @@ export default function StopReleasePage() {
       {state === "done" ? (
         <Heading
           title={t("stop.done.title")}
-          body={t("stop.done.body")}
+          body={hadNotes.length ? t("stop.part.body", { names: list(lang, hadNotes) }) : t("stop.done.body")}
         />
       ) : (
         <Heading

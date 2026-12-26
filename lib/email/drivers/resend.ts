@@ -18,6 +18,7 @@ export function createResendDriver(apiKey: string | undefined, transport: Transp
   return {
     name: "resend",
     ready: Boolean(apiKey),
+    delivers: true,
     notReadyReason: apiKey ? undefined : "RESEND_API_KEY is not set.",
 
     async send(message: EmailMessage, from: EmailAddress): Promise<SendResult> {

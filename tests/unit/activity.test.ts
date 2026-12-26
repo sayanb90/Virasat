@@ -56,7 +56,7 @@ describe("the security log", () => {
     vault.deleteBeneficiary("b");
 
     const seen = new Set(entries(vault).map((e) => e.event));
-    const elsewhere = ["checkedIn", "remindersSent", "remindersFailed", "deliverySkipped"];
+    const elsewhere = ["checkedIn", "remindersSent", "remindersFailed", "deliveryWaiting"];
     assert.deepEqual(Object.keys(ACTIVITY).filter((e) => !seen.has(e as never)).sort(), elsewhere.sort());
     for (const e of entries(vault)) {
       const { title, details } = ACTIVITY[e.event];

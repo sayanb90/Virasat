@@ -13,13 +13,21 @@
  *   next restart.
  *
  * Before that, a production server refuses to start if it cannot send email
- * (lib/email, productionMailProblem). Then it starts the check-in job, which
+ * (lib/email, productionMailProblem) or has no key for the pieces of a
+ * release (lib/handover/pieceKey.ts). Then it starts the check-in job, which
  * sends the reminder ladder.
  */
 export async function startNodeServer(): Promise<void> {
   const { productionMailProblem } = await import("./lib/email");
   const mailProblem = productionMailProblem();
   if (mailProblem) throw new Error(mailProblem);
+  const { productionPieceKeyProblem } = await import("./lib/handover/pieceKey");
+  const keyProblem = productionPieceKeyProblem();
+  if (keyProblem) throw new Error(keyProblem);
+  // Push may be off: said here, and never counted as a warning (lib/push).
+  const { pushNotice } = await import("./lib/push");
+  const notice = pushNotice();
+  if (notice) console.warn(notice);
   await startStores();
   // The check-in ladder's job (lib/jobs/daily.ts). Off in the test harness,
   // where the tests move time themselves, and with CHECK_IN_JOB=off.

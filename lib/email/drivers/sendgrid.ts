@@ -20,6 +20,7 @@ export function createSendGridDriver(apiKey: string | undefined, transport: Tran
   return {
     name: "sendgrid",
     ready: Boolean(apiKey),
+    delivers: true,
     notReadyReason: apiKey ? undefined : "SENDGRID_API_KEY is not set.",
 
     async send(message: EmailMessage, from: EmailAddress): Promise<SendResult> {

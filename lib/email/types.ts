@@ -48,6 +48,14 @@ export interface SendResult {
   error?: string;
 }
 
+/** What `sendEmail` answers. */
+export interface MailResult extends SendResult {
+  /** Not sent now: it went out before, or another send of it is under way. */
+  skipped?: boolean;
+  /** This message, now or before, was accepted by a driver that delivers. */
+  delivered: boolean;
+}
+
 export interface EmailDriver {
   /** Short name for logs, the audit trail and `GET /api/email/status`. */
   readonly name: string;
@@ -57,6 +65,12 @@ export interface EmailDriver {
    * send, so the app can degrade loudly instead of silently dropping mail.
    */
   readonly ready: boolean;
+  /**
+   * True when a message this driver accepts really goes to the person. A
+   * release counts nothing else: not as a warning to the Owner, not as notes
+   * sent. Required, so that every new driver has to answer it.
+   */
+  readonly delivers: boolean;
   /** Why it is not ready, when it is not. */
   readonly notReadyReason?: string;
   send(message: EmailMessage, from: EmailAddress): Promise<SendResult>;

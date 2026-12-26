@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isResponse, readJson, requireSession } from "@/lib/auth/http";
 import { isPiece } from "@/lib/handover/code";
-import { readiness, replaceHandover, stateOf } from "@/lib/handover/release";
+import { copyStates, readiness, replaceHandover, sentTo, stateOf } from "@/lib/handover/release";
 import { requestPersist } from "@/lib/persistence/signal";
 import { getPhaseFromElapsedDays } from "@/lib/state/heartbeatMachine";
 
@@ -31,8 +31,10 @@ export async function GET(req: Request) {
       notesUpdatedAt: c.notesUpdatedAt,
       uploadedAt: c.uploadedAt,
       parts: c.parts.length,
+      leftOut: c.leftOut ?? [],
     })),
     readiness: readiness(db),
+    copies: copyStates(db),
     checkInDue: !db.isOnVacation() && getPhaseFromElapsedDays(db.elapsedDays(), db.getSettings().checkInCycleDays).phase > 0,
     release: release && {
       state: stateOf(release),
@@ -40,12 +42,21 @@ export async function GET(req: Request) {
       confirmedBy: [release.witness?.name, release.beneficiary?.name].filter(Boolean),
       coolingOffEndsAt: release.coolingOffEndsAt ?? null,
       deliveredAt: release.deliveredAt ?? null,
+      sentTo: sentTo(db, release).map((b) => b.name),
     },
   });
 }
 
 const HASH = /^[0-9a-f]{64}$/;
 const HEX = /^[0-9a-f]+$/;
+
+/** The code this one replaces, encrypted with it. Left out when it is not as expected: the new code matters more. */
+function previousCode(value: unknown) {
+  const v = value as { version?: unknown; ciphertextHex?: unknown; ivHex?: unknown } | undefined;
+  if (typeof v?.version !== "number" || typeof v.ciphertextHex !== "string" || typeof v.ivHex !== "string") return undefined;
+  if (!HEX.test(v.ciphertextHex) || v.ciphertextHex.length > 256 || !/^[0-9a-f]{24}$/.test(v.ivHex)) return undefined;
+  return { version: v.version, ciphertextHex: v.ciphertextHex, ivHex: v.ivHex };
+}
 
 /** A new code from the phone: the first one, or a rotation after someone was removed. */
 export async function PUT(req: Request) {
@@ -75,6 +86,7 @@ export async function PUT(req: Request) {
     witnessPieceHash: body.witnessPieceHash,
     beneficiaryPieceHash: body.beneficiaryPieceHash,
     sealed: { ciphertextHex: sealed.ciphertextHex, ivHex: sealed.ivHex },
+    previous: previousCode(body.previous),
   });
   requestPersist();
   return NextResponse.json({ success: true, version: record.version });

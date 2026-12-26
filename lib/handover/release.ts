@@ -12,8 +12,11 @@
  *      nothing is delivered behind the Owner's back. Throughout, the Owner
  *      is warned on every channel, and one tap ("I am here"), a check-in, or a new handover code stops it.
  *   4. The server combines the three pieces into the handover code, emails
- *      each Beneficiary their PDF and then, separately, the code, and
- *      deletes every piece.
+ *      each Beneficiary their PDF and then, separately, the code. Each is
+ *      sent as soon as they can be, and once. Only when nobody is owed
+ *      anything more is every piece deleted: without the pieces nothing can
+ *      ever be sent again, so a Beneficiary with notes but no copy keeps the
+ *      release open.
  *
  * Two Witnesses are not enough, and neither is any number of Beneficiaries:
  * the code needs one piece of each, and legaCrypt's own.
@@ -22,19 +25,23 @@
 import { authStore } from "../auth/store";
 import { now } from "../auth/clock";
 import { checkHolderCode, notifyOwnerPhones, sendHolderCode, type Outcome } from "../auth/flows";
-import { sendEmail, templateContext } from "../email";
-import { alreadySent } from "../email/outbox";
+import { sendEmail, templateContext, type EmailMessage } from "../email";
+import { wasDelivered } from "../email/outbox";
 import {
+  confirmAgain,
   confirmOtherSide,
+  copyNotHere,
   familyPdf,
   handoverCode,
   invitationSubject,
+  noNotesForYou,
   releaseStopped,
   releaseWarning,
 } from "../email/templates";
 import {
   allVaults,
   COOLING_OFF_DAYS,
+  copyStamp,
   type BeneficiaryRecord,
   type HandoverRecord,
   type MockZeroKnowledgeDatabase,
@@ -47,6 +54,10 @@ import { requestPersist } from "../persistence/signal";
 import type { StopReason } from "../state/activity";
 import { applyLiveEvent } from "../billing/apply";
 import { deriveHandoverCode, isPiece, pieceHash, type HolderRole } from "./code";
+import type { CopyState, Missing } from "./copyState";
+import { LATE_COPY_WAIT_DAYS, NEWER_COPY_DAYS } from "./limits";
+import { pieceKeyId } from "./pieceKey";
+import { codesByVersion } from "./setup";
 
 const DAY = 86_400_000;
 
@@ -96,7 +107,8 @@ export function maskEmail(email: string): string {
   return `${local.slice(0, 1)}•••@${domain ?? ""}`;
 }
 
-export type ReleaseState = "none" | "waiting" | "cooling_off" | "delivered";
+/** "delayed", for one person's page: the 21 days are over and something is still to be sent. */
+export type ReleaseState = "none" | "waiting" | "cooling_off" | "delayed" | "delivered";
 
 export function stateOf(release: ReleaseRecord | null): ReleaseState {
   if (!release) return "none";
@@ -108,15 +120,39 @@ export function stateOf(release: ReleaseRecord | null): ReleaseState {
  * Whether a release could happen at all. It needs a code, and at least one
  * Witness and one Beneficiary who have been sent their email. If the list
  * falls below that (someone removed, a new code nobody has been sent), the
- * Owner is told on the check-in screen: their notes have no way out.
+ * Owner is told on the check-in screen: their notes have no way out. So they
+ * are when a Beneficiary's copy is missing, or is not all their notes.
  */
-export function readiness(vault: MockZeroKnowledgeDatabase): { ready: boolean; missing: Array<"code" | "witness" | "beneficiary"> } {
+export function readiness(vault: MockZeroKnowledgeDatabase): { ready: boolean; missing: Missing[] } {
   const handover = vault.getHandover();
-  const missing: Array<"code" | "witness" | "beneficiary"> = [];
+  const missing: Missing[] = [];
   if (!handover || handover.rotateNeeded) missing.push("code");
   if (!vault.getWitnesses().some((w) => w.sentAt)) missing.push("witness");
   if (!vault.getBeneficiaries().some((b) => b.sentAt)) missing.push("beneficiary");
+  if (copyStates(vault).some((c) => c.state !== "current" && c.state !== "none-needed")) missing.push("copy");
   return { ready: missing.length === 0, missing };
+}
+
+/**
+ * What this person's page says about the release: a Beneficiary who has their
+ * notes is done, whoever still waits. `askingAgain`: their side has to confirm
+ * once more, so the page must offer that instead.
+ */
+function stateFor(release: ReleaseRecord | null, holderId: string, askingAgain: boolean): ReleaseState {
+  const state = stateOf(release);
+  if (askingAgain) return state;
+  if (state !== "cooling_off" || !release || !(release.sent || release.waitingForCopy)) return state;
+  return release.sent?.[holderId] ? "delivered" : "delayed";
+}
+
+/** The Beneficiaries who already hold notes and code from this release. */
+export function sentTo(vault: MockZeroKnowledgeDatabase, release: ReleaseRecord | null): BeneficiaryRecord[] {
+  return vault.getBeneficiaries().filter((b) => release?.sent?.[b.id]?.copy);
+}
+
+/** Whether each Beneficiary's copy holds the notes that are for them now. */
+export function copyStates(vault: MockZeroKnowledgeDatabase): Array<{ beneficiaryId: string; name: string; state: CopyState }> {
+  return vault.getBeneficiaries().map((b) => ({ beneficiaryId: b.id, name: b.name, state: vault.copyState(b.id) }));
 }
 
 /** What the handover page shows before anyone does anything. Nothing secret. */
@@ -131,6 +167,7 @@ export function holderView(linkId: unknown): Outcome<{
   const found = findByLink(linkId);
   if (!found) return fail(404, NOT_FOUND);
   const release = found.vault.getRelease();
+  const askingAgain = Boolean(release && !release.deliveredAt && release[found.role] && !found.vault.openPiece(found.role));
   return {
     ok: true,
     data: {
@@ -138,8 +175,8 @@ export function holderView(linkId: unknown): Outcome<{
       role: found.role,
       name: found.holder.name,
       emailHint: maskEmail(found.holder.email),
-      state: stateOf(release),
-      confirmed: release?.[found.role]?.holderId === found.holder.id,
+      state: stateFor(release, found.holder.id, askingAgain),
+      confirmed: !askingAgain && release?.[found.role]?.holderId === found.holder.id,
     },
   };
 }
@@ -267,7 +304,7 @@ async function warnOwner(
     step,
   });
   const sent = await sendEmail(message);
-  const emailedNow = sent.ok && !sent.skipped;
+  const emailedNow = sent.delivered && !sent.skipped;
 
   let pushedNow = false;
   if (!release.pushedSteps?.includes(step)) {
@@ -284,23 +321,30 @@ async function warnOwner(
   // The Owner may have stopped it, or a new one may have started, meanwhile.
   if (vault.getRelease()?.id !== release.id) return emailedNow || pushedNow;
   if (pushedNow) vault.markWarningPushed(step);
-  // alreadySent: this step went out before, but the server stopped before it
+  // wasDelivered: this step went out before, but the server stopped before it
   // could write that down. A copy still being sent elsewhere does not count.
-  if (startsWindow && deliverOn && (emailedNow || pushedNow || alreadySent(message.idempotencyKey))) {
+  if (startsWindow && deliverOn && (emailedNow || pushedNow || wasDelivered(message.idempotencyKey))) {
     vault.markOwnerWarned(at, deliverOn);
   }
   return emailedNow || pushedNow;
 }
 
-/** Ends a release and tells the people who confirmed. */
-async function stop(found: { vault: MockZeroKnowledgeDatabase; owner: Owner }, reason: StopReason): Promise<boolean> {
+/**
+ * Ends a release and tells the people who confirmed, and anyone who already
+ * has notes. Their names, or null when there was nothing to stop.
+ */
+async function stop(
+  found: { vault: MockZeroKnowledgeDatabase; owner: Owner },
+  reason: StopReason
+): Promise<{ hadNotes: string[] } | null> {
   const stopped = found.vault.stopRelease(reason);
-  if (!stopped) return false;
+  if (!stopped) return null;
   const ctx = templateContext(found.owner);
-  for (const c of [stopped.witness, stopped.beneficiary]) {
-    if (!c) continue;
-    const person = [...found.vault.getWitnesses(), ...found.vault.getBeneficiaries()].find((p) => p.id === c.holderId);
-    if (!person) continue;
+  const received = sentTo(found.vault, stopped);
+  const confirmers = [stopped.witness?.holderId, stopped.beneficiary?.holderId];
+  for (const person of [...found.vault.getWitnesses(), ...found.vault.getBeneficiaries()]) {
+    const hasNotes = received.some((b) => b.id === person.id);
+    if (!hasNotes && !confirmers.includes(person.id)) continue;
     await sendEmail(
       releaseStopped(ctx, {
         to: person.email,
@@ -308,24 +352,25 @@ async function stop(found: { vault: MockZeroKnowledgeDatabase; owner: Owner }, r
         ownerName: found.owner.name,
         releaseId: stopped.id,
         holderId: person.id,
+        received: hasNotes,
       })
     );
   }
   requestPersist();
-  return true;
+  return { hadNotes: received.map((b) => b.name) };
 }
 
 /** "I am here", from the link in the Owner's warning email. No sign-in. */
-export async function stopByToken(token: unknown): Promise<Outcome<{ stopped: true }>> {
-  if (typeof token !== "string" || token.length < 32) return fail(404, "That link is not valid.");
+export async function stopByToken(token: unknown): Promise<Outcome<{ stopped: true; hadNotes?: string[] }>> {
+  if (typeof token !== "string" || token.length < 32 || token.length > 256) return fail(404, "That link is not valid.");
   for (const { userId, vault } of allVaults()) {
     const release = vault.getRelease();
-    if (!release || release.stopToken !== token) continue;
+    if (!release || !vault.isStopToken(token)) continue;
     const owner = ownerOf(userId);
     if (!owner) break;
     if (release.deliveredAt) return fail(409, "Your notes have already been sent to your family.");
-    await stop({ vault, owner }, "releaseStoppedByEmail");
-    return { ok: true, data: { stopped: true } };
+    const done = await stop({ vault, owner }, "releaseStoppedByEmail");
+    return { ok: true, data: { stopped: true, ...(done?.hadNotes.length ? { hadNotes: done.hadNotes } : {}) } };
   }
   return fail(404, "There is nothing to stop. This link may already have been used.");
 }
@@ -334,7 +379,7 @@ export async function stopByToken(token: unknown): Promise<Outcome<{ stopped: tr
 export async function stopForOwner(userId: string, vault: MockZeroKnowledgeDatabase, reason: StopReason): Promise<boolean> {
   const owner = ownerOf(userId);
   if (!owner) return Boolean(vault.stopRelease(reason));
-  return stop({ vault, owner }, reason);
+  return Boolean(await stop({ vault, owner }, reason));
 }
 
 /**
@@ -375,6 +420,8 @@ export async function runRelease(
   vault.expireLoneConfirmation(at);
   const release = vault.getRelease();
   if (!release || release.deliveredAt) return out;
+  vault.sealRelease();
+  await askAgain(owner, vault, release, out);
 
   if (!release.coolingOffEndsAt) {
     // Sent when the confirmation arrived; this retries it if that send failed.
@@ -405,6 +452,40 @@ export async function runRelease(
   return deliver(owner, vault, release, at, out);
 }
 
+/**
+ * The key that opens the holders' pieces is gone (./pieceKey.ts). The holders
+ * still have theirs in their emails, so that side is asked to confirm once
+ * more. The release stays where it is: the 21 days go on, the Owner is warned
+ * as before and can stop it, and delivery waits. If the key comes back, the
+ * pieces we hold open again and nothing more is needed.
+ */
+async function askAgain(owner: Owner, vault: MockZeroKnowledgeDatabase, release: ReleaseRecord, out: ReleaseRunSummary): Promise<void> {
+  const ctx = templateContext(owner);
+  for (const role of ["witness", "beneficiary"] as const) {
+    if (!release[role] || vault.openPiece(role)) continue;
+    out.failed += 1;
+    out.errors.push(`${owner.userId}: the ${role} piece of a release does not open with HANDOVER_PIECE_KEY. They are asked to confirm again; putting the old key back also works.`);
+    for (const person of vault.holdersOf(role)) {
+      await sendEmail(
+        confirmAgain(ctx, {
+          to: person.email,
+          name: person.name,
+          ownerName: owner.name,
+          releaseId: release.id,
+          holderId: person.id,
+          invitation: invitationSubject(owner, person),
+          keyId: pieceKeyId(),
+        })
+      );
+    }
+  }
+}
+
+/** Owners being delivered now. On globalThis: see lib/state/mockDatabase.ts. */
+const g = globalThis as { __legacryptDelivering?: Set<string> };
+const delivering = (g.__legacryptDelivering ??= new Set<string>());
+
+/** One at a time for each Owner, so two passes can never both decide what is still to be sent. */
 async function deliver(
   owner: Owner,
   vault: MockZeroKnowledgeDatabase,
@@ -412,66 +493,132 @@ async function deliver(
   at: Date,
   out: ReleaseRunSummary
 ): Promise<ReleaseRunSummary> {
+  if (delivering.has(owner.userId)) return out;
+  delivering.add(owner.userId);
+  try {
+    return await deliverNow(owner, vault, release, at, out);
+  } finally {
+    delivering.delete(owner.userId);
+  }
+}
+
+/** Sends, and says whether this message has now really gone out: not printed, not merely under way. */
+async function reallySent(message: EmailMessage): Promise<boolean> {
+  return (await sendEmail(message)).delivered;
+}
+
+async function deliverNow(
+  owner: Owner,
+  vault: MockZeroKnowledgeDatabase,
+  release: ReleaseRecord,
+  at: Date,
+  out: ReleaseRunSummary
+): Promise<ReleaseRunSummary> {
   const handover = vault.getHandover();
-  if (!handover || !release.witness || !release.beneficiary) {
+  if (!handover || !release.witness || !release.beneficiary || !release.coolingOffEndsAt) {
+    out.failed += 1;
     out.errors.push(`${owner.userId}: release has no handover code to deliver.`);
     return out;
   }
+  const people = vault.getBeneficiaries();
+  if (people.length === 0) {
+    out.failed += 1;
+    out.errors.push(`${owner.userId}: release held: there is no Beneficiary to send anything to.`);
+    return out;
+  }
 
-  let code: string;
+  const witness = vault.openPiece("witness");
+  const beneficiary = vault.openPiece("beneficiary");
+  if (!witness || !beneficiary) return out; // askAgain has said so
+
+  let codes: Map<number, string>;
   try {
-    code = await deriveHandoverCode(handover.serverPiece, release.witness.piece, release.beneficiary.piece);
+    const code = await deriveHandoverCode(handover.serverPiece, witness, beneficiary);
+    codes = await codesByVersion(code, handover.version, handover.older);
   } catch (err) {
+    out.failed += 1;
     out.errors.push(`${owner.userId}: ${err instanceof Error ? err.message : String(err)}`);
     return out;
   }
 
   const ctx = templateContext(owner);
-  let failed = 0;
-  for (const b of vault.getBeneficiaries()) {
+  const due = new Date(release.coolingOffEndsAt).getTime();
+  /** The Owner can stop it while we send: whoever is not done yet then gets nothing. */
+  const stillOn = () => vault.getRelease()?.id === release.id;
+  let open = false;
+
+  for (const b of people) {
+    if (!stillOn()) return out;
+    const to = { to: b.email, name: b.name, ownerName: owner.name, releaseId: release.id, beneficiaryId: b.id };
     const copy = vault.getFamilyCopy(b.id);
-    if (!copy || copy.handoverVersion !== handover.version) {
-      // Nothing to send that the code would open. The Owner cannot fix this
-      // now, so it is recorded rather than retried for ever.
-      vault.log("deliverySkipped", { name: b.name });
-      out.errors.push(`${owner.userId}: ${b.id} has no current family copy.`);
+    const already = vault.getRelease()?.sent?.[b.id];
+
+    if (!copy && vault.copyState(b.id) === "none-needed") {
+      if (already) continue;
+      if (!(await reallySent(noNotesForYou(ctx, to)))) {
+        open = true;
+        out.failed += 1;
+      } else if (stillOn()) vault.markSentTo(b.id, null, at);
       continue;
     }
-    let pdfsOk = true;
-    for (const [i, pdfBase64] of copy.parts.entries()) {
-      const r = await sendEmail(
-        familyPdf(ctx, {
-          to: b.email,
-          name: b.name,
-          ownerName: owner.name,
-          releaseId: release.id,
-          beneficiaryId: b.id,
+
+    const code = copy && codes.get(copy.handoverVersion);
+    if (!copy || !code) {
+      // There are notes for them, and nothing we hold can be sent and
+      // opened. Only the Owner's phone can make that. Kept open, looked at
+      // again on every pass, and said: here, in the security log, to them.
+      if (already) continue;
+      open = true;
+      out.failed += 1;
+      out.errors.push(`${owner.userId}: ${b.id} has notes but no family copy that the code opens. The release stays open for them.`);
+      if (vault.markWaitingForCopy(b.id)) vault.log("deliveryWaiting", { name: b.name });
+      await sendEmail(copyNotHere(ctx, to));
+      continue;
+    }
+
+    const stamp = copyStamp(copy);
+    const outdated = vault.copyState(b.id) === "outdated";
+    if (already?.copy !== stamp) {
+      const madeAt = Date.parse(copy.uploadedAt);
+      if (madeAt >= due && at.getTime() < madeAt + LATE_COPY_WAIT_DAYS * DAY) {
+        open = true;
+        continue;
+      }
+      let sent = true;
+      for (const [i, pdfBase64] of copy.parts.entries()) {
+        if (!stillOn()) return out;
+        const pdf = familyPdf(ctx, {
+          ...to,
           part: i + 1,
           parts: copy.parts.length,
           pdfBase64,
-        })
-      );
-      if (!r.ok) pdfsOk = false;
+          copy: stamp,
+          olderFrom: outdated ? new Date(madeAt) : undefined,
+        });
+        if (!(await reallySent(pdf))) sent = false;
+      }
+      if (!stillOn()) return out;
+      // The code only after their PDFs are on their way, never before.
+      if (!sent || !(await reallySent(handoverCode(ctx, { ...to, code, copy: stamp })))) {
+        // Kept, pieces and all, so the next pass retries what failed. Emails
+        // already sent are not sent again (the outbox keys them).
+        open = true;
+        out.failed += 1;
+        continue;
+      }
+      if (!stillOn()) return out;
+      vault.markSentTo(b.id, stamp, at);
+      requestPersist();
+      out.delivered += 1;
+      if (outdated) out.errors.push(`${owner.userId}: ${b.id} was sent a family copy older than their notes; no newer one had arrived.`);
     }
-    // The code only after their PDFs are on their way, never before.
-    if (!pdfsOk) {
-      failed += 1;
-      continue;
-    }
-    const r = await sendEmail(
-      handoverCode(ctx, { to: b.email, name: b.name, ownerName: owner.name, code, releaseId: release.id, beneficiaryId: b.id })
-    );
-    if (!r.ok) failed += 1;
-    else out.delivered += 1;
+    if (outdated && at.getTime() < due + NEWER_COPY_DAYS * DAY) open = true;
   }
 
-  if (failed > 0) {
-    // Kept, pieces and all, so the next pass retries what failed. Emails
-    // already sent are not sent again (the outbox keys them).
-    out.failed += failed;
+  if (open || !stillOn() || !vault.markDelivered(at)) {
+    requestPersist();
     return out;
   }
-  vault.markDelivered(at);
   // The entitlement rules refuse a release that lacks either side or the
   // Owner's warning, so report what was actually sent, not what should have been.
   const recorded = applyLiveEvent(

@@ -61,6 +61,7 @@ export function createFcmDriver(
 
   return {
     name: "fcm",
+    delivers: true,
     async send(message: PushMessage): Promise<PushResult> {
       try {
         const res = await fetchImpl(`https://fcm.googleapis.com/v1/projects/${config.projectId}/messages:send`, {

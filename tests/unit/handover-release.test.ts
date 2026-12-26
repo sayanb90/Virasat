@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { getBillingAccount } from "@/lib/billing/accounts";
+import { LIMITS } from "@/lib/auth/rateLimit";
 import { authStore } from "@/lib/auth/store";
 import * as flows from "@/lib/auth/flows";
 import { buildNewAccount, buildRecoveryKit } from "@/lib/crypto/account";
@@ -254,6 +255,23 @@ describe("the 21 days", () => {
     assert.equal((await stopByToken("short")).ok, false);
   });
 
+  test("the link always works, however busy the Owner's network was; only wrong links are held back", async () => {
+    const s = await setUp();
+    await confirm(s.witnesses[0], s.secrets.witnessPiece, T0);
+    const { POST } = await import("@/app/api/handover/stop/route");
+    const stop = async (token: string) =>
+      (await POST(new Request("http://legacrypt.test/api/handover/stop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "203.0.113.9" },
+        body: JSON.stringify({ token }),
+      }))).status;
+    const wrong: number[] = [];
+    for (let i = 0; i < LIMITS.code.max + 2; i++) wrong.push(await stop("w".repeat(43)));
+    assert.deepEqual([wrong[0], wrong.at(-1)], [404, 429]);
+    assert.equal(await stop(s.vault.getRelease()!.stopToken), 200, "the Owner, on that same network");
+    assert.equal(s.vault.getRelease(), null);
+  });
+
   test("a new code stops it too: the pieces it was built on are no longer the code", async () => {
     const s = await setUp();
     await confirm(s.witnesses[0], s.secrets.witnessPiece, T0);
@@ -315,6 +333,7 @@ describe("nothing is delivered until the Owner has been warned", () => {
     pushOk = true;
     setPushDriverForTesting({
       name: "test",
+      delivers: true,
       async send(m) {
         if (!pushOk) return { ok: false, error: "down" };
         pushes.push(m.body);
@@ -367,6 +386,31 @@ describe("nothing is delivered until the Owner has been warned", () => {
     pushOk = false;
     await confirmedUnwarned(s);
     assert.equal(s.vault.getRelease()?.ownerWarnedAt, undefined);
+  });
+
+  test("an alert or an email that is only printed is not a warning", async () => {
+    const s = await setUp();
+    phone(s);
+    setPushDriverForTesting(null); // the default: printed, not sent
+    await confirmedUnwarned(s);
+    assert.equal(s.vault.getRelease()?.ownerWarnedAt, undefined, "the alert was only printed");
+
+    // Email printed too, as on a server nobody has set up.
+    const env = process.env as Record<string, string | undefined>;
+    const [mode, harness] = [env.NODE_ENV, env.LEGACRYPT_E2E];
+    env.NODE_ENV = "development";
+    delete env.LEGACRYPT_E2E;
+    try {
+      const run = await runRelease(s.userId, s.vault, new Date(T0.getTime() + 60 * DAY));
+      assert.deepEqual([run.warned, run.delivered, run.failed], [0, 0, 1]);
+      assert.equal(s.vault.getRelease()?.ownerWarnedAt, undefined);
+    } finally {
+      env.NODE_ENV = mode;
+      if (harness) env.LEGACRYPT_E2E = harness;
+    }
+    // The warning was never sent, so it is still sent once it can be.
+    assert.equal((await runRelease(s.userId, s.vault, new Date(T0.getTime() + 61 * DAY))).warned, 1);
+    assert.ok(s.vault.getRelease()?.ownerWarnedAt);
   });
 
   test("a restart just after the warning went out does not hold the release for ever", async () => {
@@ -431,17 +475,6 @@ describe("delivery", () => {
     process.env.EMAIL_DRIVER = "console";
     const retried = await runRelease(s.userId, s.vault, new Date(T0.getTime() + 22 * DAY));
     assert.equal(retried.delivered, 2);
-    assert.ok(s.vault.getRelease()?.deliveredAt);
-  });
-
-  test("a Beneficiary without a copy made with the current code is skipped and logged, not retried for ever", async () => {
-    const s = await setUp();
-    s.vault.deleteFamilyCopy(s.beneficiaries[1].id);
-    await confirm(s.witnesses[0], s.secrets.witnessPiece, T0);
-    await confirm(s.beneficiaries[0], s.secrets.beneficiaryPiece, T0);
-    const run = await runRelease(s.userId, s.vault, new Date(T0.getTime() + 21 * DAY));
-    assert.equal(run.delivered, 1);
-    assert.ok(run.errors.some((e) => e.includes(s.beneficiaries[1].id)));
     assert.ok(s.vault.getRelease()?.deliveredAt);
   });
 });
