@@ -5,6 +5,7 @@ import {
   ARGON2ID_LIMITS,
   KDF_ITERATIONS,
   isAcceptableKdf,
+  isCurrentKdf,
   kdfAlgorithm,
   kdfNeedsUpgrade,
   pickKdf,
@@ -48,6 +49,23 @@ describe("the KDF settings a server accepts", () => {
     const L = ARGON2ID_LIMITS;
     assert.ok(isAcceptableKdf(argon({ memoryKiB: L.minMemoryKiB, iterations: L.minIterations, parallelism: 1 })));
     assert.ok(isAcceptableKdf(argon({ memoryKiB: L.maxMemoryKiB, iterations: L.maxIterations, parallelism: L.maxParallelism })));
+  });
+});
+
+describe("the KDF settings a new password may come with", () => {
+  test("are the server's own, not weaker and not another choice", () => {
+    assert.ok(isCurrentKdf(newKdfParams()));
+    assert.ok(isCurrentKdf(argon()));
+    for (const other of [
+      pbkdf2(),
+      argon({ memoryKiB: ARGON2ID_LIMITS.minMemoryKiB }),
+      argon({ iterations: 3 }),
+      argon({ parallelism: 2 }),
+      argon({ saltHex: "0011" }),
+      null,
+    ]) {
+      assert.equal(isCurrentKdf(other), false, JSON.stringify(other));
+    }
   });
 });
 

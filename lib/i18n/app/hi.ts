@@ -792,8 +792,8 @@ export const hi: Record<string, string> = {
     "कृपया फिर से शुरू करें।",
   "This account has no Recovery Kit.":
     "इस खाते का कोई Recovery Kit नहीं है।",
-  "Too many wrong recovery codes. Please contact us for help.":
-    "बहुत बार ग़लत रिकवरी कोड डाला गया है। कृपया मदद के लिए हमसे संपर्क करें।",
+  "Too many wrong recovery codes. Please check your Recovery Kit and try again tomorrow.":
+    "बहुत बार ग़लत रिकवरी कोड डाला गया है। कृपया अपना Recovery Kit देखें और कल फिर कोशिश करें।",
   "That recovery code is not right. Please check your Recovery Kit.":
     "यह रिकवरी कोड सही नहीं है। कृपया अपना Recovery Kit देखें।",
   "Your account is not ready yet.":

@@ -298,6 +298,15 @@ function NewCode({
     }
   };
 
+  const resend = async () => {
+    setError("");
+    try {
+      await startSignUp(email);
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
   return (
     <Screen>
       <MailCheck className="mx-auto mt-8 h-14 w-14 text-[var(--success)]" strokeWidth={1.5} aria-hidden="true" />
@@ -311,7 +320,7 @@ function NewCode({
       </div>
       <button
         type="button"
-        onClick={() => void startSignUp(email)}
+        onClick={resend}
         className="mt-4 text-[16px] text-[var(--action)] underline"
       >
         {t("Send the code again")}
@@ -519,6 +528,15 @@ function NewPhoneCode({ onVerified }: { onVerified: () => void }) {
     }
   };
 
+  const resend = async () => {
+    setError("");
+    try {
+      await resendCode();
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
   return (
     <Screen>
       <MailCheck className="mx-auto mt-8 h-14 w-14 text-[var(--success)]" strokeWidth={1.5} aria-hidden="true" />
@@ -530,7 +548,7 @@ function NewPhoneCode({ onVerified }: { onVerified: () => void }) {
       <div className="mt-4">
         <ErrorText>{t(error)}</ErrorText>
       </div>
-      <button type="button" onClick={() => void resendCode()} className="mt-4 text-[16px] text-[var(--action)] underline">
+      <button type="button" onClick={resend} className="mt-4 text-[16px] text-[var(--action)] underline">
         {t("Send the code again")}
       </button>
       <BottomBar>

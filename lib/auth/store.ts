@@ -21,6 +21,8 @@ import type {
   SignupTicket,
   UserRecord,
 } from "./types";
+import { nowMs } from "./clock";
+import { CODE_LIMITS, type CountWindow } from "./codeLimits";
 import { resetRateLimitsForTesting } from "./rateLimit";
 
 class AuthStore {
@@ -46,8 +48,10 @@ class AuthStore {
   recoveries = new Map<string, RecoveryRecord>();
   /** email → failed attempts in the current window */
   loginFailures = new Map<string, { count: number; windowStart: number }>();
-  /** user id → wrong recovery codes */
-  recoveryFailures = new Map<string, number>();
+  /** user id → wrong recovery codes in the current window. A bare number was saved by an older server. */
+  recoveryFailures = new Map<string, CountWindow | number>();
+  /** `${kind}|${purpose}:${email}` → codes sent, and wrong ones tried, in the current window (codeLimits.ts) */
+  codeCounts = new Map<string, CountWindow>();
   /**
    * The last code sent per address, readable only through the
    * LEGACRYPT_E2E-gated test route. Tests cannot read an inbox.
@@ -86,6 +90,21 @@ class AuthStore {
 
   codeKey(purpose: CodePurpose, email: string): string {
     return `${purpose}:${email.toLowerCase()}`;
+  }
+
+  private sweptAt = 0;
+
+  /**
+   * Anyone can ask for a code for any address, and each request leaves records
+   * behind. Every ten minutes at most, the ones that are over are dropped.
+   */
+  dropExpired(): void {
+    const at = nowMs();
+    if (Math.abs(at - this.sweptAt) < 10 * 60_000) return;
+    this.sweptAt = at;
+    for (const [key, c] of this.emailCodes) if (c.expiresAt <= at) this.emailCodes.delete(key);
+    for (const [key, s] of this.sessions) if (s.accessExpiresAt <= at) this.sessions.delete(key);
+    for (const [key, w] of this.codeCounts) if (at - w.windowStart >= CODE_LIMITS.windowMs) this.codeCounts.delete(key);
   }
 
   /** Ends every session and refresh token of a sign-in. */
@@ -133,6 +152,7 @@ class AuthStore {
     "recoveries",
     "loginFailures",
     "recoveryFailures",
+    "codeCounts",
   ] as const;
 
   /** Every persisted map as [key, value] pairs (lib/persistence/snapshot.ts). */
@@ -165,6 +185,7 @@ class AuthStore {
     this.recoveries.clear();
     this.loginFailures.clear();
     this.recoveryFailures.clear();
+    this.codeCounts.clear();
     this.lastCodesForTesting.clear();
     this.lastCancelTokensForTesting.clear();
     this.pushTokens.clear();
