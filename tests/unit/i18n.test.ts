@@ -47,6 +47,7 @@ function everyEmail(lang: LanguageCode, owner = "Meera", person = "Anil"): Array
     ]),
     ["registered", templates.alreadyRegistered(ctx, { email: to, sendId: "s" })],
     ["device", templates.newDeviceSignedIn(ctx, { email: to, name: owner, deviceName: person, deviceId: "d" })],
+    ["deleted", templates.accountDeleted(ctx, { email: to, name: owner, sendId: "s" })],
     ["password", templates.passwordChanged(ctx, { email: to, name: owner, sendId: "s" })],
     ["recovery", templates.recoveryStarted(ctx, { email: to, name: owner, releasableAt: at, cancelToken: "t", recoveryId: "r" })],
     ...(["witness", "beneficiary"] as const).map((role): [string, EmailMessage] => [

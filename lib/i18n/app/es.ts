@@ -1012,4 +1012,38 @@ export const es: Record<string, string> = {
     "Esta sección corresponde a otro país y está vacía.",
   "We could not load your notes. Please check your connection and try again.":
     "No hemos podido cargar sus notas. Compruebe su conexión e inténtelo de nuevo.",
+  "Delete my account":
+    "Eliminar mi cuenta",
+  "I want to delete my account":
+    "Quiero eliminar mi cuenta",
+  "Delete my account for good":
+    "Eliminar mi cuenta para siempre",
+  "Keep my account":
+    "Conservar mi cuenta",
+  "Deleting…":
+    "Eliminando…",
+  "Finish":
+    "Terminar",
+  "Your account is deleted.":
+    "Su cuenta se ha eliminado.",
+  "We have sent you an email to say so. You can now remove legaCrypt from your phone.":
+    "Le hemos enviado un correo para confirmarlo. Ya puede quitar legaCrypt de su teléfono.",
+  "Your notes and everything attached to them are deleted. Nobody can bring them back.":
+    "Se eliminan sus notas y todo lo adjunto a ellas. Nadie puede recuperarlas.",
+  "Your family will not receive your notes. The emails you sent your Witnesses and Beneficiaries stop working.":
+    "Su familia no recibirá sus notas. Los correos que envió a sus Testigos y Beneficiarios dejan de funcionar.",
+  "If you have a plan, it is stopped. What is left of the time you paid for is lost.":
+    "Si tiene un plan, se detiene. El tiempo pagado que quede se pierde.",
+  "Copy down anything you want to keep first. A backup file cannot be opened once the account is gone.":
+    "Copie antes todo lo que quiera conservar. Un archivo de copia de seguridad no se puede abrir cuando la cuenta ya no existe.",
+  "Your password, to show that it is you":
+    "Su contraseña, para demostrar que es usted",
+  "Someone has told us you have passed away. Please stop that first, and then delete your account.":
+    "Alguien nos ha dicho que usted ha fallecido. Detenga eso primero y luego elimine su cuenta.",
+  "We could not stop your plan, so nothing was deleted. Please try again in a few minutes.":
+    "No pudimos detener su plan, así que no se ha eliminado nada. Inténtelo de nuevo en unos minutos.",
+  "Read the terms":
+    "Leer las condiciones",
+  "Read the privacy policy":
+    "Leer la política de privacidad",
 };

@@ -136,6 +136,10 @@ export function addHistory(account: BillingAccount, entry: BillingHistoryEntry):
   account.updatedAt = entry.at;
 }
 
+export function forgetBillingAccount(userId: string): void {
+  accounts.delete(userId);
+}
+
 export function resetBillingAccounts(): void {
   accounts.clear();
 }

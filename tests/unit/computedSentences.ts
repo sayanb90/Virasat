@@ -59,7 +59,7 @@ export const EXPLAINED: Record<string, () => string[]> = {
     "Too many attempts from this network. Please wait {count} minutes and try again.",
     "Too many attempts from this network. Please wait {count} minute and try again.",
     "Your Face ID or fingerprint settings have changed, so legaCrypt needs your PIN this time. You can turn Face ID back on in Settings.",
-    ...["lib/auth/flows.ts", "lib/auth/providers/native.ts"].flatMap((f) =>
+    ...["lib/auth/flows.ts", "lib/auth/providers/native.ts", "lib/account/delete.ts"].flatMap((f) =>
       [...read(f).matchAll(/\bfail\((?:\d+,\s*)?"([^"]+)"/g)].map((m) => m[1])
     ),
     ...["lib/auth/client.ts", "lib/auth/socialSheets.ts", "lib/device/core.ts", "lib/push/alerts.ts"].flatMap((f) =>

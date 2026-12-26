@@ -1296,6 +1296,19 @@ function checkNewPassword(session: SessionRecord, input: NewPasswordInput): Outc
   return ok(user);
 }
 
+/** Is this the account's password? Asked again before anything that cannot be undone. */
+export function confirmPassword(session: SessionRecord, authKeyHex: unknown): Outcome<UserRecord> {
+  if (stageOf(session) !== "full") return fail(403, "Please finish signing in first.");
+  const user = userFor(session);
+  if (!user) return fail(401, "Please sign in again.");
+  if (loginLocked(user.email)) return fail(429, "Too many tries. Please wait 15 minutes and try again.");
+  if (!isHex(authKeyHex, 32) || !slowVerify(authKeyHex, user.authHash)) {
+    noteLoginFailure(user.email);
+    return fail(403, "That is not your current password.");
+  }
+  return ok(user);
+}
+
 /**
  * A new password, from Settings. K_vault is re-wrapped on the phone; the
  * server only swaps what it stores. Every other session ends, and the

@@ -57,6 +57,11 @@ export const en = {
   "password.changed": "Your legaCrypt password has just been changed. Any other phone signed in to your account will be asked to sign in again.",
   "password.notyou": "If you did not do this, please contact us straight away by replying to this email.",
 
+  "deleted.subject": "Your legaCrypt account is deleted",
+  "deleted.gone": "Your legaCrypt account has been deleted, as you asked. Your notes, the copies for your family and the people you had named are gone from our server. Safety copies are gone within about 14 days.",
+  "deleted.family": "Your family will not receive anything from legaCrypt. Please tell your Witnesses and Beneficiaries that the emails you sent them no longer work.",
+  "deleted.again": "If you ever want to come back, you can sign up again with the same email address. Your old notes cannot be brought back.",
+
   "recovery.subject": "Someone is recovering your legaCrypt account",
   "recovery.started": "Someone has started recovering your legaCrypt account using your Recovery Kit. If nobody stops it, they will be able to choose a new password on <b>{when}</b>.",
   "recovery.you": "<b>If this is you</b>, there is nothing to do. Please wait until then.",

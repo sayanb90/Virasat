@@ -73,6 +73,17 @@ export function listOutbox(): OutboxEntry[] {
   return [...entries];
 }
 
+/**
+ * An account was deleted: takes the addresses and the subjects, which carry
+ * the Owner's name, out of the emails about it. The entries themselves stay,
+ * so nothing already sent can be sent again.
+ */
+export function forgetInOutbox(theirs: (entry: OutboxEntry) => boolean): void {
+  entries.forEach((entry, i) => {
+    if (theirs(entry)) entries[i] = { ...entry, to: "(deleted)", subject: "(deleted)", error: undefined };
+  });
+}
+
 /** Called by the gated test-reset route so specs do not leak into each other. */
 export function resetOutbox(): void {
   entries.length = 0;

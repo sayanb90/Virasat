@@ -18,6 +18,7 @@ import { clearKitPending } from "@/lib/auth/kitReminder";
 import { RecoveryKit } from "@/components/auth/RecoveryKit";
 import { SetUpPhone } from "@/components/auth/SetUpPhone";
 import { ChangePassword } from "@/components/auth/ChangePassword";
+import { DeleteAccount } from "@/components/settings/DeleteAccount";
 import { YourPhones } from "@/components/settings/YourPhones";
 import { PhoneAlertsSetting } from "@/components/settings/PhoneAlertsSetting";
 import { useBiometrics } from "@/lib/device/useBiometrics";
@@ -401,6 +402,10 @@ export default function SettingsPage() {
               {t("Sign out of this phone")}
             </Button>
           </div>
+        </Accordion>
+
+        <Accordion id="delete" label={t("Delete my account")} open={open === "delete"} onToggle={toggle}>
+          <DeleteAccount />
         </Accordion>
 
         <Accordion id="version" label={t("App version")} open={open === "version"} onToggle={toggle}>

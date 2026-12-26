@@ -1012,4 +1012,38 @@ export const it: Record<string, string> = {
     "Questa sezione riguarda un altro Paese ed è vuota.",
   "We could not load your notes. Please check your connection and try again.":
     "Non siamo riusciti a caricare le Sue note. Controlli la connessione e riprovi.",
+  "Delete my account":
+    "Elimina il mio account",
+  "I want to delete my account":
+    "Voglio eliminare il mio account",
+  "Delete my account for good":
+    "Elimina il mio account per sempre",
+  "Keep my account":
+    "Mantieni il mio account",
+  "Deleting…":
+    "Eliminazione…",
+  "Finish":
+    "Fine",
+  "Your account is deleted.":
+    "Il Suo account è stato eliminato.",
+  "We have sent you an email to say so. You can now remove legaCrypt from your phone.":
+    "Le abbiamo inviato un'e-mail di conferma. Ora può togliere legaCrypt dal telefono.",
+  "Your notes and everything attached to them are deleted. Nobody can bring them back.":
+    "Le Sue note e tutto ciò che vi è allegato vengono eliminati. Nessuno può recuperarli.",
+  "Your family will not receive your notes. The emails you sent your Witnesses and Beneficiaries stop working.":
+    "La Sua famiglia non riceverà le Sue note. Le e-mail inviate ai Suoi Testimoni e Beneficiari smettono di funzionare.",
+  "If you have a plan, it is stopped. What is left of the time you paid for is lost.":
+    "Se ha un piano, viene interrotto. Il tempo pagato che resta va perso.",
+  "Copy down anything you want to keep first. A backup file cannot be opened once the account is gone.":
+    "Copi prima tutto ciò che vuole conservare. Un file di backup non si può più aprire quando l'account non c'è più.",
+  "Your password, to show that it is you":
+    "La Sua password, per dimostrare che è Lei",
+  "Someone has told us you have passed away. Please stop that first, and then delete your account.":
+    "Qualcuno ci ha detto che è venuto a mancare. Prima fermi questa procedura, poi elimini il Suo account.",
+  "We could not stop your plan, so nothing was deleted. Please try again in a few minutes.":
+    "Non siamo riusciti a interrompere il Suo piano, quindi non è stato eliminato nulla. Riprovi tra qualche minuto.",
+  "Read the terms":
+    "Leggi le condizioni",
+  "Read the privacy policy":
+    "Leggi l'informativa sulla privacy",
 };

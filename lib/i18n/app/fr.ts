@@ -1012,4 +1012,38 @@ export const fr: Record<string, string> = {
     "Cette rubrique correspond à un autre pays et elle est vide.",
   "We could not load your notes. Please check your connection and try again.":
     "Nous n'avons pas pu charger vos notes. Vérifiez votre connexion et réessayez.",
+  "Delete my account":
+    "Supprimer mon compte",
+  "I want to delete my account":
+    "Je veux supprimer mon compte",
+  "Delete my account for good":
+    "Supprimer mon compte définitivement",
+  "Keep my account":
+    "Garder mon compte",
+  "Deleting…":
+    "Suppression…",
+  "Finish":
+    "Terminer",
+  "Your account is deleted.":
+    "Votre compte est supprimé.",
+  "We have sent you an email to say so. You can now remove legaCrypt from your phone.":
+    "Nous vous avons envoyé un e-mail pour le confirmer. Vous pouvez maintenant retirer legaCrypt de votre téléphone.",
+  "Your notes and everything attached to them are deleted. Nobody can bring them back.":
+    "Vos notes et tout ce qui y est joint sont supprimés. Personne ne peut les récupérer.",
+  "Your family will not receive your notes. The emails you sent your Witnesses and Beneficiaries stop working.":
+    "Votre famille ne recevra pas vos notes. Les e-mails envoyés à vos Témoins et à vos Bénéficiaires cessent de fonctionner.",
+  "If you have a plan, it is stopped. What is left of the time you paid for is lost.":
+    "Si vous avez une formule, elle est arrêtée. Le temps payé qui reste est perdu.",
+  "Copy down anything you want to keep first. A backup file cannot be opened once the account is gone.":
+    "Recopiez d'abord ce que vous voulez garder. Un fichier de sauvegarde ne peut plus être ouvert une fois le compte supprimé.",
+  "Your password, to show that it is you":
+    "Votre mot de passe, pour montrer que c'est bien vous",
+  "Someone has told us you have passed away. Please stop that first, and then delete your account.":
+    "Quelqu'un nous a dit que vous étiez décédé. Arrêtez d'abord cela, puis supprimez votre compte.",
+  "We could not stop your plan, so nothing was deleted. Please try again in a few minutes.":
+    "Nous n'avons pas pu arrêter votre formule, rien n'a donc été supprimé. Réessayez dans quelques minutes.",
+  "Read the terms":
+    "Lire les conditions",
+  "Read the privacy policy":
+    "Lire la politique de confidentialité",
 };

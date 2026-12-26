@@ -50,6 +50,11 @@ export const fr: Messages = {
   "password.changed": "Votre mot de passe legaCrypt vient d'être changé. Les autres téléphones connectés à votre compte devront se reconnecter.",
   "password.notyou": "Si ce n'était pas vous, contactez-nous tout de suite en répondant à cet e-mail.",
 
+  "deleted.subject": "Votre compte legaCrypt est supprimé",
+  "deleted.gone": "Votre compte legaCrypt a été supprimé, comme vous l'avez demandé. Vos notes, les copies pour votre famille et les personnes que vous aviez désignées ne sont plus sur notre serveur. Les copies de sécurité disparaissent en 14 jours environ.",
+  "deleted.family": "Votre famille ne recevra rien de legaCrypt. Dites à vos Témoins et à vos Bénéficiaires que les e-mails que vous leur avez envoyés ne fonctionnent plus.",
+  "deleted.again": "Si vous voulez revenir un jour, vous pouvez vous inscrire de nouveau avec la même adresse e-mail. Vos anciennes notes ne peuvent pas être récupérées.",
+
   "recovery.subject": "Quelqu'un récupère votre compte legaCrypt",
   "recovery.started": "Quelqu'un a commencé à récupérer votre compte legaCrypt avec votre Recovery Kit. Si personne n'arrête la récupération, cette personne pourra choisir un nouveau mot de passe à partir de cette date : <b>{when}</b>.",
   "recovery.you": "<b>Si c'est vous</b>, vous n'avez rien à faire. Attendez simplement cette date.",

@@ -117,6 +117,31 @@ class AuthStore {
     );
   }
 
+  /**
+   * Forgets a person: every entry, in every map kept, that is theirs or is
+   * filed under their id, their address or one of their phones. Written
+   * over all the maps, so one added later is covered as well.
+   */
+  forgetUser(user: Pick<UserRecord, "id" | "email">): void {
+    const phones = new Set(this.devicesFor(user.id).map((d) => d.id));
+    for (const name of AuthStore.PERSISTED) {
+      const map = this[name] as Map<string, unknown>;
+      for (const [key, value] of map) {
+        const v = (value ?? {}) as { id?: string; userId?: string; email?: string };
+        const theirs =
+          key === user.id ||
+          phones.has(key) ||
+          key === user.email ||
+          key.endsWith(`:${user.email}`) ||
+          value === user.id ||
+          v.id === user.id ||
+          v.userId === user.id ||
+          v.email === user.email;
+        if (theirs) map.delete(key);
+      }
+    }
+  }
+
   /** The maps a snapshot keeps. Test-only captures and the rate limits are left out. */
   static readonly PERSISTED = [
     "pushTokens",
