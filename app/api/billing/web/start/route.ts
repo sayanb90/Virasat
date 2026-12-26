@@ -1,5 +1,5 @@
-import { sendBillingCode } from "@/lib/auth/flows";
-import { readJson, respond } from "@/lib/auth/http";
+import { openCodeFor, sendBillingCode } from "@/lib/auth/flows";
+import { limitCodeShare, readJson, respond } from "@/lib/auth/http";
 import { limitByAddress } from "@/lib/auth/rateLimit";
 import { billingIsOn } from "@/lib/billing";
 
@@ -9,5 +9,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   if (!billingIsOn()) return respond({ ok: false, status: 409, error: "legaCrypt is free at the moment, so there is nothing to pay." });
   const body = await readJson(req);
+  const enough = limitCodeShare(req, "codeEmails", openCodeFor("billing", body.email));
+  if (enough) return enough;
   return respond(await sendBillingCode(body.email));
 }

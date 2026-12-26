@@ -124,6 +124,22 @@ export const SERVER_ERRORS: Record<string, Translations> = {
     pt: "Não encontrámos essa recuperação.",
     it: "Non abbiamo trovato questo recupero.",
   },
+  "We have already sent several codes. Please use the newest one. If it no longer works, wait a few hours and ask again.": {
+    de: "Wir haben schon mehrere Codes geschickt. Bitte verwenden Sie den neuesten. Wenn er nicht mehr funktioniert, warten Sie ein paar Stunden und fordern Sie dann einen neuen an.",
+    es: "Ya hemos enviado varios códigos. Use el más reciente. Si ya no funciona, espere unas horas y pida otro.",
+    fr: "Nous avons déjà envoyé plusieurs codes. Utilisez le plus récent. S'il ne fonctionne plus, attendez quelques heures et demandez-en un autre.",
+    hi: "हम पहले ही कई कोड भेज चुके हैं। कृपया सबसे नया कोड इस्तेमाल करें। अगर वह काम न करे, तो कुछ घंटे रुककर फिर से माँगें।",
+    pt: "Já enviámos vários códigos. Use o mais recente. Se já não funcionar, espere algumas horas e peça outro.",
+    it: "Abbiamo già inviato diversi codici. Usi il più recente. Se non funziona più, aspetti qualche ora e ne chieda un altro.",
+  },
+  "Too many wrong codes have been entered. For safety, please wait a few hours, then ask for a new code.": {
+    de: "Es wurden zu viele falsche Codes eingegeben. Bitte warten Sie zur Sicherheit ein paar Stunden und fordern Sie dann einen neuen Code an.",
+    es: "Se han escrito demasiados códigos incorrectos. Por seguridad, espere unas horas y después pida un código nuevo.",
+    fr: "Trop de codes erronés ont été saisis. Par sécurité, attendez quelques heures, puis demandez un nouveau code.",
+    hi: "बहुत बार ग़लत कोड डाले गए हैं। सुरक्षा के लिए कृपया कुछ घंटे रुकें, फिर नया कोड माँगें।",
+    pt: "Foram escritos demasiados códigos errados. Por segurança, espere algumas horas e depois peça um código novo.",
+    it: "Sono stati inseriti troppi codici errati. Per sicurezza, aspetti qualche ora, poi chieda un nuovo codice.",
+  },
 };
 
 export function serverError(lang: LanguageCode, sentence: string): string {

@@ -1,20 +1,22 @@
 /**
  * legaCrypt - The one place a route learns who is calling.
  *
- * Every route under app/api/ either calls `requireSession` first, or is on
- * the public allow-list below. `e2e/auth.spec.ts` walks the route tree and
- * fails if a route is neither, so a new route cannot quietly ship open.
+ * Every route under app/api/ either calls `requireSession` first (or, for the
+ * steps of signing in, `requireStep`), or is on the public allow-list below.
+ * `e2e/auth.spec.ts` walks the route tree and fails if a route is neither, so
+ * a new route cannot quietly ship open.
  */
 
 import { NextResponse, after } from "next/server";
 import { requestPersist } from "../persistence/signal";
-import { sessionForToken, stageOf, userFor, type Outcome, type Stage } from "./flows";
+import { enoughCodesSent, enoughWrongCodes, sessionForToken, stageOf, userFor, type CodeFor, type Outcome, type Stage } from "./flows";
+import { clientAddress, hit } from "./rateLimit";
 import type { SessionRecord, UserRecord } from "./types";
 import { vaultFor, type MockZeroKnowledgeDatabase } from "../state/mockDatabase";
 
 /**
  * Routes that answer without a session, and why. Paths are relative to
- * /api. Anything not listed here must call `requireSession`.
+ * /api. Anything not listed here must call `requireSession` or `requireStep`.
  */
 export const PUBLIC_ROUTES: Record<string, string> = {
   "auth/prelogin": "Before sign-in there is no session.",
@@ -64,7 +66,7 @@ export interface Caller {
 /**
  * Writes to the database right after this request's answer is sent, for
  * routes that answer without `respond` (the vault, settings, heartbeat and
- * so on). Called from `requireSession`, so a signed-in change is never left
+ * so on). Called from `requireStep`, so a signed-in change is never left
  * waiting for the once-a-second write. Reads change nothing and skip it.
  */
 export function persistAfterResponse(req: Request): void {
@@ -77,23 +79,17 @@ export function persistAfterResponse(req: Request): void {
   }
 }
 
+const NOT_SIGNED_IN = { success: false, error: "Please sign in.", code: "unauthenticated" };
+
 /**
- * Resolves the caller, or returns the response to send instead.
- *
- * `stage` defaults to "full": almost every route is for a signed-in, unlocked
- * Owner. The sign-in routes themselves accept "pending" or "reset".
+ * For the steps of signing in and recovering, which come before there is an
+ * Owner to speak of: the session alone. It can be one that belongs to nobody
+ * (`strangerEmail` in types.ts), and it must be answered like any other.
  */
-export function requireSession(
-  req: Request,
-  stage: Stage | Stage[] = "full"
-): Caller | NextResponse {
+export function requireStep(req: Request, stage: Stage | Stage[]): { session: SessionRecord } | NextResponse {
   const session = sessionForToken(bearer(req));
-  const user = session ? userFor(session) : null;
-  if (!session || !user) {
-    return NextResponse.json(
-      { success: false, error: "Please sign in.", code: "unauthenticated" },
-      { status: 401 }
-    );
+  if (!session || !(userFor(session) || session.strangerEmail)) {
+    return NextResponse.json(NOT_SIGNED_IN, { status: 401 });
   }
   persistAfterResponse(req);
   const allowed = Array.isArray(stage) ? stage : [stage];
@@ -108,7 +104,19 @@ export function requireSession(
       { status: 403 }
     );
   }
-  return { session, user, vault: vaultFor(user.id) };
+  return { session };
+}
+
+/**
+ * Resolves the caller, or returns the response to send instead: a signed-in,
+ * unlocked Owner, which is who almost every route is for.
+ */
+export function requireSession(req: Request): Caller | NextResponse {
+  const step = requireStep(req, "full");
+  if (step instanceof NextResponse) return step;
+  const user = userFor(step.session);
+  if (!user) return NextResponse.json(NOT_SIGNED_IN, { status: 401 });
+  return { session: step.session, user, vault: vaultFor(user.id) };
 }
 
 export function isResponse(value: unknown): value is NextResponse {
@@ -126,6 +134,17 @@ export function respond<T>(outcome: Outcome<T>): NextResponse {
     { success: false, error: outcome.error, ...(outcome.detail ?? {}) },
     { status: outcome.status }
   );
+}
+
+/**
+ * One network's part of the codes for one address, for the purposes anyone
+ * can start knowing only an address: sign-up, a recovery, the plans page.
+ * Without it, one computer could use up the whole allowance and keep the
+ * person it belongs to waiting (lib/auth/codeLimits.ts).
+ */
+export function limitCodeShare(req: Request, kind: "codeEmails" | "codeTries", code: CodeFor | null): NextResponse | null {
+  if (!code || !hit(kind, `${clientAddress(req)}|${code.purpose}:${code.email}`)) return null;
+  return respond(kind === "codeEmails" ? enoughCodesSent() : enoughWrongCodes());
 }
 
 export async function readJson(req: Request): Promise<Record<string, unknown>> {

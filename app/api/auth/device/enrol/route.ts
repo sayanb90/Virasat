@@ -3,7 +3,7 @@ import { isResponse, readJson, requireSession, respond } from "@/lib/auth/http";
 
 /** POST /api/auth/device/enrol — registers this phone for Face ID and PIN. */
 export async function POST(req: Request) {
-  const caller = requireSession(req, "full");
+  const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const body = await readJson(req);
   return respond(

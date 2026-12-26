@@ -6,7 +6,7 @@ import { limitByAddress } from "@/lib/auth/rateLimit";
 export async function POST(req: Request) {
   const limited = limitByAddress(req, "login");
   if (limited) return limited;
-  const caller = requireSession(req, "full");
+  const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const body = await readJson(req);
   return respond(

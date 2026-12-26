@@ -55,12 +55,14 @@ export function slowVerify(secret: string, stored: string, pepper = ""): boolean
 }
 
 /**
- * A hash computed and thrown away, so a login for an unknown email costs the
- * same time as one for a real account.
+ * `slowVerify` that takes the same time whatever it is given: for an unknown
+ * email there is no hash to check, and for a malformed proof there is nothing
+ * to check it with, but the work is done all the same.
  */
 const DUMMY_HASH = slowHash(randomHex());
-export function burnSlowHash(secret: string): void {
-  slowVerify(secret, DUMMY_HASH);
+export function slowVerifyAlways(secret: string | null, stored: string | undefined): boolean {
+  const right = slowVerify(secret ?? "x", stored ?? DUMMY_HASH);
+  return right && secret !== null && stored !== undefined;
 }
 
 /**
