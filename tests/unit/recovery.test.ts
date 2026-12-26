@@ -162,7 +162,9 @@ describe("a Recovery Kit recovery", () => {
 describe("a session, whatever it says it still needs", () => {
   /** Puts this session in the store in the place of a real one, and returns its token. */
   async function forged(change: Partial<SessionRecord>): Promise<string> {
-    const { accessToken } = await post("/api/auth/recovery/kit/start", { email: EMAIL });
+    const started = await flows.startKitRecovery(EMAIL);
+    assert.ok(started.ok);
+    const { accessToken } = started.data;
     Object.assign(flows.sessionForToken(accessToken)!, change);
     return accessToken;
   }

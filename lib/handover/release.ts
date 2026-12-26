@@ -148,7 +148,8 @@ export function holderView(linkId: unknown): Outcome<{
 export async function requestHolderCode(linkId: unknown): Promise<Outcome<{ sentTo: string }>> {
   const found = findByLink(linkId);
   if (!found) return fail(404, NOT_FOUND);
-  await sendHolderCode(found.holder.email, found.owner);
+  const sent = await sendHolderCode(found.holder.email, found.owner);
+  if (!sent.ok) return sent;
   return { ok: true, data: { sentTo: maskEmail(found.holder.email) } };
 }
 

@@ -792,8 +792,8 @@ export const it: Record<string, string> = {
     "Ricominci.",
   "This account has no Recovery Kit.":
     "Questo account non ha un Recovery Kit.",
-  "Too many wrong recovery codes. Please contact us for help.":
-    "Troppi codici di recupero errati. Ci contatti per ricevere aiuto.",
+  "Too many wrong recovery codes. Please check your Recovery Kit and try again tomorrow.":
+    "Troppi codici di recupero errati. Controlli il Suo Recovery Kit e riprovi domani.",
   "That recovery code is not right. Please check your Recovery Kit.":
     "Questo codice di recupero non è corretto. Controlli il Recovery Kit.",
   "Your account is not ready yet.":

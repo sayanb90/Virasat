@@ -21,11 +21,12 @@
  */
 
 import { nowMs } from "./clock";
+import { CODE_LIMITS } from "./codeLimits";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-export type Bucket = "prelogin" | "login" | "signup" | "code" | "pin" | "recovery" | "social";
+export type Bucket = "prelogin" | "login" | "signup" | "code" | "pin" | "recovery" | "social" | "codeEmails" | "codeTries";
 
 /**
  * Generous enough that a person never meets them: a family sharing one
@@ -40,6 +41,9 @@ export const LIMITS: Record<Bucket, { max: number; windowMs: number }> = {
   pin: { max: 30, windowMs: 10 * MINUTE },
   recovery: { max: 10, windowMs: HOUR },
   social: { max: 30, windowMs: 10 * MINUTE },
+  // One network's part of one address's codes (codeLimits.ts says why).
+  codeEmails: { max: CODE_LIMITS.network.emails, windowMs: CODE_LIMITS.windowMs },
+  codeTries: { max: CODE_LIMITS.network.tries, windowMs: CODE_LIMITS.windowMs },
 };
 
 interface Window {

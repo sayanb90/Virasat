@@ -20,8 +20,8 @@ import { text } from "../i18n/translate";
 import { verify as verifySignature } from "node:crypto";
 import { authStore as store } from "./store";
 import { now, nowMs } from "./clock";
+import { afterAnswer } from "./afterAnswer";
 import {
-  burnSlowHash,
   randomHex,
   randomToken,
   serverHmac,
@@ -29,6 +29,7 @@ import {
   sixDigitCode,
   slowHash,
   slowVerify,
+  slowVerifyAlways,
 } from "./secrets";
 import { resolveIdentityDriver } from "./providers";
 import { sendEmail, templateContext } from "../email";
@@ -54,6 +55,8 @@ import type {
   UserRecord,
   WrappedKey,
 } from "./types";
+import { addTo, codeLimitReached, countCode, countIn } from "./codeLimits";
+import type { EmailMessage } from "../email/types";
 import { ARGON2ID, isAcceptableKdf, kdfNeedsUpgrade, pickKdf } from "../crypto/kdfPolicy";
 import { sendPush } from "../push";
 
@@ -79,6 +82,8 @@ export const POLICY = {
   loginFailures: 5,
   loginLockMs: 15 * MINUTE,
   recoveryAttempts: 5,
+  /** The code has 100 random bits: five tries a day give nobody a chance, and an Owner who mistyped is not shut out. */
+  recoveryLockMs: DAY,
   recoveryHoldMs: 72 * HOUR,
   /** OWASP's floor for PBKDF2-HMAC-SHA256. */
 } as const;
@@ -207,6 +212,7 @@ function newSession(args: {
   needs: Requirement[];
   proved?: Proof[];
   recoveryId?: string;
+  strangerEmail?: string;
   family?: string;
 }): { session: SessionRecord; accessToken: string } {
   const accessToken = randomToken();
@@ -218,6 +224,7 @@ function newSession(args: {
     needs: [...args.needs],
     proved: [...(args.proved ?? [])],
     ...(args.recoveryId ? { recoveryId: args.recoveryId } : {}),
+    ...(args.strangerEmail ? { strangerEmail: args.strangerEmail } : {}),
     accessHash: sha256(accessToken),
     accessExpiresAt: nowMs() + ttlFor(args.purpose, args.needs),
     family: args.family ?? randomHex(8),
@@ -306,20 +313,62 @@ export function userFor(session: SessionRecord): UserRecord | null {
 /* Email codes                                                            */
 /* ---------------------------------------------------------------------- */
 
-/** `reader` is whose language the email is in: the account it belongs to, or one about to exist. */
-async function sendCode(purpose: CodePurpose, email: string, reader: { language?: string } | undefined): Promise<void> {
+/** What each emailed code is for, and whose it is: the key it is kept and counted under. */
+export interface CodeFor {
+  purpose: CodePurpose;
+  email: string;
+}
+
+/** Said when an address has had its codes for now. Not only to the Owner: it must fit whoever asked. */
+export const enoughCodesSent = () =>
+  fail(429, "We have already sent several codes. Please use the newest one. If it no longer works, wait a few hours and ask again.");
+export const enoughWrongCodes = () =>
+  fail(429, "Too many wrong codes have been entered. For safety, please wait a few hours, then ask for a new code.");
+
+/**
+ * Makes a code and emails it, within the limits of codeLimits.ts.
+ *
+ * `letter` writes the email. Without one, or with one that does not carry the
+ * code, the address is given a code nobody can know, so an address with an
+ * account and one without go through the same steps and the same limits.
+ *
+ * Once the emails are used up, starting again goes on with the code already
+ * sent, if it still works; `resend` says plainly that no more will come.
+ */
+async function giveCode(
+  { purpose, email }: CodeFor,
+  letter: ((code: string) => EmailMessage) | { instead: EmailMessage | null },
+  resend = false
+): Promise<Outcome<{ sent: true }>> {
+  store.dropExpired();
+  const key = store.codeKey(purpose, email);
+  // A new code would be of no use: the next try is refused whatever it is.
+  if (codeLimitReached(store.codeCounts, "wrong", key)) return enoughWrongCodes();
+  if (codeLimitReached(store.codeCounts, "emails", key)) {
+    const live = store.emailCodes.get(key);
+    const works = !!live && live.expiresAt > nowMs() && live.attempts < POLICY.codeAttempts;
+    return works && !resend ? ok({ sent: true }) : enoughCodesSent();
+  }
+  countCode(store.codeCounts, "emails", key);
+
   const code = sixDigitCode();
-  store.emailCodes.set(store.codeKey(purpose, email), {
-    codeHash: slowHash(code),
+  const known = typeof letter === "function";
+  store.emailCodes.set(key, {
+    codeHash: slowHash(known ? code : randomHex(16)),
     attempts: 0,
     expiresAt: nowMs() + POLICY.codeTtlMs,
   });
-  if (process.env.LEGACRYPT_E2E === "1" || store.captureCodesForTesting) {
+  if (known && (process.env.LEGACRYPT_E2E === "1" || store.captureCodesForTesting)) {
     store.lastCodesForTesting.set(email, code);
   }
-  await sendEmail(
-    verificationCode(templateContext(reader), { email, code, purpose, sendId: randomHex(8) })
-  );
+  const message = known ? letter(code) : letter.instead;
+  if (message) await afterAnswer(() => sendEmail(message));
+  return ok({ sent: true });
+}
+
+/** `reader` is whose language the email is in: the account it belongs to, or one about to exist. */
+function sendCode(to: CodeFor, reader: { language?: string } | undefined, resend = false): Promise<Outcome<{ sent: true }>> {
+  return giveCode(to, (code) => verificationCode(templateContext(reader), { ...to, code, sendId: randomHex(8) }), resend);
 }
 
 function checkCode(purpose: CodePurpose, email: string, code: unknown): Outcome<true> {
@@ -329,6 +378,8 @@ function checkCode(purpose: CodePurpose, email: string, code: unknown): Outcome<
     store.emailCodes.delete(key);
     return fail(400, "That code has expired. Please ask for a new one.");
   }
+  // Before looking at the code: a limit that let the right one through would be no limit.
+  if (codeLimitReached(store.codeCounts, "wrong", key)) return enoughWrongCodes();
   if (record.attempts >= POLICY.codeAttempts) {
     store.emailCodes.delete(key);
     return fail(429, "Too many wrong codes. Please ask for a new one.");
@@ -339,6 +390,7 @@ function checkCode(purpose: CodePurpose, email: string, code: unknown): Outcome<
   }
   if (!slowVerify(code.replace(/\s/g, ""), record.codeHash)) {
     record.attempts += 1;
+    countCode(store.codeCounts, "wrong", key);
     return fail(400, "That code is not right. Please check the email and try again.", {
       remaining: POLICY.codeAttempts - record.attempts,
     });
@@ -353,8 +405,8 @@ function checkCode(purpose: CodePurpose, email: string, code: unknown): Outcome<
  * read the inbox the Owner named. It is written in the Owner's language, like
  * everything else this family gets.
  */
-export async function sendHolderCode(email: string, owner: { language?: string }): Promise<void> {
-  await sendCode("confirm", email, owner);
+export function sendHolderCode(email: string, owner: { language?: string }): Promise<Outcome<{ sent: true }>> {
+  return sendCode({ purpose: "confirm", email }, owner, true);
 }
 
 /**
@@ -367,15 +419,8 @@ export async function sendBillingCode(rawEmail: unknown): Promise<Outcome<{ sent
   const email = normaliseEmail(rawEmail);
   if (!email) return fail(400, "Please enter a valid email address.");
   const user = store.userByEmail(email);
-  if (user) await sendCode("billing", user.email, user);
-  else {
-    store.emailCodes.set(store.codeKey("billing", email), {
-      codeHash: slowHash(randomHex(16)),
-      attempts: 0,
-      expiresAt: nowMs() + POLICY.codeTtlMs,
-    });
-  }
-  return ok({ sent: true });
+  const to: CodeFor = { purpose: "billing", email };
+  return user ? sendCode(to, user) : giveCode(to, { instead: null });
 }
 
 export function checkBillingCode(rawEmail: unknown, code: unknown): Outcome<UserRecord> {
@@ -415,9 +460,9 @@ export function prelogin(rawEmail: unknown): Outcome<KdfParams> {
   const email = normaliseEmail(rawEmail);
   if (!email) return fail(400, "Please enter a valid email address.");
   const user = store.userByEmail(email);
-  if (user) return ok({ ...user.kdf });
-  // Exactly what a new account gets, so this answer says nothing.
-  return ok({ algorithm: "argon2id", saltHex: serverHmac("fake-salt", email).slice(0, 32), ...ARGON2ID });
+  // Exactly what a new account gets, worked out and written out the same way.
+  const nobody: KdfParams = { algorithm: "argon2id", saltHex: serverHmac("fake-salt", email).slice(0, 32), ...ARGON2ID };
+  return ok(pickKdf(user ? user.kdf : nobody));
 }
 
 /* ---------------------------------------------------------------------- */
@@ -432,12 +477,10 @@ export function prelogin(rawEmail: unknown): Outcome<KdfParams> {
 export async function startSignup(rawEmail: unknown, language?: unknown): Promise<Outcome<{ sent: true }>> {
   const email = normaliseEmail(rawEmail);
   if (!email) return fail(400, "Please enter a valid email address.");
-  if (store.userByEmail(email)) {
-    await sendEmail(alreadyRegistered(templateContext(store.userByEmail(email)), { email, sendId: randomHex(8) }));
-    return ok({ sent: true });
-  }
-  await sendCode("signup", email, isLanguageOn(language) ? { language } : undefined);
-  return ok({ sent: true });
+  const to: CodeFor = { purpose: "signup", email };
+  const user = store.userByEmail(email);
+  if (user) return giveCode(to, { instead: alreadyRegistered(templateContext(user), { email, sendId: randomHex(8) }) });
+  return sendCode(to, isLanguageOn(language) ? { language } : undefined);
 }
 
 function putSignupTicket(ticket: Omit<SignupTicket, "expiresAt">): string {
@@ -612,13 +655,8 @@ export async function login(args: {
   }
 
   const user = store.userByEmail(email);
-  const proof = isHex(args.authKeyHex, 32) ? args.authKeyHex : "";
-  if (!user) {
-    burnSlowHash(proof || "x");
-    noteLoginFailure(email);
-    return fail(401, WRONG_LOGIN);
-  }
-  if (!proof || !slowVerify(proof, user.authHash)) {
+  const proof = isHex(args.authKeyHex, 32) ? args.authKeyHex : null;
+  if (!slowVerifyAlways(proof, user?.authHash) || !user) {
     noteLoginFailure(email);
     return fail(401, WRONG_LOGIN);
   }
@@ -639,13 +677,16 @@ export async function login(args: {
 
   const device = typeof args.deviceId === "string" ? store.devices.get(args.deviceId) : undefined;
   const known = deviceUsable(device, user.id);
+  if (!known) {
+    const sent = await sendCode({ purpose: "new-device", email: user.email }, user);
+    if (!sent.ok) return sent;
+  }
   const { session, accessToken } = newSession({
     userId: user.id,
     deviceId: known ? device!.id : null,
     purpose: "login",
     needs: [known ? "device" : "email-code"],
   });
-  if (!known) await sendCode("new-device", user.email, user);
 
   return ok({
     ...grant(session, accessToken),
@@ -667,21 +708,40 @@ const CODE_PURPOSE: Record<SessionPurpose, CodePurpose> = {
   "reset-after-recovery": "recover",
 };
 
+/** Where this session's code went, and whose account it is, if it is anyone's. */
+function readerOf(session: SessionRecord): { email: string; user: UserRecord | null } | null {
+  if (session.strangerEmail) return { email: session.strangerEmail, user: null };
+  const user = userFor(session);
+  return user && { email: user.email, user };
+}
+
 export function verifySessionCode(session: SessionRecord, code: unknown): Outcome<SessionGrant> {
   if (!session.needs.includes("email-code")) return fail(409, "No code is needed here.");
-  const user = isLive(session) ? userFor(session) : null;
-  if (!user) return fail(401, "Please sign in again.");
-  const checked = checkCode(CODE_PURPOSE[session.purpose], user.email, code);
+  const reader = isLive(session) ? readerOf(session) : null;
+  if (!reader) return fail(401, "Please sign in again.");
+  const checked = checkCode(CODE_PURPOSE[session.purpose], reader.email, code);
   if (!checked.ok) return checked;
   return ok(advance(session, "email-code"));
 }
 
+/** The code of a session that anyone knowing only the address can start; null for the others (http.ts, `limitCodeShare`). */
+export function openCodeOf(session: SessionRecord): CodeFor | null {
+  const reader = session.purpose === "recover-with-kit" ? readerOf(session) : null;
+  return reader && { purpose: "recover", email: reader.email };
+}
+
+/** The same, for an address someone typed; null if it is not one, which the flow then says. */
+export function openCodeFor(purpose: "signup" | "recover" | "billing", rawEmail: unknown): CodeFor | null {
+  const email = normaliseEmail(rawEmail);
+  return email ? { purpose, email } : null;
+}
+
 export async function resendSessionCode(session: SessionRecord): Promise<Outcome<{ sent: true }>> {
   if (!session.needs.includes("email-code")) return fail(409, "No code is needed here.");
-  const user = userFor(session);
-  if (!user) return fail(401, "Please sign in again.");
-  await sendCode(CODE_PURPOSE[session.purpose], user.email, user);
-  return ok({ sent: true });
+  const reader = readerOf(session);
+  if (!reader) return fail(401, "Please sign in again.");
+  const to: CodeFor = { purpose: CODE_PURPOSE[session.purpose], email: reader.email };
+  return reader.user ? sendCode(to, reader.user, true) : giveCode(to, { instead: null }, true);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1084,13 +1144,14 @@ export async function startDeviceReset(args: {
   if (!user || !deviceUsable(device, user.id)) {
     return fail(404, "This phone is not set up for that account. Please use your Recovery Kit.");
   }
+  const sent = await sendCode({ purpose: "reset", email: user.email }, user);
+  if (!sent.ok) return sent;
   const { session, accessToken } = newSession({
     userId: user.id,
     deviceId: device.id,
     purpose: "reset-with-device",
     needs: ["device", "email-code"],
   });
-  await sendCode("reset", user.email, user);
   return ok(grant(session, accessToken));
 }
 
@@ -1099,29 +1160,24 @@ export async function startDeviceReset(args: {
 /* ---------------------------------------------------------------------- */
 
 /**
- * Step one: an email code. An unknown address gets a token that can never
- * be completed, so this does not reveal who has an account.
+ * Step one: an email code. For an unknown address every step answers as for a
+ * real one, but no email is sent and no code is right, so this does not reveal
+ * who has an account.
  */
 export async function startKitRecovery(rawEmail: unknown): Promise<Outcome<SessionGrant>> {
   const email = normaliseEmail(rawEmail);
   if (!email) return fail(400, "Please enter a valid email address.");
   const user = store.userByEmail(email);
-  if (!user) {
-    return ok({
-      accessToken: randomToken(),
-      accessExpiresAt: nowMs() + POLICY.pendingTtlMs,
-      stage: "pending",
-      needs: ["email-code", "recovery-kit"],
-      deviceId: null,
-    });
-  }
+  const to: CodeFor = { purpose: "recover", email };
+  const sent = user ? await sendCode(to, user) : await giveCode(to, { instead: null });
+  if (!sent.ok) return sent;
   const { session, accessToken } = newSession({
-    userId: user.id,
+    userId: user?.id ?? "",
+    ...(user ? {} : { strangerEmail: email }),
     deviceId: null,
     purpose: "recover-with-kit",
     needs: ["email-code", "recovery-kit"],
   });
-  await sendCode("recover", user.email, user);
   return ok(grant(session, accessToken));
 }
 
@@ -1147,12 +1203,12 @@ export async function beginKitRecovery(
   if (!user) return fail(401, "Please start again.");
   if (!user.recovery) return fail(409, "This account has no Recovery Kit.");
 
-  const failures = store.recoveryFailures.get(user.id) ?? 0;
+  const failures = countIn(store.recoveryFailures, user.id, POLICY.recoveryLockMs);
   if (failures >= POLICY.recoveryAttempts) {
-    return fail(429, "Too many wrong recovery codes. Please contact us for help.");
+    return fail(429, "Too many wrong recovery codes. Please check your Recovery Kit and try again tomorrow.");
   }
   if (!isHex(verifierHex, 32) || !slowVerify(verifierHex, user.recovery.verifierHash)) {
-    store.recoveryFailures.set(user.id, failures + 1);
+    addTo(store.recoveryFailures, user.id, POLICY.recoveryLockMs);
     return fail(401, "That recovery code is not right. Please check your Recovery Kit.", {
       remaining: POLICY.recoveryAttempts - failures - 1,
     });
@@ -1496,7 +1552,9 @@ export async function notifyOwnerPhones(
 /* ---------------------------------------------------------------------- */
 
 export function describeSession(session: SessionRecord) {
-  const user = userFor(session);
+  // A recovery starts from an address alone, which anyone can type. Until it is
+  // through, it is told nothing about the account, not even that there is one.
+  const user = session.purpose === "recover-with-kit" ? null : userFor(session);
   return {
     stage: stageOf(session),
     needs: [...session.needs],
@@ -1519,6 +1577,6 @@ export function describeSession(session: SessionRecord) {
             : null;
         })()
       : null,
-    recoveryInProgress: !!store.activeRecoveryFor(session.userId),
+    recoveryInProgress: !!user && !!store.activeRecoveryFor(session.userId),
   };
 }

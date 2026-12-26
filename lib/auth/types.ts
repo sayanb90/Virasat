@@ -99,7 +99,13 @@ export type SessionPurpose = "login" | "reset-with-device" | "recover-with-kit" 
 
 export interface SessionRecord {
   id: string;
+  /** Empty for a recovery begun with an address no account has: see `strangerEmail`. */
   userId: string;
+  /**
+   * That address. The session goes through the same steps as a real one and
+   * can never finish the first, so its answers do not tell who has an account.
+   */
+  strangerEmail?: string;
   deviceId: string | null;
   purpose: SessionPurpose;
   needs: Requirement[];
