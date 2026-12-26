@@ -49,11 +49,14 @@ export const MAX_EMAIL_PDF_BYTES = 14_000_000;
 export const MAX_FILE_BYTES = 12 * 1024 * 1024;
 
 /**
- * All the files for one Beneficiary: five full emails, usually six to eight.
- * A limit there has to be, for the server's sake; past it the largest files
- * are left out of the copy and the Owner is told which.
+ * All the files for one Beneficiary: ten phone photos of 4 MB, in four to six
+ * emails. Past it the largest files are left out of the copy and the Owner is
+ * told which. The limit is the store's: an Owner's notes and copies are one
+ * record in the database, which holds 256 MB, and a file takes four times its
+ * size there as part of a note (it is written as text, twice) and 1.33 times
+ * in each copy.
  */
-export const MAX_COPY_BYTES = 60 * 1024 * 1024;
+export const MAX_COPY_BYTES = 40 * 1024 * 1024;
 
 /** What the server takes for one copy: the files, their pages and the words around them. */
 export const MAX_COPY_PDF_BYTES = MAX_COPY_BYTES * 1.25;

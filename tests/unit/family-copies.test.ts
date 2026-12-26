@@ -156,7 +156,7 @@ describe("large notes reach the family", () => {
 
   test("too much in all: the largest file is left out and named, and putting it right is noticed", async () => {
     await nameBeneficiary("Anita");
-    for (let i = 0; i < 5; i++) await save(`Paper ${i}`, { file: file(11 * MB) });
+    for (let i = 0; i < 3; i++) await save(`Paper ${i}`, { file: file(11 * MB) });
     const largest = await save("Album", { file: file(11 * MB + 5) });
     const r = await refreshFamilyCopies(key, ME, OPTIONS);
     assert.deepEqual(r.problems.map((p) => [p.kind, "note" in p && p.note.title]), [["total", "Album"]]);
@@ -289,7 +289,7 @@ describe("what the server takes", () => {
   });
   test("and not more than a copy may be in all", () => {
     const one = Buffer.concat([Buffer.from("%PDF-1.7 /Encrypt 5 0 R "), Buffer.alloc(MAX_EMAIL_PDF_BYTES - 100)]).toString("base64");
-    const results = Array.from({ length: 6 }, (_, i) => takePart("u2", { ...args, part: i + 1, of: 6, pdf: one }));
-    assert.deepEqual(results.map((r) => r.ok), [true, true, true, true, true, false]);
+    const results = Array.from({ length: 4 }, (_, i) => takePart("u2", { ...args, part: i + 1, of: 4, pdf: one }));
+    assert.deepEqual(results.map((r) => r.ok), [true, true, true, false]);
   });
 });
