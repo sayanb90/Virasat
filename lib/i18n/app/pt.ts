@@ -1012,4 +1012,124 @@ export const pt: Record<string, string> = {
     "Esta secção pertence a outro país e está vazia.",
   "We could not load your notes. Please check your connection and try again.":
     "Não conseguimos carregar as suas notas. Verifique a sua ligação e tente novamente.",
+  "Your plan":
+    "O seu plano",
+  "Your legaCrypt plan":
+    "O seu plano legaCrypt",
+  "Plans":
+    "Planos",
+  "Monthly":
+    "Mensal",
+  "Yearly":
+    "Anual",
+  "For life":
+    "Vitalício",
+  "{amount} a month":
+    "{amount} por mês",
+  "{amount} a year":
+    "{amount} por ano",
+  "{amount}, once":
+    "{amount}, uma única vez",
+  "{net} and {percent}% GST":
+    "{net} e {percent}% de GST (imposto indiano)",
+  "{amount} less than paying every month for a year":
+    "Menos {amount} do que pagar todos os meses durante um ano",
+  "Choose monthly":
+    "Escolher mensal",
+  "Choose yearly":
+    "Escolher anual",
+  "Choose for life":
+    "Escolher vitalício",
+  "Choose something else":
+    "Escolher outra opção",
+  "Go to the payment page":
+    "Ir para a página de pagamento",
+  "You pay on a page of Razorpay, our payment company. We never see your card or bank details.":
+    "O pagamento é feito numa página da Razorpay, a nossa empresa de pagamentos. Nunca vemos os dados do seu cartão ou do seu banco.",
+  "When you have paid, come back here. This page changes by itself, usually within a minute.":
+    "Depois de pagar, volte aqui. Esta página muda sozinha, normalmente em menos de um minuto.",
+  "It is taken every month until you stop it.":
+    "É cobrado todos os meses até o parar.",
+  "It is taken every year until you stop it.":
+    "É cobrado todos os anos até o parar.",
+  "You can stop whenever you like, here or in the app, and keep what you have paid for.":
+    "Pode parar quando quiser, aqui ou na aplicação, e fica com o que já pagou.",
+  "The first payment is taken on {date}, when what you have already paid for ends.":
+    "O primeiro pagamento é cobrado a {date}, quando acaba o que já pagou.",
+  "This is one payment. Nothing more is ever taken.":
+    "É um único pagamento. Nunca mais é cobrado nada.",
+  "The plan you have now stops by itself once this is paid.":
+    "O plano que tem agora para sozinho quando este estiver pago.",
+  "Thank you":
+    "Obrigado",
+  "Thank you. Your plan is in place.":
+    "Obrigado. O seu plano está ativo.",
+  "If the payment went through, your plan shows in legaCrypt within a few minutes. You can close this page.":
+    "Se o pagamento foi concluído, o seu plano aparece na legaCrypt dentro de poucos minutos. Pode fechar esta página.",
+  "Type the email address you use for legaCrypt, and we will send you a code.":
+    "Escreva o endereço de e-mail que usa na legaCrypt e enviamos-lhe um código.",
+  "We never ask for your legaCrypt password on a web page. If one does, close it.":
+    "Nunca pedimos a sua palavra-passe da legaCrypt numa página web. Se alguma o fizer, feche-a.",
+  "If {email} has a legaCrypt account, a code of six numbers is on its way.":
+    "Se {email} tiver uma conta legaCrypt, um código de seis números está a caminho.",
+  "Use a different email address":
+    "Usar outro endereço de e-mail",
+  "You have not chosen a plan yet.":
+    "Ainda não escolheu um plano.",
+  "You have the monthly plan.":
+    "Tem o plano mensal.",
+  "You have the yearly plan.":
+    "Tem o plano anual.",
+  "You have legaCrypt for life. There is nothing more to pay.":
+    "Tem a legaCrypt para toda a vida. Não há mais nada a pagar.",
+  "It is paid until {date}, and renews by itself.":
+    "Está pago até {date} e renova-se sozinho.",
+  "You have stopped it, so nothing more will be taken.":
+    "Já o parou, por isso não será cobrado mais nada.",
+  "Everything works until {date}. After that you can read your notes, but not add or change them. Nothing is deleted.":
+    "Tudo funciona até {date}. Depois pode ler as suas notas, mas não acrescentar nem alterar. Nada é apagado.",
+  "Your last payment did not go through. Everything still works for now.":
+    "O seu último pagamento não foi concluído. Por agora tudo continua a funcionar.",
+  "If it stays unpaid, you will be able to read your notes, but not add or change them. Nothing is deleted.":
+    "Se continuar por pagar, poderá ler as suas notas, mas não acrescentar nem alterar. Nada é apagado.",
+  "Your plan has ended. You can read your notes, but not add or change them. Nothing has been deleted, and your family will still receive them.":
+    "O seu plano terminou. Pode ler as suas notas, mas não acrescentar nem alterar. Nada foi apagado, e a sua família vai recebê-las na mesma.",
+  "Your bank or UPI app tells you before each payment is taken.":
+    "O seu banco ou a aplicação UPI avisa antes de cada cobrança.",
+  "Stop my plan":
+    "Parar o meu plano",
+  "Yes, stop my plan":
+    "Sim, parar o meu plano",
+  "Keep my plan":
+    "Manter o meu plano",
+  "Nothing more will be taken from today.":
+    "A partir de hoje não será cobrado mais nada.",
+  "Nothing more will be taken from today. What you have paid for lasts until {date}.":
+    "A partir de hoje não será cobrado mais nada. O que já pagou dura até {date}.",
+  "Plans are chosen and paid for on our website: {address}":
+    "Os planos escolhem-se e pagam-se no nosso site: {address}",
+  "Nothing is deleted, and your family will still receive your notes.":
+    "Nada é apagado, e a sua família vai receber as suas notas na mesma.",
+  "You can read your notes, but not add or change them, because your plan has ended.":
+    "Pode ler as suas notas, mas não acrescentar nem alterar, porque o seu plano terminou.",
+  "Soon you may not be able to add or change notes, because your last payment did not go through.":
+    "Em breve pode deixar de conseguir acrescentar ou alterar notas, porque o seu último pagamento não foi concluído.",
+  "Please ask for a new code to go on.":
+    "Peça um novo código para continuar.",
+  "Please choose one of the plans.":
+    "Escolha um dos planos.",
+  "legaCrypt is free at the moment, so there is nothing to pay.":
+    "A legaCrypt é gratuita neste momento, por isso não há nada a pagar.",
+  "This account is closed, so a plan cannot be bought for it.":
+    "Esta conta está encerrada, por isso não se pode comprar um plano para ela.",
+  "You already have legaCrypt for life. There is nothing more to pay.":
+    "Já tem a legaCrypt para toda a vida. Não há mais nada a pagar.",
+  "You already have a plan. Stop it first, and then choose another one.":
+    "Já tem um plano. Pare-o primeiro e depois escolha outro.",
+  "We could not open the payment page. Nothing was charged. Please try again in a few minutes.":
+    "Não conseguimos abrir a página de pagamento. Nada foi cobrado. Tente de novo dentro de alguns minutos.",
+  "There is no running plan to stop.":
+    "Não há nenhum plano ativo para parar.",
+  "We could not stop your plan. Please try again in a few minutes.":
+    "Não conseguimos parar o seu plano. Tente de novo dentro de alguns minutos.",
 };

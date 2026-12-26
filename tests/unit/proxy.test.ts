@@ -68,7 +68,7 @@ describe("the API-only host", () => {
     for (const path of ["/notes", "/", "/settings", "/welcome", "/notes/view?sub=a&id=b", "/witnesses"]) {
       assert.equal(proxy(request(path)).status, 404, path);
     }
-    for (const path of ["/handover", "/handover/stop", "/welcome/recover/cancel?token=t", "/handover/x"]) {
+    for (const path of ["/handover", "/handover/stop", "/welcome/recover/cancel?token=t", "/handover/x", "/plans"]) {
       assert.ok(passesThrough(proxy(request(path))), path);
     }
     assert.ok(passesThrough(proxy(request("/api/auth/session"))));

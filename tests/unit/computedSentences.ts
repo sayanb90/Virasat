@@ -47,6 +47,7 @@ export const EXPLAINED: Record<string, () => string[]> = {
     "Please sign in.",
     ...[...read("components/Safety.tsx").matchAll(/setError\("([^"]+)"/g)].map((m) => m[1]),
     "Please finish unlocking legaCrypt first.",
+    "Please ask for a new code to go on.",
     // Naming a person (lib/handover/holders.ts).
     "Please enter their name.",
     "That name or address is too long.",
@@ -59,7 +60,7 @@ export const EXPLAINED: Record<string, () => string[]> = {
     "Too many attempts from this network. Please wait {count} minutes and try again.",
     "Too many attempts from this network. Please wait {count} minute and try again.",
     "Your Face ID or fingerprint settings have changed, so legaCrypt needs your PIN this time. You can turn Face ID back on in Settings.",
-    ...["lib/auth/flows.ts", "lib/auth/providers/native.ts"].flatMap((f) =>
+    ...["lib/auth/flows.ts", "lib/auth/providers/native.ts", "lib/billing/purchase.ts"].flatMap((f) =>
       [...read(f).matchAll(/\bfail\((?:\d+,\s*)?"([^"]+)"/g)].map((m) => m[1])
     ),
     ...["lib/auth/client.ts", "lib/auth/socialSheets.ts", "lib/device/core.ts", "lib/push/alerts.ts"].flatMap((f) =>

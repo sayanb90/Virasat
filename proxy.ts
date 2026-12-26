@@ -18,6 +18,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *    serve the app's screens. The app lives in the phone. What remains are
  *    the pages a browser opens from an email link: someone who has no
  *    legaCrypt account, or an owner on a desktop, has nowhere else to land.
+ *    And /plans, because the Android app may not sell a plan itself.
  *
  * Absent from the static app build entirely — next.config limits that build
  * to .tsx routing files — because a static export cannot run a proxy.
@@ -25,8 +26,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const NATIVE_ORIGINS = ["capacitor://localhost", "https://localhost"];
 
-/** Pages reachable from an emailed link, served by the web host. */
-const EMAIL_LINK_PAGES = ["/handover", "/welcome/recover/cancel"];
+/** Pages the web host serves: those an emailed link opens, and the plans page. */
+const WEB_PAGES = ["/handover", "/welcome/recover/cancel", "/plans"];
 
 function allowedOrigins(): Set<string> {
   const extra = (process.env.CORS_ALLOWED_ORIGINS ?? "")
@@ -67,7 +68,7 @@ function api(req: NextRequest): NextResponse {
 }
 
 function servedByWebHost(pathname: string): boolean {
-  return EMAIL_LINK_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return WEB_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 export function proxy(req: NextRequest) {

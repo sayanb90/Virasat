@@ -14,7 +14,7 @@ import { accessFor } from "./access";
 import { addHistory, ensureBillingAccount, getBillingAccount, type BillingAccount } from "./accounts";
 import { effects, type Effects, type EntitlementState } from "./entitlement";
 import { stopAtProvider } from "./followups";
-import { CYCLES, gatewayPlanId, marketFor, PLAN_KEYS, priceFor, type PlanKey } from "./plans";
+import { CYCLES, gatewayPlanId, marketFor, PLAN_KEYS, priceFor, type Market, type PlanKey } from "./plans";
 import type { BillingDriver } from "./types";
 
 const fail = (status: number, error: string) => ({ ok: false as const, status, error });
@@ -26,6 +26,8 @@ export interface Subscription {
   state: EntitlementState;
   lifetime: boolean;
   plan: PlanKey | null;
+  /** Where it was bought: only Indian mandates are announced before each payment. */
+  market: Market | null;
   /** The end of the time paid for, ISO. null for a lifetime purchase, or nothing bought. */
   paidUntil: string | null;
   /** It will be charged again. False once stopped, for a lifetime purchase, or with nothing bought. */
@@ -43,6 +45,7 @@ export function subscriptionOf(userId: string): Subscription {
     state,
     lifetime: account?.lifetime ?? false,
     plan: account?.plan ?? null,
+    market: account?.market ?? null,
     paidUntil: account?.paidUntil ? new Date(account.paidUntil * 1000).toISOString() : null,
     renews: running(account) && !account?.lifetime,
     // With billing off nobody is restricted, whatever the state says.
