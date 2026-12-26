@@ -3,3 +3,5 @@ Allow: /
 Disallow: /api/
 Disallow: /handover
 Disallow: /welcome/
+
+Sitemap: https://legacrypt.tensortlabs.com/sitemap.xml

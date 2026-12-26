@@ -1,0 +1,28 @@
+# The facts about the company that the website shows. Only the owner of the
+# business knows them, so they are blank here, and each is written ONCE: the
+# pages in site/ say [[COMPANY_NAME]] and so on, and deploy/publish-site.sh
+# puts these in. It refuses to publish while any line below is empty.
+#
+# Write each after the "=", on one line, as people should read it. Nothing
+# here is a secret: all of it is shown on the website.
+
+# The legal name of the business, exactly as registered.
+COMPANY_NAME=
+# Its registered address, on one line.
+COMPANY_ADDRESS=
+# An address someone reads every day. Not no-reply@: people answer to it.
+CONTACT_EMAIL=
+# With the country code, for example +91 98000 00000.
+CONTACT_PHONE=
+# The person who answers complaints and questions about personal details.
+GRIEVANCE_OFFICER=
+# The GST number, or "Not registered for GST".
+GSTIN=
+# The city whose courts decide disputes, for example Bengaluru, India.
+LAW_CITY=
+# The country the VPS is in: Hostinger's panel shows it.
+SERVER_COUNTRY=
+# How many days nginx keeps its log of visits. On the server:
+#   cat /etc/logrotate.d/nginx
+# "daily" with "rotate 14" means 14.
+WEB_LOG_DAYS=
