@@ -68,4 +68,10 @@ export const de: FamilyMessages = {
   "pdf.attached": "Anhang: {file} ({size})",
   "pdf.pages": "Die Seiten folgen.",
   "pdf.inside": "Diese Datei liegt in dieser PDF-Datei als „{file}“. Die meisten PDF-Programme zeigen sie unter Anlagen (Büroklammer). Dort können Sie sie öffnen oder speichern.",
+
+  "late.title": "Es ist noch nicht alles verschickt",
+  "late.body": "Die Wartezeit ist vorbei. Einige Notizen von {owner} sind noch nicht verschickt. Wir versuchen es weiter, und Sie müssen hier nichts tun.",
+  "stop.part.body": "Einige Ihrer Notizen waren schon an {names} gegangen. Wir haben dort Bescheid gegeben, dass es Ihnen gut geht, und niemand erhält noch etwas. Bitte öffnen Sie legaCrypt, damit Ihr Telefon einen neuen Code erstellen kann.",
+  "pdf.leftOut": "Zu dieser Notiz gehört auch eine Datei, {file} ({size}). Sie war zu groß für eine E-Mail und ist deshalb nicht in dieser PDF-Datei. Sie liegt noch in legaCrypt bei {owner}.",
+  "pdf.unreadable": "Diese Notiz konnte beim Erstellen dieser Kopie nicht gelesen werden.",
 };

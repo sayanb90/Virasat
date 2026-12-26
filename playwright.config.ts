@@ -22,6 +22,9 @@ process.env.E2E_API_ORIGIN = API_ORIGIN;
 const apiServerEnv = {
   // Unlocks /api/test/reset and /api/scheduler for this run only.
   LEGACRYPT_E2E: "1",
+  // `next start` is a production server, which needs a key of its own
+  // (lib/handover/pieceKey.ts). Made up for the tests; it protects nothing.
+  HANDOVER_PIECE_KEY: "e2e0".repeat(16),
   // Email: the console driver sends nothing, so nothing leaves the
   // machine. The ladder goes to the signed-in account, which the specs
   // create as owner@legacrypt.test (e2e/support/app.ts).

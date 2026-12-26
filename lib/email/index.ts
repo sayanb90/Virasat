@@ -28,8 +28,8 @@ import { createBrevoDriver } from "./drivers/brevo";
 import { createConsoleDriver } from "./drivers/console";
 import { createResendDriver } from "./drivers/resend";
 import { createSendGridDriver } from "./drivers/sendgrid";
-import { claim, record } from "./outbox";
-import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "./types";
+import { claim, record, wasDelivered } from "./outbox";
+import type { EmailAddress, EmailDriver, EmailMessage, MailResult, SendResult } from "./types";
 import type { TemplateContext } from "./templates";
 import { languageFor } from "../i18n/languages";
 
@@ -53,13 +53,14 @@ export function resolveDriver(env: NodeJS.ProcessEnv = process.env, name: string
     case "sendgrid":
       return createSendGridDriver(env.SENDGRID_API_KEY);
     case "console":
-      return createConsoleDriver();
+      return createConsoleDriver(env);
     default:
       // An unrecognised driver name is a configuration mistake, and silently
       // falling back to console would hide it. Report it instead.
       return {
         name: `unknown:${name}`,
         ready: false,
+        delivers: false,
         notReadyReason: `EMAIL_DRIVER="${name}" is not a driver. Use console, brevo, resend or sendgrid.`,
         async send() {
           return { ok: false, error: `EMAIL_DRIVER="${name}" is not a driver.` };
@@ -125,12 +126,14 @@ export function productionMailProblem(env: NodeJS.ProcessEnv = process.env): str
   const forFiles = env.EMAIL_ATTACHMENT_DRIVER?.trim();
   if (forFiles) names.push(forFiles);
   for (const name of names) {
-    if (name.toLowerCase() === "console") {
-      return "EMAIL_DRIVER is console, which sends nothing. Set EMAIL_DRIVER=brevo and BREVO_API_KEY (the Runbook (Notion) §5.1), or ALLOW_CONSOLE_EMAIL=1 for a throwaway server.";
-    }
     const driver = resolveDriver(env, name);
     if (!driver.ready) return driver.notReadyReason ?? `Email driver "${driver.name}" is not configured.`;
+    if (!driver.delivers) {
+      return `EMAIL_DRIVER is ${driver.name}, which sends nothing. Set EMAIL_DRIVER=brevo and BREVO_API_KEY (the Runbook (Notion) §5.1), or ALLOW_CONSOLE_EMAIL=1 for a throwaway server.`;
+    }
   }
+  // Every warning, PDF and code would go to that one inbox, and to nobody it is meant for.
+  if (env.EMAIL_REDIRECT_TO?.trim()) return "EMAIL_REDIRECT_TO is set, so no email would reach the person it is for. Remove it, or set ALLOW_CONSOLE_EMAIL=1 for a throwaway server.";
   if (!env.EMAIL_FROM) return "EMAIL_FROM is not set. It must be an address on the domain verified with the provider.";
   if (!env.APP_URL || !/^https:\/\//.test(env.APP_URL)) {
     return "APP_URL must be the server's https:// address: every link in an email opens there.";
@@ -172,13 +175,13 @@ export function sentForTesting(): EmailMessage[] {
   return (mailG.__legacryptSentForTesting ??= []);
 }
 
-export async function sendEmail(message: EmailMessage): Promise<SendResult & { skipped?: boolean }> {
+export async function sendEmail(message: EmailMessage): Promise<MailResult> {
   const driver = driverFor(message);
   const from = parseFrom(process.env.EMAIL_FROM);
 
   // After anything above that can throw: a claim is released only by record().
-  if (!claim(message.idempotencyKey)) {
-    return { ok: true, skipped: true };
+  if (!claim(message.idempotencyKey, driver.delivers)) {
+    return { ok: true, skipped: true, delivered: wasDelivered(message.idempotencyKey) };
   }
 
   if (!driver.ready) {
@@ -192,7 +195,7 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult & { s
       error,
       at: new Date().toISOString(),
     });
-    return { ok: false, error };
+    return { ok: false, error, delivered: false };
   }
 
   if (process.env.LEGACRYPT_E2E === "1") {
@@ -221,13 +224,14 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult & { s
     subject: message.subject,
     driver: driver.name,
     status: result.ok ? "sent" : "failed",
+    ...(result.ok && !driver.delivers ? { printed: true as const } : {}),
     providerId: result.providerId,
     error: result.error,
     at: new Date().toISOString(),
   });
 
-  return result;
+  return { ...result, delivered: result.ok && driver.delivers };
 }
 
-export { listOutbox, resetOutbox, alreadySent } from "./outbox";
-export type { EmailMessage, EmailAddress, EmailDriver, SendResult } from "./types";
+export { listOutbox, resetOutbox, alreadySent, wasDelivered } from "./outbox";
+export type { EmailMessage, EmailAddress, EmailDriver, MailResult, SendResult } from "./types";

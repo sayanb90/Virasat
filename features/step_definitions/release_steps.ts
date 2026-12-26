@@ -1,12 +1,19 @@
-import { Given, Then, When } from "@cucumber/cucumber";
+import { After, Given, Then, When } from "@cucumber/cucumber";
 import assert from "assert";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { authStore } from "../../lib/auth/store";
 import { advanceClockForTesting, now, resetClockForTesting } from "../../lib/auth/clock";
 import { generateVaultKeyBytes, importVaultKey } from "../../lib/crypto/keys";
 import { listOutbox, resetOutbox } from "../../lib/email/outbox";
 import { confirmDeath, readiness, replaceHandover, requestHolderCode, stopByToken, stopForOwner, WARNING_DAYS } from "../../lib/handover/release";
+import { MAX_EMAIL_PDF_BYTES } from "../../lib/handover/limits";
+import { buildFamilyPdfs } from "../../lib/handover/pdf";
 import { makeHandover, type HandoverSecrets } from "../../lib/handover/setup";
-import { newPiece } from "../../lib/handover/code";
+import { deriveHandoverCode, newPiece } from "../../lib/handover/code";
+import * as consoleDriver from "../../lib/email/drivers/console";
+import { setPushDriverForTesting } from "../../lib/push";
 import { runCheckInJob } from "../../lib/jobs/daily";
 import { newLinkId, resetVaultsForTesting, vaultFor, type MockZeroKnowledgeDatabase } from "../../lib/state/mockDatabase";
 
@@ -27,19 +34,21 @@ const sent = (email: string) =>
     .reverse();
 
 async function quietly<T>(fn: () => Promise<T>): Promise<T> {
-  const { info, log } = console;
+  const { info, log, warn } = console;
   console.info = () => {};
   console.log = () => {};
+  console.warn = () => {};
   try {
     return await fn();
   } finally {
     console.info = info;
     console.log = log;
+    console.warn = warn;
   }
 }
 
-async function newCode(): Promise<void> {
-  const { upload, secrets: s } = await makeHandover(await importVaultKey(generateVaultKeyBytes()));
+async function newCode(replaces?: HandoverSecrets): Promise<void> {
+  const { upload, secrets: s } = await makeHandover(await importVaultKey(generateVaultKeyBytes()), replaces);
   // As PUT /api/handover does.
   const { version } = await quietly(() => replaceHandover(ownerId, vault, upload));
   secrets = { ...s, version };
@@ -82,19 +91,148 @@ Given(
   }
 );
 
+/** The PDFs themselves are built and opened in the unit tests; here only their delivery matters. */
+function copyFor(b: { id: string; name: string }) {
+  vault.setFamilyCopy({
+    beneficiaryId: b.id,
+    handoverVersion: secrets.version,
+    parts: [Buffer.from(`%PDF-1.7 /Encrypt for ${b.name}`).toString("base64")],
+    noteIds: ["n1"],
+    notesUpdatedAt: vault.getVaultItem("n1")?.updatedAt ?? now().toISOString(),
+    uploadedAt: now().toISOString(),
+  });
+}
+
 Given("each Beneficiary has a family copy locked with the Owner's code", function () {
-  // The PDFs themselves are built and opened in tests/unit/handover-pdf.test.ts
-  // and handover-release.test.ts; here only their delivery matters.
-  for (const b of vault.getBeneficiaries()) {
-    vault.setFamilyCopy({
-      beneficiaryId: b.id,
-      handoverVersion: secrets.version,
-      parts: [Buffer.from(`%PDF-1.7 /Encrypt for ${b.name}`).toString("base64")],
-      noteIds: ["n1"],
-      notesUpdatedAt: now().toISOString(),
-      uploadedAt: now().toISOString(),
-    });
-  }
+  for (const b of vault.getBeneficiaries()) copyFor(b);
+});
+
+Given("the Owner has a note for everyone", function () {
+  const at = new Date(now().getTime() - DAY).toISOString();
+  vault.addVaultItem({
+    id: "n1", subcategoryId: "banks.accounts", mimeType: "text/plain", ciphertextHex: "ab", ivHex: "cd",
+    titleCiphertextHex: "ab", titleIvHex: "cd", createdAt: at, updatedAt: at, assignedBeneficiaryIds: [],
+  });
+  for (const b of vault.getBeneficiaries()) copyFor(b);
+});
+
+Given("{string} has no family copy", function (who: string) {
+  vault.deleteFamilyCopy(holder("beneficiary", who).id);
+});
+
+Given("the Owner's phone made a new code but not yet the new copies", async function () {
+  await newCode(secrets);
+});
+
+When("the Owner's phone makes the copy for {string}", function (who: string) {
+  copyFor(holder("beneficiary", who));
+});
+
+Given("everyone has been sent their email", function () {
+  for (const p of [...vault.getWitnesses(), ...vault.getBeneficiaries()]) vault.markHolder(p.id, "sentAt");
+});
+
+When("the Owner changes the note", function () {
+  vault.updateVaultItem("n1", { ciphertextHex: "ef" });
+});
+
+Then("the Owner should be told a copy is missing", function () {
+  assert.deepEqual(readiness(vault), { ready: false, missing: ["copy"] });
+});
+
+let carried: Array<{ pdf: Buffer }> = [];
+Given("{string} has notes with {int} photos of {int} MB each", { timeout: 60_000 }, async function (who: string, count: number, mb: number) {
+  const font = (n: string) => readFileSync(`public/fonts/${n}.ttf`);
+  const photo = randomBytes(mb * 1024 * 1024);
+  const pdfs = await buildFamilyPdfs({
+    lang: "en",
+    ownerName: "Ramesh",
+    beneficiaryName: who,
+    code: secrets.code,
+    fonts: { regular: font("NotoSans-Regular"), bold: font("NotoSans-Bold"), devanagari: font("NotoSansDevanagari-Regular") },
+    notes: Array.from({ length: count }, (_, i) => ({
+      title: `Photo ${i + 1}`, category: "Banks", body: "", updatedAt: now().toISOString(),
+      file: { name: "photo.heic", mimeType: "image/heic", bytes: photo },
+    })),
+  });
+  const { id } = holder("beneficiary", who);
+  vault.setFamilyCopy({ ...vault.getFamilyCopy(id)!, parts: pdfs.map((p) => Buffer.from(p).toString("base64")) });
+  // What a mail server would be handed.
+  carried = pdfs.map((p) => ({ pdf: Buffer.from(p) }));
+});
+
+Then("{string} should have received {int} photos in PDFs that fit an email, and one code", { timeout: 60_000 }, async function (email: string, count: number) {
+  const kinds = sent(email).map((k) => k.split(":")[0]).filter((k) => k.startsWith("handover-"));
+  assert.deepEqual(kinds, [...carried.map(() => "handover-pdf"), "handover-code"]);
+  assert.ok(carried.length > 1 && carried.every(({ pdf }) => pdf.length <= MAX_EMAIL_PDF_BYTES));
+  const opened = await Promise.all(carried.map(({ pdf }) => PDFDocument.load(pdf, { password: secrets.code })));
+  assert.equal(opened.flatMap((d) => d.getAttachments()).length, count);
+});
+
+/** Email to the Owner is refused while this holds a way back. */
+let mendEmail: (() => void) | null = null;
+
+Given("the server only prints its phone alerts and its email to the Owner is refused", function () {
+  setPushDriverForTesting(null);
+  authStore.devices.set("phone-1", { id: "phone-1", userId: ownerId } as never);
+  authStore.pushTokens.set("phone-1", { token: "t".repeat(32), platform: "android", updatedAt: "" });
+  // An address that nothing can be sent to; the driver answers as a provider would.
+  const real = consoleDriver.createConsoleDriver;
+  const patched = consoleDriver as { createConsoleDriver: typeof real };
+  patched.createConsoleDriver = (env) => {
+    const driver = real(env);
+    return { ...driver, send: (m, from) => (m.to.email === ownerEmail ? Promise.resolve({ ok: false, error: "refused" }) : driver.send(m, from)) };
+  };
+  mendEmail = () => {
+    patched.createConsoleDriver = real;
+    mendEmail = null;
+  };
+});
+
+When("email to the Owner works again", function () {
+  mendEmail?.();
+});
+
+const pieceKey = process.env.HANDOVER_PIECE_KEY;
+When("the server loses the key that protects the pieces", function () {
+  process.env.HANDOVER_PIECE_KEY = "c3".repeat(32);
+});
+
+After(() => {
+  mendEmail?.();
+  if (pieceKey === undefined) delete process.env.HANDOVER_PIECE_KEY;
+  else process.env.HANDOVER_PIECE_KEY = pieceKey;
+});
+
+Then("{string} should have been asked to confirm again", function (email: string) {
+  assert.equal(sent(email).filter((k) => k.startsWith("confirm-again:")).length, 1);
+});
+
+Then("legaCrypt should hold no Witness or Beneficiary piece that can be read", function () {
+  const stored = JSON.stringify(vault.toSnapshot());
+  assert.ok(vault.getRelease()?.witness && vault.getRelease()?.beneficiary, "a release is under way");
+  for (const secret of [secrets.witnessPiece, secrets.beneficiaryPiece, secrets.code]) assert.ok(!stored.includes(secret));
+});
+
+Then("the code should not be made from anything stored", async function () {
+  // Every value that has the shape of a piece, in every order.
+  const values = [...new Set(JSON.stringify(vault.toSnapshot()).match(/\b[0-9a-f]{32}\b/g) ?? [])];
+  for (const a of values) for (const b of values) for (const c of values) assert.notEqual(await deriveHandoverCode(a, b, c), secrets.code);
+});
+
+Then("the 21 days should not have started", function () {
+  assert.ok(vault.getRelease());
+  assert.equal(vault.getRelease()?.ownerWarnedAt, undefined);
+});
+
+Then("{string} should have been told their copy is not here yet", function (email: string) {
+  assert.equal(sent(email).filter((k) => k.startsWith("no-copy-yet:")).length, 1);
+});
+
+Then("the release should still be open, with every piece kept", function () {
+  const release = vault.getRelease();
+  assert.ok(release?.witness?.piece && release.beneficiary?.piece && vault.getHandover()?.serverPiece);
+  assert.equal(release.deliveredAt, undefined);
 });
 
 async function confirmAs(role: "witness" | "beneficiary", who: string, piece: string, wrongCode = false) {

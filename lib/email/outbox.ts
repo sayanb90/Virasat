@@ -31,6 +31,8 @@ export interface OutboxEntry {
    * and never sent later.
    */
   status: "sent" | "failed" | "skipped";
+  /** Only printed, by a driver that sends nothing. Left out otherwise. */
+  printed?: true;
   providerId?: string;
   error?: string;
   at: string;
@@ -40,18 +42,23 @@ export interface OutboxEntry {
 const g = globalThis as {
   __legacryptOutbox?: { entries: OutboxEntry[]; seen: Set<string> };
   __legacryptOutboxInFlight?: Set<string>;
+  __legacryptOutboxPrinted?: Set<string>;
 };
 const { entries, seen } = (g.__legacryptOutbox ??= { entries: [], seen: new Set<string>() });
 /** Keys being sent right now. Not saved: a restart mid-send retries it. */
 const inFlight = (g.__legacryptOutboxInFlight ??= new Set<string>());
+/** Keys that were only printed. Read back from the entries after a restart. */
+const printed = (g.__legacryptOutboxPrinted ??= new Set<string>());
 
 /**
  * Claims a key for sending. False if it was already sent or another send of
  * it is in progress: the daily job and an Owner opening the app can both
- * reach the same step at once, and only one of them may send it.
+ * reach the same step at once, and only one of them may send it. A message
+ * that was only printed is free again for a driver that delivers.
  */
-export function claim(idempotencyKey: string): boolean {
-  if (seen.has(idempotencyKey) || inFlight.has(idempotencyKey)) return false;
+export function claim(idempotencyKey: string, delivers = false): boolean {
+  if (inFlight.has(idempotencyKey)) return false;
+  if (seen.has(idempotencyKey) && !(delivers && printed.has(idempotencyKey))) return false;
   inFlight.add(idempotencyKey);
   return true;
 }
@@ -61,10 +68,17 @@ export function alreadySent(idempotencyKey: string): boolean {
   return seen.has(idempotencyKey);
 }
 
+/** True when a driver that delivers has accepted this message. Printed or under way is not enough. */
+export function wasDelivered(idempotencyKey: string): boolean {
+  return seen.has(idempotencyKey) && !printed.has(idempotencyKey);
+}
+
 export function record(entry: OutboxEntry): void {
   // Only a success closes the key. A failed send stays retryable, otherwise a
   // provider outage would permanently swallow a release notice.
   if (entry.status === "sent" || entry.status === "skipped") seen.add(entry.idempotencyKey);
+  if (entry.printed) printed.add(entry.idempotencyKey);
+  else if (entry.status === "sent") printed.delete(entry.idempotencyKey);
   inFlight.delete(entry.idempotencyKey);
   entries.unshift(entry);
 }
@@ -89,6 +103,7 @@ export function resetOutbox(): void {
   entries.length = 0;
   seen.clear();
   inFlight.clear();
+  printed.clear();
 }
 
 export interface OutboxSnapshot {
@@ -104,4 +119,9 @@ export function restoreOutbox(snap: OutboxSnapshot): void {
   resetOutbox();
   entries.push(...snap.entries);
   for (const key of snap.seen) seen.add(key);
+  // Oldest first: a message printed and later really sent was sent.
+  for (const e of [...snap.entries].reverse()) {
+    if (e.printed) printed.add(e.idempotencyKey);
+    else if (e.status === "sent") printed.delete(e.idempotencyKey);
+  }
 }

@@ -6,7 +6,7 @@ import { decodeProtectedHeader, jwtVerify, importSPKI } from "jose";
 import { apnsConfigFromEnv, createApnsDriver, http2Transport, type ApnsConfig, type ApnsTransport } from "@/lib/push/drivers/apns";
 import { createFcmDriver, fcmConfigFromEnv, type FcmConfig } from "@/lib/push/drivers/fcm";
 import { createConsolePushDriver, pushOutbox, resetPushOutbox } from "@/lib/push/drivers/console";
-import { createNativePushDriver, resolvePushDriver, sendPush, setPushDriverForTesting } from "@/lib/push";
+import { createNativePushDriver, pushNotice, resolvePushDriver, sendPush, setPushDriverForTesting } from "@/lib/push";
 import type { PushMessage } from "@/lib/push/types";
 
 const ec = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -252,20 +252,48 @@ describe("choosing and using a driver", () => {
     assert.equal(configured.name, "native");
   });
 
+  test("only a driver that delivers counts: printed, or not set up, is not delivered", async () => {
+    const [info, warn] = [console.info, console.warn];
+    console.info = console.warn = () => {};
+    try {
+      const sent = await sendPush(MSG);
+      assert.deepEqual(sent, { ok: true, delivered: false }, "the console driver");
+      process.env.PUSH_DRIVER = "native";
+      assert.equal((await sendPush(MSG)).delivered, false, "no APNs settings");
+      setPushDriverForTesting({ name: "real", delivers: true, send: async () => ({ ok: true }) });
+      assert.equal((await sendPush(MSG)).delivered, true);
+    } finally {
+      [console.info, console.warn] = [info, warn];
+    }
+  });
+
+  test("a production server says at start which phones it cannot alert, and starts", () => {
+    const env = { NODE_ENV: "production" };
+    assert.equal(pushNotice({ NODE_ENV: "development" }), null);
+    assert.match(pushNotice(env)!, /off.*email only/);
+    assert.match(pushNotice({ ...env, PUSH_DRIVER: "fcm" })!, /off/, "a name that is no driver");
+    const fcm = JSON.stringify({ project_id: "p", client_email: "e", private_key: "k" });
+    assert.match(pushNotice({ ...env, PUSH_DRIVER: "native", FCM_SERVICE_ACCOUNT_JSON: fcm })!, /not set up for iOS/);
+    const apns = { APNS_KEY_P8: "k", APNS_KEY_ID: "K", APNS_TEAM_ID: "T", APNS_TOPIC: "x" };
+    assert.match(pushNotice({ ...env, PUSH_DRIVER: "native", ...apns })!, /not set up for Android/);
+    assert.equal(pushNotice({ ...env, PUSH_DRIVER: "native", FCM_SERVICE_ACCOUNT_JSON: fcm, ...apns }), null);
+  });
+
   test("sendPush never throws, and logs what was not delivered", async () => {
     const warn = console.warn;
     const lines: string[] = [];
     console.warn = (l: string) => void lines.push(l);
     try {
-      setPushDriverForTesting({ name: "refusing", send: async () => ({ ok: false, error: "nope" }) });
-      assert.deepEqual(await sendPush(MSG), { ok: false, error: "nope" });
+      setPushDriverForTesting({ name: "refusing", delivers: true, send: async () => ({ ok: false, error: "nope" }) });
+      assert.deepEqual(await sendPush(MSG), { ok: false, error: "nope", delivered: false });
       setPushDriverForTesting({
         name: "throwing",
+        delivers: true,
         send: async () => {
           throw new Error("boom");
         },
       });
-      assert.deepEqual(await sendPush(MSG), { ok: false, error: "boom" });
+      assert.deepEqual(await sendPush(MSG), { ok: false, error: "boom", delivered: false });
     } finally {
       console.warn = warn;
     }

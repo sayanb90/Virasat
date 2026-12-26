@@ -106,8 +106,6 @@ export const hi: Record<string, string> = {
     "एक गवाह चुनें और उन्हें अपने ईमेल से उनका ईमेल भेजें। कुछ भी भेजे जाने से पहले एक गवाह और एक लाभार्थी, दोनों को पुष्टि करनी होगी।",
   "Name a Beneficiary and send them their email from your own mail.":
     "एक लाभार्थी चुनें और उन्हें अपने ईमेल से उनका ईमेल भेजें।",
-  "Someone was removed, so everyone needs a new email from you.":
-    "किसी को हटाया गया है, इसलिए सबको आपसे नया ईमेल चाहिए।",
   "Witnesses":
     "गवाह",
   "Beneficiaries":
@@ -974,10 +972,6 @@ export const hi: Record<string, string> = {
     "नोट्स आपके परिवार को भेजे गए",
   "Every Beneficiary was sent their PDF and its code. legaCrypt deleted the pieces of the code it held.":
     "हर लाभार्थी को उनकी PDF और कोड भेज दिए गए। legaCrypt ने अपने पास रखे कोड के हिस्से मिटा दिए।",
-  "Notes not sent":
-    "नोट्स नहीं भेजे गए",
-  "{name} had no copy of your notes made with the newest handover code.":
-    "{name} के लिए सबसे नए कोड से बनी आपके नोट्स की कोई प्रति नहीं थी।",
   "Please enter their name.":
     "कृपया उनका नाम लिखें।",
   "That name or address is too long.":
@@ -1166,4 +1160,36 @@ export const hi: Record<string, string> = {
     "शर्तें पढ़ें",
   "Read the privacy policy":
     "गोपनीयता नीति पढ़ें",
+  "Notes not sent yet":
+    "नोट्स अभी नहीं भेजे गए",
+  "We have no copy of your notes to send to {name}. We keep trying.":
+    "{name} को भेजने के लिए हमारे पास आपके नोट्स की कोई कॉपी नहीं है। हम कोशिश करते रहेंगे।",
+  "Your family would not receive everything":
+    "आपके परिवार को सब कुछ नहीं मिलेगा",
+  "We could not bring the copies of your notes for your family up to date. Please check your connection and try again.":
+    "हम आपके परिवार के लिए आपके नोट्स की कॉपियाँ नई नहीं कर सके। कृपया अपना कनेक्शन देखें और फिर कोशिश करें।",
+  "Open this note":
+    "यह नोट खोलें",
+  "The newest copy of your notes for {name} is not with us yet. Until it is, {name} could miss your latest changes.":
+    "{name} के लिए आपके नोट्स की सबसे नई कॉपी अभी हमारे पास नहीं पहुँची है। तब तक {name} को आपके आख़िरी बदलाव शायद न मिलें।",
+  "Your note <q>{title}</q> does not open, so {name} would receive it without its words. Please write it again.":
+    "आपका नोट <q>{title}</q> नहीं खुल रहा है, इसलिए {name} को वह बिना लिखाई के मिलेगा। कृपया उसे फिर से लिखें।",
+  "The file in your note <q>{title}</q> is {size}, too large for any email. {name} would receive the note without it. Please replace it with a file smaller than {max}.":
+    "आपके नोट <q>{title}</q> की फ़ाइल {size} की है, जो ईमेल के लिए बहुत बड़ी है। {name} को नोट उसके बिना मिलेगा। कृपया उसकी जगह {max} से छोटी फ़ाइल लगाएँ।",
+  "The files in your notes for {name} are too large together. The largest is in your note <q>{title}</q> ({size}), and {name} would receive that note without it. Please make that file smaller, or remove it.":
+    "{name} के लिए आपके नोट्स की फ़ाइलें मिलाकर बहुत बड़ी हैं। सबसे बड़ी आपके नोट <q>{title}</q> में है ({size}), और {name} को वह नोट उसके बिना मिलेगा। कृपया वह फ़ाइल छोटी करें या हटा दें।",
+  "This file is {size}. Your family receives your notes by email, and the largest file that can go is {max}. Please choose a smaller one.":
+    "यह फ़ाइल {size} की है। आपके परिवार को आपके नोट्स ईमेल से मिलते हैं, और सबसे बड़ी फ़ाइल जो जा सकती है वह {max} की है। कृपया छोटी फ़ाइल चुनें।",
+  "Their copy of your notes is not ready":
+    "इनके लिए आपके नोट्स की कॉपी तैयार नहीं है",
+  "Their copy is ready, but something is left out of it":
+    "इनकी कॉपी तैयार है, पर उसमें कुछ छूट गया है",
+  "The newest copy of your notes is not ready yet for: {names}.":
+    "आपके नोट्स की सबसे नई कॉपी इनके लिए अभी तैयार नहीं है: {names}।",
+  "Stopped. These people already had your notes, and we have told them you are well: {names}. Your code has to change, so everyone needs a new email from you.":
+    "रोक दिया गया। इन लोगों के पास आपके नोट्स पहले ही पहुँच चुके थे, और हमने उन्हें बता दिया है कि आप ठीक हैं: {names}। आपका कोड बदलना होगा, इसलिए सभी को आपकी ओर से नया ईमेल चाहिए।",
+  "Your notes have already gone to: {names}. The rest goes as soon as we can send it, unless you stop it.":
+    "आपके नोट्स इन्हें पहले ही भेजे जा चुके हैं: {names}। अगर आप नहीं रोकते, तो बाकी भी जैसे ही हो सके भेज दिए जाएँगे।",
+  "Your code has to change, so everyone needs a new email from you.":
+    "आपका कोड बदलना होगा, इसलिए सभी को आपकी ओर से नया ईमेल चाहिए।",
 };

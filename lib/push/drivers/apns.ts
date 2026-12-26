@@ -84,6 +84,7 @@ export function createApnsDriver(
 
   return {
     name: "apns",
+    delivers: true,
     async send(message: PushMessage): Promise<PushResult> {
       try {
         const res = await transport({

@@ -71,6 +71,12 @@ export const en = {
   "pdf.attached": "Attached: {file} ({size})",
   "pdf.pages": "Its pages follow.",
   "pdf.inside": "This file is inside this PDF as “{file}”. Most PDF readers show it under Attachments (a paperclip), where you can open or save it.",
+
+  "late.title": "Not everything has been sent yet",
+  "late.body": "The waiting period is over. Some of {owner}'s notes have not gone out yet. We keep trying, and there is nothing you need to do here.",
+  "stop.part.body": "Some of your notes had already gone to {names}. We have told them that you are well, and nobody will receive anything more. Please open legaCrypt, so that your phone can make a new code.",
+  "pdf.leftOut": "This note also has a file, {file} ({size}). It was too large to send by email, so it is not in this PDF. It is still in {owner}'s legaCrypt.",
+  "pdf.unreadable": "This note could not be read when this copy was made.",
 } as const;
 
 export type FamilyKey = keyof typeof en;

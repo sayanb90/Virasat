@@ -1,29 +1,17 @@
 import { NextResponse } from "next/server";
 import { isResponse, readJson, requireSession, whenSaved } from "@/lib/auth/http";
+import { now } from "@/lib/auth/clock";
+import { takePart } from "@/lib/handover/copyUpload";
 import { requestPersist } from "@/lib/persistence/signal";
-
-/** One email's worth: most providers refuse more than about 20 MB once encoded. */
-const MAX_PART_BYTES = 14 * 1024 * 1024;
-const MAX_PARTS = 3;
 
 function bad(status: number, error: string) {
   return NextResponse.json({ success: false, error }, { status });
 }
 
 /**
- * A PDF the server will hold must be locked. Checked on the decoded bytes:
- * a PDF that names an /Encrypt dictionary in its trailer is encrypted. This
- * stops a bug on the phone from ever uploading a readable copy.
- */
-function isLockedPdf(bytes: Buffer): boolean {
-  if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") return false;
-  const tail = bytes.subarray(Math.max(0, bytes.length - 4096)).toString("latin1");
-  return /\/Encrypt\s+\d+\s+\d+\s+R/.test(tail) || /\/Encrypt\s+\d+\s+\d+\s+R/.test(bytes.toString("latin1"));
-}
-
-/**
  * PUT: a Beneficiary's family copy, built and locked on the Owner's phone
  * with the handover code. The server stores it as it came and cannot open it.
+ * One PDF a request (`part` of `of`); the last one replaces the copy before.
  */
 export async function PUT(req: Request) {
   return whenSaved(req, store);
@@ -41,28 +29,27 @@ async function store(req: Request) {
   if (!handover || body.handoverVersion !== handover.version) {
     return bad(409, "This copy was made with an older handover code. Please try again.");
   }
-  const parts = body.parts;
-  if (!Array.isArray(parts) || parts.length === 0 || parts.length > MAX_PARTS || !parts.every((p) => typeof p === "string")) {
-    return bad(400, `A family copy is between 1 and ${MAX_PARTS} PDFs.`);
-  }
-  for (const part of parts as string[]) {
-    const bytes = Buffer.from(part, "base64");
-    if (bytes.length > MAX_PART_BYTES) return bad(413, "One of the PDFs is too large to email.");
-    if (!isLockedPdf(bytes)) return bad(400, "A family copy must be a locked PDF.");
-  }
-  const noteIds = Array.isArray(body.noteIds) ? body.noteIds.filter((x): x is string => typeof x === "string") : [];
+  const ids = (value: unknown) => (Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : []);
+  const noteIds = ids(body.noteIds);
+  const leftOut = ids(body.leftOut).filter((id) => noteIds.includes(id));
   const notesUpdatedAt = typeof body.notesUpdatedAt === "string" ? body.notesUpdatedAt : null;
+
+  const about = JSON.stringify([beneficiaryId, handover.version, noteIds, leftOut, notesUpdatedAt]);
+  const taken = takePart(caller.user.id, { upload: body.upload, about, part: body.part, of: body.of, pdf: body.pdf });
+  if (!taken.ok) return bad(taken.status, taken.error);
+  if (!taken.parts) return NextResponse.json({ success: true, stored: false });
 
   db.setFamilyCopy({
     beneficiaryId,
     handoverVersion: handover.version,
-    parts: parts as string[],
+    parts: taken.parts,
     noteIds,
     notesUpdatedAt,
-    uploadedAt: new Date().toISOString(),
+    ...(leftOut.length ? { leftOut } : {}),
+    uploadedAt: now().toISOString(),
   });
   requestPersist();
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, stored: true });
 }
 
 /** DELETE ?beneficiaryId= : they have no notes any more, so nothing to send them. */

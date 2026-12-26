@@ -80,9 +80,10 @@ function build(template: string): EmailMessage {
         part: 1,
         parts: 1,
         pdfBase64: Buffer.from(`%PDF-1.7 /Encrypt ${NOTE_BODY} ${HANDOVER_CODE}`).toString("base64"),
+        copy: "v1",
       });
     case "handover-code":
-      return handoverCode(CTX, { to: "anita@example.com", name: "Anita", ownerName: "Mr Sharma", code: HANDOVER_CODE, releaseId: "rel-1", beneficiaryId: "ben-1" });
+      return handoverCode(CTX, { to: "anita@example.com", name: "Anita", ownerName: "Mr Sharma", code: HANDOVER_CODE, releaseId: "rel-1", beneficiaryId: "ben-1", copy: "v1" });
     case "code":
       return verificationCode(CTX, {
         email: "sharma@example.com",

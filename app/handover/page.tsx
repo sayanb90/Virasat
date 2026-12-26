@@ -26,7 +26,7 @@ interface View {
   role: HolderRole;
   name: string;
   emailHint: string;
-  state: "none" | "waiting" | "cooling_off" | "delivered";
+  state: "none" | "waiting" | "cooling_off" | "delayed" | "delivered";
   confirmed: boolean;
 }
 
@@ -146,6 +146,14 @@ export default function HandoverPage() {
           title={t("sent.title", { owner })}
           body={t("sent.body", { owner })}
         />
+      </div>
+    );
+  }
+
+  if (view.state === "delayed") {
+    return (
+      <div className="pb-10">
+        <Heading title={t("late.title")} body={t("late.body", { owner })} />
       </div>
     );
   }

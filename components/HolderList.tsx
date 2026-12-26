@@ -9,7 +9,7 @@
 
 import { useT } from "@/lib/i18n/app/useT";
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, CheckCircle2, Copy, Mail, Plus, RefreshCw, Trash2, UserPlus } from "lucide-react";
+import { Check, CheckCircle2, Copy, Mail, Plus, RefreshCw, Trash2, TriangleAlert, UserPlus } from "lucide-react";
 import { EmptyState } from "@/components/ui/Page";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, useAuth } from "@/lib/auth/client";
@@ -19,10 +19,11 @@ import type { HolderRole } from "@/lib/handover/code";
 import {
   ensureHandover,
   fetchHandoverStatus,
-  refreshFamilyCopies,
+  keepFamilyCopies,
   type FamilyCopySummary,
   type HandoverStatus,
 } from "@/lib/handover/familyCopy";
+import type { CopyState } from "@/lib/handover/copyState";
 import { holderEmail, mailtoUrl, type HolderEmail } from "@/lib/handover/invite";
 import type { HandoverSecrets } from "@/lib/handover/setup";
 import { useVaultSession } from "@/lib/vault/VaultSession";
@@ -127,7 +128,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
   useEffect(() => {
     if (role !== "beneficiary" || !vaultKey || !refreshKey || !user) return;
     let cancelled = false;
-    refreshFamilyCopies(vaultKey, user)
+    keepFamilyCopies(vaultKey, user)
       .then(() => fetchHandoverStatus())
       .then((next) => !cancelled && setStatus(next))
       .catch((err) => console.warn("Could not prepare the family copies:", err))
@@ -229,6 +230,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
   };
 
   const copies = new Map((status?.familyCopies ?? []).map((c) => [c.beneficiaryId, c]));
+  const states = new Map((status?.copies ?? []).map((c) => [c.beneficiaryId, c.state]));
   const unsent = people.filter((p) => !p.sentAt).length;
   const full = max !== undefined && people.length >= max;
 
@@ -275,7 +277,7 @@ export function HolderList({ role, max }: { role: HolderRole; max?: number }) {
                   </p>
                   <HolderStatus person={person} />
                   {role === "beneficiary" && (
-                    <FamilyCopyStatus copy={copies.get(person.id)} version={secrets?.version} preparing={preparing} />
+                    <FamilyCopyStatus copy={copies.get(person.id)} state={states.get(person.id)} preparing={preparing} />
                   )}
                 </div>
                 <button
@@ -381,15 +383,16 @@ function HolderStatus({ person }: { person: Holder }) {
 
 function FamilyCopyStatus({
   copy,
-  version,
+  state,
   preparing,
 }: {
   copy: FamilyCopySummary | undefined;
-  version: number | undefined;
+  /** What the server says of it; nothing yet while the screen loads. */
+  state: CopyState | undefined;
   preparing: boolean;
 }) {
   const t = useT();
-  if (copy && copy.handoverVersion === version) {
+  if (copy && state === "current") {
     return (
       <p className="mt-1 inline-flex items-center gap-1.5 text-[15px] text-[var(--success)]">
         <Check className="h-4 w-4" aria-hidden="true" />
@@ -399,9 +402,21 @@ function FamilyCopyStatus({
       </p>
     );
   }
+  if (preparing || !state || state === "none-needed") {
+    return (
+      <p className="mt-1 text-[15px] text-[var(--text-muted)]">
+        {preparing || !state ? t("Preparing their copy of your notes…") : t("No notes for them yet")}
+      </p>
+    );
+  }
   return (
-    <p className="mt-1 text-[15px] text-[var(--text-muted)]">
-      {preparing ? t("Preparing their copy of your notes…") : copy ? t("Their copy needs updating") : t("No notes for them yet")}
+    <p className="mt-1 flex items-start gap-1.5 text-[15px] font-semibold text-[var(--marigold)]">
+      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      {state === "missing"
+        ? t("Their copy of your notes is not ready")
+        : state === "outdated"
+          ? t("Their copy needs updating")
+          : t("Their copy is ready, but something is left out of it")}
     </p>
   );
 }

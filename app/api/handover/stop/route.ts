@@ -27,8 +27,15 @@ async function stop(req: Request) {
     const stopped = await stopForOwner(user.id, vault, "releaseStoppedInApp");
     return NextResponse.json({ success: true, stopped });
   }
-  const limited = limitByAddress(req, "code");
-  if (limited) return limited as NextResponse;
   const body = await readJson(req);
-  return respond(await stopByToken(body.token));
+  const outcome = await stopByToken(body.token);
+  // Only a link that is no release's is counted against the network it comes
+  // from. A real one is never turned away: the Owner is alive, and must not
+  // be kept from saying so by whoever else is on their network. Its token is
+  // 32 random bytes, so there is nothing to gain by guessing.
+  if (!outcome.ok && outcome.status === 404) {
+    const limited = limitByAddress(req, "code");
+    if (limited) return limited as NextResponse;
+  }
+  return respond(outcome);
 }

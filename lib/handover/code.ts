@@ -98,6 +98,26 @@ export async function deriveHandoverCode(server: string, witness: string, benefi
   return base32(new Uint8Array(bits));
 }
 
+/** The key an older code is encrypted with, made from the code that replaced it. */
+async function keyFromCode(code: string): Promise<CryptoKey> {
+  const base = await subtle().importKey("raw", new TextEncoder().encode(code), "HKDF", false, ["deriveKey"]);
+  const info = new TextEncoder().encode("older-code");
+  return subtle().deriveKey({ name: "HKDF", hash: "SHA-256", salt: SALT, info }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+/** A code that is being replaced, encrypted with the one that replaces it (./setup.ts says why). */
+export async function sealOlderCode(older: string, newer: string): Promise<{ ciphertextHex: string; ivHex: string }> {
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const sealed = await subtle().encrypt({ name: "AES-GCM", iv }, await keyFromCode(newer), new TextEncoder().encode(older));
+  return { ciphertextHex: toHex(new Uint8Array(sealed)), ivHex: toHex(iv) };
+}
+
+/** Throws when `newer` is not the code it was encrypted with. */
+export async function openOlderCode(sealed: { ciphertextHex: string; ivHex: string }, newer: string): Promise<string> {
+  const iv = fromHex(sealed.ivHex);
+  return new TextDecoder().decode(await subtle().decrypt({ name: "AES-GCM", iv }, await keyFromCode(newer), fromHex(sealed.ciphertextHex)));
+}
+
 /** "ABCDEFGHJKMNPQRS" → "ABCD EFGH JKMN PQRS", for reading aloud and copying by eye. */
 export function groupCode(code: string): string {
   return code.match(/.{1,4}/g)?.join(" ") ?? code;

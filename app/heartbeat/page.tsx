@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import type { PhaseInfo } from "@/lib/state/heartbeatMachine";
 import { apiFetch } from "@/lib/auth/client";
 import { useSafety } from "@/components/Safety";
+import { list } from "@/lib/i18n/format";
 import { withTimeout } from "@/lib/withTimeout";
 
 interface SafetyState {
@@ -74,8 +75,10 @@ export default function SafetyCheckInPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState("");
-  const { status: safety, refresh } = useSafety();
+  const { status: safety, copyTrouble, refresh } = useSafety();
   const readiness = safety?.readiness;
+  /** Beneficiaries who would not receive all their notes as they are now. */
+  const behind = (safety?.copies ?? []).filter((c) => c.state !== "current" && c.state !== "none-needed").map((c) => c.name);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,7 +157,7 @@ export default function SafetyCheckInPage() {
       <Eyebrow>{t("Safety check-in")}</Eyebrow>
       <PageTitle>{t("Are you well?")}</PageTitle>
 
-      {readiness && !readiness.ready && !safety?.release && (
+      {readiness?.missing.some((m) => m !== "copy") && !safety?.release && (
         <div role="alert" className="mb-6 rounded-[18px] bg-[var(--marigold-soft)] p-5">
           <h2 className="text-[20px] font-bold leading-snug text-[var(--text)]">{t("Your notes cannot reach your family yet")}</h2>
           <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">
@@ -164,7 +167,7 @@ export default function SafetyCheckInPage() {
                 ? t("Name a Witness and send them their email from your own mail. A Witness and a Beneficiary must both confirm before anything is sent.")
                 : readiness.missing.includes("beneficiary")
                   ? t("Name a Beneficiary and send them their email from your own mail.")
-                  : t("Someone was removed, so everyone needs a new email from you.")}
+                  : t("Your code has to change, so everyone needs a new email from you.")}
           </p>
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/witnesses" className="text-[17px] font-semibold text-[var(--action)] hover:underline">{t("Witnesses")}</Link>
@@ -173,21 +176,31 @@ export default function SafetyCheckInPage() {
         </div>
       )}
 
-      <div
-        className="rounded-[18px] p-5"
-        style={{ backgroundColor: accent.bg }}
-      >
-        <Icon
-          className="mb-3 h-10 w-10"
-          style={{ color: accent.fg }}
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
-        <h2 className="text-[22px] font-bold leading-snug text-[var(--text)]">
-          {status.headline}
-        </h2>
-        <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">{status.detail}</p>
-      </div>
+      {/* Still being made. When it cannot be, every screen says so above (components/CopyTrouble.tsx). */}
+      {behind.length > 0 && !copyTrouble && safety?.release?.state !== "delivered" && (
+        <p role="status" className="mb-6 rounded-[14px] bg-[var(--marigold-soft)] p-4 text-[17px] leading-relaxed text-[var(--text)]">
+          {t("The newest copy of your notes is not ready yet for: {names}.", { names: list(t.lang, behind) })}
+        </p>
+      )}
+
+      {/* "Nothing for you to do" would not be true while a copy is behind. */}
+      {!(status.tone === "calm" && (behind.length > 0 || copyTrouble)) && (
+        <div
+          className="rounded-[18px] p-5"
+          style={{ backgroundColor: accent.bg }}
+        >
+          <Icon
+            className="mb-3 h-10 w-10"
+            style={{ color: accent.fg }}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <h2 className="text-[22px] font-bold leading-snug text-[var(--text)]">
+            {status.headline}
+          </h2>
+          <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">{status.detail}</p>
+        </div>
+      )}
 
       {justCheckedIn && (
         <p role="status" className="mt-4 text-[17px] font-semibold text-[var(--success)]">

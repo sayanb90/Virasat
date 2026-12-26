@@ -97,7 +97,7 @@ export const en = {
   "pdf.intro": "Some time ago, {owner} wrote down details their family might one day need, and asked legaCrypt to pass them to you. They are in the PDF attached to this email.",
   "pdf.intro.part": "Some time ago, {owner} wrote down details their family might one day need, and asked legaCrypt to pass them to you. They are in the PDF attached to this email, which is part {part} of {parts}.",
   "pdf.locked": "The PDF is locked. <b>The code that opens it is not in this email.</b> We are sending it to you separately, straight after this one.",
-  "pdf.private": "We cannot read these notes ourselves. Only you can, with the code.",
+  "pdf.private": "We have not opened these notes. They open only with the code, and once everything has been sent we keep no copy of that code.",
   "pdf.filename": "{owner} - notes for you",
   "pdf.filename.part": "{owner} - notes for you {part} of {parts}",
 
@@ -105,6 +105,18 @@ export const en = {
   "handover.here": "Here is the code that opens the PDF of {owner}'s notes, which we sent you in the email just before this one:",
   "handover.how": "When your phone or computer asks for a password, type these {count} letters and numbers in capitals, without the spaces.",
   "handover.keep": "Please keep this email somewhere safe, and do not forward it with the PDF. Anyone who has both can read the notes.",
+
+  "pdf.older": "This copy was made on {date}. {owner} changed something in the notes after that, and the change has not reached us. If it does, we will send you the newer copy.",
+  "nonotes.subject": "About {owner}'s notes",
+  "nonotes.told": "The waiting period is over. {owner} left no notes in legaCrypt addressed to you.",
+  "nonotes.nothing": "There is nothing more you need to do. We are very sorry for your loss.",
+  "nocopy.subject": "{owner}'s notes for you are not here yet",
+  "nocopy.told": "The waiting period is over, and {owner} left notes for you. We cannot send them yet, because the locked copy that {owner}'s phone makes for you has not reached us.",
+  "nocopy.wait": "We keep checking, and we will send it to you as soon as it arrives. You do not need to do anything. If you have a question, please reply to this email.",
+  "again.subject": "Please confirm once more about {owner}",
+  "again.told": "We were told that {owner} has passed away. Through a fault on our side we can no longer use that confirmation, so we have to ask for it again. We are very sorry.",
+  "stopped.sent": "{owner} has told us they are well. The notes we sent you should not have gone out yet. We are very sorry.",
+  "stopped.delete": "Please delete both of our emails, the one with the PDF and the one with the code. {owner} will make a new code.",
 
   // Phone alerts. On a lock screen: never a name, never what is kept here.
   "push.release.title": "legaCrypt needs you",

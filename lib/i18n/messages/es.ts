@@ -90,7 +90,7 @@ export const es: Messages = {
   "pdf.intro": "Hace algún tiempo, {owner} anotó información que su familia podría necesitar algún día y pidió a legaCrypt que se la entregara a usted. Está en el PDF adjunto a este correo.",
   "pdf.intro.part": "Hace algún tiempo, {owner} anotó información que su familia podría necesitar algún día y pidió a legaCrypt que se la entregara a usted. Está en el PDF adjunto a este correo, que es la parte {part} de {parts}.",
   "pdf.locked": "El PDF está bloqueado. <b>El código que lo abre no está en este correo.</b> Se lo enviamos por separado, justo después de este.",
-  "pdf.private": "Nosotros no podemos leer estas notas. Solo usted puede, con el código.",
+  "pdf.private": "No hemos abierto estas notas. Solo se abren con el código, y cuando todo se ha enviado no guardamos ninguna copia de ese código.",
   "pdf.filename": "{owner} - notas para usted",
   "pdf.filename.part": "{owner} - notas para usted {part} de {parts}",
 
@@ -98,6 +98,18 @@ export const es: Messages = {
   "handover.here": "Este es el código que abre el PDF con las notas de {owner}, que le enviamos en el correo justo anterior a este:",
   "handover.how": "Cuando su teléfono u ordenador le pida una contraseña, escriba estas {count} letras y cifras en mayúsculas y sin espacios.",
   "handover.keep": "Guarde este correo en un lugar seguro y no lo reenvíe junto con el PDF. Quien tenga los dos puede leer las notas.",
+
+  "pdf.older": "Esta copia se hizo el {date}. Después, {owner} cambió algo en las notas y ese cambio no nos ha llegado. Si llega, le enviaremos la copia más reciente.",
+  "nonotes.subject": "Sobre las notas de {owner}",
+  "nonotes.told": "El plazo de espera ha terminado. {owner} no dejó en legaCrypt ninguna nota dirigida a usted.",
+  "nonotes.nothing": "No tiene que hacer nada más. Le acompañamos en el sentimiento.",
+  "nocopy.subject": "Las notas de {owner} para usted aún no han llegado",
+  "nocopy.told": "El plazo de espera ha terminado y {owner} dejó notas para usted. Todavía no podemos enviarlas, porque la copia bloqueada que el teléfono de {owner} prepara para usted no nos ha llegado.",
+  "nocopy.wait": "Seguimos comprobándolo y se la enviaremos en cuanto llegue. No tiene que hacer nada. Si tiene alguna pregunta, responda a este correo.",
+  "again.subject": "Confirme una vez más lo de {owner}, por favor",
+  "again.told": "Nos comunicaron que {owner} ha fallecido. Por un fallo nuestro ya no podemos usar esa confirmación, así que tenemos que pedirla de nuevo. Lo sentimos mucho.",
+  "stopped.sent": "{owner} nos ha dicho que está bien. Las notas que le enviamos no debían haber salido todavía. Lo sentimos mucho.",
+  "stopped.delete": "Borre nuestros dos correos, el del PDF y el del código, por favor. {owner} hará un código nuevo.",
 
   // Phone alerts. On a lock screen: never a name, never what is kept here.
   "push.release.title": "legaCrypt le necesita",
