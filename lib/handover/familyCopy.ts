@@ -38,8 +38,8 @@ export interface ReleaseSummary {
   startedAt: string;
   confirmedBy: string[];
   coolingOffEndsAt: string | null;
-  /** Beneficiaries who already hold their notes and the code. */
-  sentTo: string[];
+  /** Beneficiaries who already hold their notes and the code. Absent from a server older than the app. */
+  sentTo?: string[];
   deliveredAt: string | null;
 }
 

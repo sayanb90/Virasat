@@ -30,7 +30,7 @@ function shouldMake(status: HandoverStatus | null): boolean {
  */
 export function CopyTrouble() {
   const t = useT();
-  const { status, refresh } = useSafety();
+  const { status, copyTrouble, refresh } = useSafety();
   const { vaultKey } = useVaultSession();
   const { user } = useAuth();
   const work = useSyncExternalStore(copyWork.subscribe, copyWork.get, copyWork.getServer);
@@ -50,10 +50,10 @@ export function CopyTrouble() {
     if (finished) void refresh();
   }, [finished, refresh]);
 
-  if (!mine || !user || !vaultKey || !(mine.failed || mine.problems.length) || status?.release?.state === "delivered") return null;
+  if (!copyTrouble || !mine || !user || !vaultKey) return null;
   const again = mine.failed || mine.problems.some((p) => p.kind === "not-sent");
   return (
-    <div role="alert" className="mt-4 rounded-[18px] bg-[var(--marigold-soft)] p-5">
+    <div role="alert" className="mb-4 mt-4 rounded-[18px] bg-[var(--marigold-soft)] p-5">
       <h2 className="flex items-start gap-2 text-[20px] font-bold leading-snug text-[var(--text)]">
         <FileWarning className="mt-0.5 h-6 w-6 shrink-0 text-[var(--marigold)]" aria-hidden="true" />
         {t("Your family would not receive everything")}

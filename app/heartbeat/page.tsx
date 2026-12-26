@@ -75,7 +75,7 @@ export default function SafetyCheckInPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState("");
-  const { status: safety, refresh } = useSafety();
+  const { status: safety, copyTrouble, refresh } = useSafety();
   const readiness = safety?.readiness;
   /** Beneficiaries who would not receive all their notes as they are now. */
   const behind = (safety?.copies ?? []).filter((c) => c.state !== "current" && c.state !== "none-needed").map((c) => c.name);
@@ -176,28 +176,31 @@ export default function SafetyCheckInPage() {
         </div>
       )}
 
-      {/* What could not be done is said above, on every screen (components/CopyTrouble.tsx). */}
-      {behind.length > 0 && safety?.release?.state !== "delivered" && (
+      {/* Still being made. When it cannot be, every screen says so above (components/CopyTrouble.tsx). */}
+      {behind.length > 0 && !copyTrouble && safety?.release?.state !== "delivered" && (
         <p role="status" className="mb-6 rounded-[14px] bg-[var(--marigold-soft)] p-4 text-[17px] leading-relaxed text-[var(--text)]">
           {t("The newest copy of your notes is not ready yet for: {names}.", { names: list(t.lang, behind) })}
         </p>
       )}
 
-      <div
-        className="rounded-[18px] p-5"
-        style={{ backgroundColor: accent.bg }}
-      >
-        <Icon
-          className="mb-3 h-10 w-10"
-          style={{ color: accent.fg }}
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
-        <h2 className="text-[22px] font-bold leading-snug text-[var(--text)]">
-          {status.headline}
-        </h2>
-        <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">{status.detail}</p>
-      </div>
+      {/* "Nothing for you to do" would not be true while a copy is behind. */}
+      {!(status.tone === "calm" && (behind.length > 0 || copyTrouble)) && (
+        <div
+          className="rounded-[18px] p-5"
+          style={{ backgroundColor: accent.bg }}
+        >
+          <Icon
+            className="mb-3 h-10 w-10"
+            style={{ color: accent.fg }}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <h2 className="text-[22px] font-bold leading-snug text-[var(--text)]">
+            {status.headline}
+          </h2>
+          <p className="mt-2 text-[17px] leading-relaxed text-[var(--text)]">{status.detail}</p>
+        </div>
+      )}
 
       {justCheckedIn && (
         <p role="status" className="mt-4 text-[17px] font-semibold text-[var(--success)]">

@@ -137,15 +137,18 @@ test.describe("Handover", () => {
     await page.screenshot({ path: test.info().outputPath("beneficiaries.png"), fullPage: true });
 
     await gotoUnlocked(page, "/heartbeat");
-    await expect(page.getByText("The newest copy of your notes is not ready yet for: Anita.")).toBeVisible();
     // Opening the app tries again by itself, fails again, and says so here too.
     await expect(trouble).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("link", { name: "Safety status: Please look" })).toBeVisible();
+    await expect(page.getByText("You are all set")).toBeHidden();
+    await page.setViewportSize({ width: 360, height: 740 });
     await page.screenshot({ path: test.info().outputPath("check-in.png"), fullPage: true });
 
     await page.unroute("**/api/handover/family-copy");
     await trouble.getByRole("button", { name: "Try again" }).click();
     await expect(trouble).toBeHidden({ timeout: 30_000 });
-    await expect(page.getByText(/not ready yet for/)).toBeHidden();
+    await expect(page.getByText("You are all set")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Safety status: All well" })).toBeVisible();
     await gotoUnlocked(page, "/beneficiaries");
     await expect(page.getByText(/Their copy of your notes is ready \(1 note\)/)).toBeVisible({ timeout: 30_000 });
   });
@@ -155,8 +158,13 @@ test.describe("Handover", () => {
     const tooLarge = { name: "deeds.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(13 * 1024 * 1024) };
     await page.locator('input[type="file"]:not([capture])').setInputFiles(tooLarge);
     await expect(page.getByText("This file is 13.0 MB. Your family receives your notes by email, and the largest file that can go is 12.0 MB. Please choose a smaller one.")).toBeVisible();
+    // Where they are looking, not under the bar with Save.
+    const said = await page.getByText("This file is 13.0 MB").boundingBox();
+    const bar = await page.getByRole("button", { name: "Save", exact: true }).boundingBox();
+    expect(said!.y + said!.height).toBeLessThan(bar!.y);
     await expect(page.getByText("deeds.pdf")).toBeHidden();
-    await page.screenshot({ path: test.info().outputPath("too-large.png"), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.screenshot({ path: test.info().outputPath("too-large.png") });
     await page.locator('input[type="file"]:not([capture])').setInputFiles({ ...tooLarge, buffer: Buffer.alloc(1024) });
     await expect(page.getByText("deeds.pdf")).toBeVisible();
     await expect(page.getByText(/This file is/)).toBeHidden();

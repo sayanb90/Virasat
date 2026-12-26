@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/lib/i18n/app/useT";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -62,6 +62,12 @@ export function NoteForm({
     initialBeneficiaryId ?? beneficiaries[0]?.id ?? ""
   );
   const canChooseRecipient = beneficiaries.length > 1;
+
+  // Down here the message can be under the bar with Save, so it is brought into view.
+  const errorLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorLine.current?.scrollIntoView({ block: "center" });
+  }, [error]);
 
   const photoInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -230,7 +236,7 @@ export function NoteForm({
           </div>
 
           {error && (
-            <p role="alert" className="text-[16px] text-[var(--danger)]">
+            <p ref={errorLine} role="alert" className="text-[16px] text-[var(--danger)]">
               {t(error)}
             </p>
           )}
