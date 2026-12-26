@@ -20,6 +20,7 @@ import { familyText, type FamilyKey } from "../i18n/family";
 import type { Params } from "../i18n/fill";
 import { fileSize, longDate } from "../i18n/format";
 import type { LanguageCode } from "../i18n/languages";
+import { characters } from "../text";
 
 export interface PdfNote {
   title: string;
@@ -83,11 +84,14 @@ function wrap(paragraph: string, size: number, maxWidth: number, latin: PDFFont,
     if (line.trim()) lines.push(line.trimEnd());
     line = /^\s+$/.test(word) ? "" : word;
     // A single word wider than the page (an account number, a URL): break it.
+    // Between characters, never inside one.
     while (widthOf(line, size, latin, fonts) > maxWidth) {
-      let cut = line.length;
-      while (cut > 1 && widthOf(line.slice(0, cut), size, latin, fonts) > maxWidth) cut--;
-      lines.push(line.slice(0, cut));
-      line = line.slice(cut);
+      const chars = characters(line);
+      let cut = chars.length;
+      while (cut > 1 && widthOf(chars.slice(0, cut).join(""), size, latin, fonts) > maxWidth) cut--;
+      if (cut === chars.length) break; // One character wider than the page.
+      lines.push(chars.slice(0, cut).join(""));
+      line = chars.slice(cut).join("");
     }
   }
   if (line.trim() || lines.length === 0) lines.push(line.trimEnd());

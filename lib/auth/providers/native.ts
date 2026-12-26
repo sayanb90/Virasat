@@ -32,6 +32,7 @@
 
 import { createHash, createHmac } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
+import { personText } from "../../text";
 import type { SocialProvider } from "../types";
 import type { IdentityProviderDriver, VerifiedIdentity, VerifyResult } from "./types";
 
@@ -120,9 +121,7 @@ function isTrue(value: unknown): boolean {
 }
 
 function cleanName(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const name = value.trim().replace(/\s+/g, " ").slice(0, 80);
-  return name || null;
+  return typeof value === "string" ? personText(value, 80) || null : null;
 }
 
 function looksLikeJwt(token: string): boolean {

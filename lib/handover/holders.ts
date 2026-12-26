@@ -12,6 +12,7 @@ import { NextResponse } from "next/server";
 import type { Caller } from "../auth/http";
 import { readJson } from "../auth/http";
 import { requestPersist } from "../persistence/signal";
+import { emailAddress, personText } from "../text";
 import { MAX_WITNESSES, newLinkId, type BeneficiaryRecord, type WitnessRecord } from "../state/mockDatabase";
 import type { HolderRole } from "./code";
 
@@ -23,11 +24,11 @@ function bad(status: number, error: string): NextResponse {
 export async function addHolder(req: Request, caller: Caller, role: HolderRole): Promise<NextResponse> {
   const db = caller.vault;
   const body = await readJson(req);
-  const email = String(body.email ?? "").trim();
-  const name = String(body.name ?? "").trim();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(400, "Please enter a valid email address.");
+  const name = personText(body.name);
+  if (name.length > 80 || String(body.email ?? "").trim().length > 254) return bad(400, "That name or address is too long.");
+  const email = emailAddress(body.email);
+  if (!email) return bad(400, "Please enter a valid email address.");
   if (!name) return bad(400, "Please enter their name.");
-  if (name.length > 80 || email.length > 254) return bad(400, "That name or address is too long.");
   if (email.toLowerCase() === caller.user.email.toLowerCase()) {
     return bad(400, "That is your own address. Please name someone else.");
   }
@@ -53,7 +54,7 @@ export async function addHolder(req: Request, caller: Caller, role: HolderRole):
   const record =
     role === "witness"
       ? db.addWitness(base satisfies WitnessRecord)
-      : db.addBeneficiary({ ...base, relationship: String(body.relationship ?? "").trim().slice(0, 40) || "Family" } satisfies BeneficiaryRecord);
+      : db.addBeneficiary({ ...base, relationship: personText(body.relationship, 40) || "Family" } satisfies BeneficiaryRecord);
   requestPersist();
   return NextResponse.json({ success: true, person: record });
 }
