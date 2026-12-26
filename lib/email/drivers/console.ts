@@ -7,11 +7,16 @@ import type { EmailAddress, EmailDriver, EmailMessage, SendResult } from "../typ
  * mail to the log, not post it to a provider with someone's real address on
  * it — and tests need to assert what *would* have gone out without a network
  * call or an API key.
+ *
+ * So it does not deliver, and a release never goes on with it: no 21 days
+ * start and no notes count as sent. In the test harness it does, because
+ * there the tests read the outbox, which is everyone's inbox.
  */
-export function createConsoleDriver(): EmailDriver {
+export function createConsoleDriver(env: Record<string, string | undefined> = process.env): EmailDriver {
   return {
     name: "console",
     ready: true,
+    delivers: env.LEGACRYPT_E2E === "1" || env.NODE_ENV === "test",
 
     async send(message: EmailMessage, from: EmailAddress): Promise<SendResult> {
       if (process.env.NODE_ENV !== "test") {

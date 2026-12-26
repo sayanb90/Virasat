@@ -68,4 +68,10 @@ export const pt: FamilyMessages = {
   "pdf.attached": "Anexo: {file} ({size})",
   "pdf.pages": "As páginas seguem-se.",
   "pdf.inside": "Este ficheiro está dentro deste PDF como “{file}”. A maioria dos leitores de PDF mostra-o em Anexos (um clipe), onde o pode abrir ou guardar.",
+
+  "late.title": "Ainda não foi tudo enviado",
+  "late.body": "O período de espera terminou. Algumas notas de {owner} ainda não seguiram. Continuamos a tentar e não precisa de fazer nada aqui.",
+  "stop.part.body": "Algumas das suas notas já tinham sido enviadas a {names}. Avisámos que está bem e ninguém receberá mais nada. Abra o legaCrypt, para que o seu telefone crie um código novo.",
+  "pdf.leftOut": "Esta nota tem também um ficheiro, {file} ({size}). Era demasiado grande para enviar por e-mail, por isso não está neste PDF. Continua no legaCrypt de {owner}.",
+  "pdf.unreadable": "Não foi possível ler esta nota quando esta cópia foi feita.",
 };

@@ -50,6 +50,43 @@ Feature: Releasing an Owner's notes
     And 20 days go by with the check-in job running daily
     Then the Owner should have been warned on days 0, 7, 14, 18 and 20 of the wait
 
+  Scenario: Nothing is called sent while a Beneficiary's copy is missing
+    Given the Owner has a note for everyone
+    And "arjun" has no family copy
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And 40 days go by with the check-in job running daily
+    Then "anita@example.com" should have received the notes and then, separately, the code
+    And "arjun@example.com" should not have received the notes or the code
+    And "arjun@example.com" should have been told their copy is not here yet
+    And the release should still be open, with every piece kept
+    When the Owner's phone makes the copy for "arjun"
+    And 8 days go by with the check-in job running daily
+    Then "arjun@example.com" should have received the notes and then, separately, the code
+    And "anita@example.com" should have received the notes and then, separately, the code
+    And legaCrypt should hold no Witness or Beneficiary piece, nor its own
+
+  Scenario: A copy made before the newest code can still be opened
+    Given the Owner has a note for everyone
+    And the Owner's phone made a new code but not yet the new copies
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And 21 days go by with the check-in job running daily
+    Then "anita@example.com" should have received the notes and then, separately, the code
+
+  Scenario: The 21 days wait for a warning that was really sent
+    Given the server only prints its phone alerts and its email to the Owner is refused
+    When Witness "priya" confirms the Owner has died
+    And Beneficiary "anita" confirms the Owner has died
+    And 40 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+    And the 21 days should not have started
+    When email to the Owner works again
+    And 21 days go by with the check-in job running daily
+    Then nobody should have received the Owner's notes
+    When 1 day goes by with the check-in job running daily
+    Then "anita@example.com" should have received the notes and then, separately, the code
+
   Scenario Outline: The Owner can stop it at any point before the notes go
     When Witness "priya" confirms the Owner has died
     And Beneficiary "anita" confirms the Owner has died

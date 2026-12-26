@@ -22,5 +22,11 @@ export type PushResult =
 
 export interface PushDriver {
   readonly name: string;
+  /**
+   * True when a message this driver accepts really goes to the phone. Only
+   * that counts as warning the Owner that their notes are about to be sent.
+   * Required, so that every new driver has to answer it.
+   */
+  readonly delivers: boolean;
   send(message: PushMessage): Promise<PushResult>;
 }

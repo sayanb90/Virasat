@@ -1,4 +1,4 @@
-import { Given, Then, When } from "@cucumber/cucumber";
+import { After, Given, Then, When } from "@cucumber/cucumber";
 import assert from "assert";
 import { authStore } from "../../lib/auth/store";
 import { advanceClockForTesting, now, resetClockForTesting } from "../../lib/auth/clock";
@@ -7,6 +7,8 @@ import { listOutbox, resetOutbox } from "../../lib/email/outbox";
 import { confirmDeath, readiness, replaceHandover, requestHolderCode, stopByToken, stopForOwner, WARNING_DAYS } from "../../lib/handover/release";
 import { makeHandover, type HandoverSecrets } from "../../lib/handover/setup";
 import { newPiece } from "../../lib/handover/code";
+import * as consoleDriver from "../../lib/email/drivers/console";
+import { setPushDriverForTesting } from "../../lib/push";
 import { runCheckInJob } from "../../lib/jobs/daily";
 import { newLinkId, resetVaultsForTesting, vaultFor, type MockZeroKnowledgeDatabase } from "../../lib/state/mockDatabase";
 
@@ -27,19 +29,21 @@ const sent = (email: string) =>
     .reverse();
 
 async function quietly<T>(fn: () => Promise<T>): Promise<T> {
-  const { info, log } = console;
+  const { info, log, warn } = console;
   console.info = () => {};
   console.log = () => {};
+  console.warn = () => {};
   try {
     return await fn();
   } finally {
     console.info = info;
     console.log = log;
+    console.warn = warn;
   }
 }
 
-async function newCode(): Promise<void> {
-  const { upload, secrets: s } = await makeHandover(await importVaultKey(generateVaultKeyBytes()));
+async function newCode(replaces?: HandoverSecrets): Promise<void> {
+  const { upload, secrets: s } = await makeHandover(await importVaultKey(generateVaultKeyBytes()), replaces);
   // As PUT /api/handover does.
   const { version } = await quietly(() => replaceHandover(ownerId, vault, upload));
   secrets = { ...s, version };
@@ -82,19 +86,82 @@ Given(
   }
 );
 
+/** The PDFs themselves are built and opened in the unit tests; here only their delivery matters. */
+function copyFor(b: { id: string; name: string }) {
+  vault.setFamilyCopy({
+    beneficiaryId: b.id,
+    handoverVersion: secrets.version,
+    parts: [Buffer.from(`%PDF-1.7 /Encrypt for ${b.name}`).toString("base64")],
+    noteIds: ["n1"],
+    notesUpdatedAt: vault.getVaultItem("n1")?.updatedAt ?? now().toISOString(),
+    uploadedAt: now().toISOString(),
+  });
+}
+
 Given("each Beneficiary has a family copy locked with the Owner's code", function () {
-  // The PDFs themselves are built and opened in tests/unit/handover-pdf.test.ts
-  // and handover-release.test.ts; here only their delivery matters.
-  for (const b of vault.getBeneficiaries()) {
-    vault.setFamilyCopy({
-      beneficiaryId: b.id,
-      handoverVersion: secrets.version,
-      parts: [Buffer.from(`%PDF-1.7 /Encrypt for ${b.name}`).toString("base64")],
-      noteIds: ["n1"],
-      notesUpdatedAt: now().toISOString(),
-      uploadedAt: now().toISOString(),
-    });
-  }
+  for (const b of vault.getBeneficiaries()) copyFor(b);
+});
+
+Given("the Owner has a note for everyone", function () {
+  const at = now().toISOString();
+  vault.addVaultItem({
+    id: "n1", subcategoryId: "banks.accounts", mimeType: "text/plain", ciphertextHex: "ab", ivHex: "cd",
+    titleCiphertextHex: "ab", titleIvHex: "cd", createdAt: at, updatedAt: at, assignedBeneficiaryIds: [],
+  });
+  for (const b of vault.getBeneficiaries()) copyFor(b);
+});
+
+Given("{string} has no family copy", function (who: string) {
+  vault.deleteFamilyCopy(holder("beneficiary", who).id);
+});
+
+Given("the Owner's phone made a new code but not yet the new copies", async function () {
+  await newCode(secrets);
+});
+
+When("the Owner's phone makes the copy for {string}", function (who: string) {
+  copyFor(holder("beneficiary", who));
+});
+
+/** Email to the Owner is refused while this holds a way back. */
+let mendEmail: (() => void) | null = null;
+
+Given("the server only prints its phone alerts and its email to the Owner is refused", function () {
+  setPushDriverForTesting(null);
+  authStore.devices.set("phone-1", { id: "phone-1", userId: ownerId } as never);
+  authStore.pushTokens.set("phone-1", { token: "t".repeat(32), platform: "android", updatedAt: "" });
+  // An address that nothing can be sent to; the driver answers as a provider would.
+  const real = consoleDriver.createConsoleDriver;
+  const patched = consoleDriver as { createConsoleDriver: typeof real };
+  patched.createConsoleDriver = (env) => {
+    const driver = real(env);
+    return { ...driver, send: (m, from) => (m.to.email === ownerEmail ? Promise.resolve({ ok: false, error: "refused" }) : driver.send(m, from)) };
+  };
+  mendEmail = () => {
+    patched.createConsoleDriver = real;
+    mendEmail = null;
+  };
+});
+
+When("email to the Owner works again", function () {
+  mendEmail?.();
+});
+
+After(() => mendEmail?.());
+
+Then("the 21 days should not have started", function () {
+  assert.ok(vault.getRelease());
+  assert.equal(vault.getRelease()?.ownerWarnedAt, undefined);
+});
+
+Then("{string} should have been told their copy is not here yet", function (email: string) {
+  assert.equal(sent(email).filter((k) => k.startsWith("no-copy-yet:")).length, 1);
+});
+
+Then("the release should still be open, with every piece kept", function () {
+  const release = vault.getRelease();
+  assert.ok(release?.witness?.piece && release.beneficiary?.piece && vault.getHandover()?.serverPiece);
+  assert.equal(release.deliveredAt, undefined);
 });
 
 async function confirmAs(role: "witness" | "beneficiary", who: string, piece: string, wrongCode = false) {

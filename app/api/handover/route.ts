@@ -47,6 +47,14 @@ export async function GET(req: Request) {
 const HASH = /^[0-9a-f]{64}$/;
 const HEX = /^[0-9a-f]+$/;
 
+/** The code this one replaces, encrypted with it. Left out when it is not as expected: the new code matters more. */
+function previousCode(value: unknown) {
+  const v = value as { version?: unknown; ciphertextHex?: unknown; ivHex?: unknown } | undefined;
+  if (typeof v?.version !== "number" || typeof v.ciphertextHex !== "string" || typeof v.ivHex !== "string") return undefined;
+  if (!HEX.test(v.ciphertextHex) || v.ciphertextHex.length > 256 || !/^[0-9a-f]{24}$/.test(v.ivHex)) return undefined;
+  return { version: v.version, ciphertextHex: v.ciphertextHex, ivHex: v.ivHex };
+}
+
 /** A new code from the phone: the first one, or a rotation after someone was removed. */
 export async function PUT(req: Request) {
   const caller = requireSession(req);
@@ -75,6 +83,7 @@ export async function PUT(req: Request) {
     witnessPieceHash: body.witnessPieceHash,
     beneficiaryPieceHash: body.beneficiaryPieceHash,
     sealed: { ciphertextHex: sealed.ciphertextHex, ivHex: sealed.ivHex },
+    previous: previousCode(body.previous),
   });
   requestPersist();
   return NextResponse.json({ success: true, version: record.version });

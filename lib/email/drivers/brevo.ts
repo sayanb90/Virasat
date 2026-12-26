@@ -45,6 +45,7 @@ export function createBrevoDriver(apiKey: string | undefined, transport: Transpo
   return {
     name: "brevo",
     ready: Boolean(apiKey),
+    delivers: true,
     notReadyReason: apiKey ? undefined : "BREVO_API_KEY is not set.",
 
     async send(message: EmailMessage, from: EmailAddress): Promise<SendResult> {

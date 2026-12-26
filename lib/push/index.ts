@@ -20,6 +20,7 @@ import type { PushDriver, PushMessage, PushResult } from "./types";
 function notConfigured(platform: string, setting: string): PushDriver {
   return {
     name: `unconfigured:${platform}`,
+    delivers: false,
     async send() {
       return { ok: false, error: `Push to ${platform} is not set up: ${setting} is missing.` };
     },
@@ -34,6 +35,7 @@ export function createNativePushDriver(env: Record<string, string | undefined> =
   const android = fcm ? createFcmDriver(fcm) : notConfigured("Android", "FCM_SERVICE_ACCOUNT_JSON");
   return {
     name: "native",
+    delivers: true,
     send: (message) => (message.platform === "ios" ? ios : android).send(message),
   };
 }
@@ -52,15 +54,31 @@ export function resolvePushDriver(): PushDriver {
     : createConsolePushDriver();
 }
 
-/** Sends one message; never throws. */
-export async function sendPush(message: PushMessage): Promise<PushResult> {
+/**
+ * What a production server says at start when some phones cannot be alerted,
+ * or null. It runs without push: email is the channel that must work
+ * (productionMailProblem refuses to start without it), and an alert that was
+ * not sent is never counted as a warning.
+ */
+export function pushNotice(env: Record<string, string | undefined> = process.env): string | null {
+  if (env.NODE_ENV !== "production") return null;
+  if ((env.PUSH_DRIVER ?? "console").toLowerCase() !== "native") {
+    return "[push] off (PUSH_DRIVER is not native): no phone is alerted. Owners are warned by email only.";
+  }
+  const missing = [...(fcmConfigFromEnv(env) ? [] : ["Android (FCM_SERVICE_ACCOUNT_JSON)"]), ...(apnsConfigFromEnv(env) ? [] : ["iOS (APNS_*)"])];
+  return missing.length ? `[push] not set up for ${missing.join(" and ")}: Owners on those phones are warned by email only.` : null;
+}
+
+/** Sends one message; never throws. `delivered`: a driver that delivers accepted it. */
+export async function sendPush(message: PushMessage): Promise<PushResult & { delivered: boolean }> {
   try {
-    const result = await resolvePushDriver().send(message);
+    const driver = resolvePushDriver();
+    const result = await driver.send(message);
     if (!result.ok) console.warn(`[push] not delivered to ${message.platform}: ${result.error}`);
-    return result;
+    return { ...result, delivered: result.ok && driver.delivers };
   } catch (err) {
     console.warn(`[push] failed: ${(err as Error).message}`);
-    return { ok: false, error: (err as Error).message };
+    return { ok: false, error: (err as Error).message, delivered: false };
   }
 }
 

@@ -85,7 +85,7 @@ export const de: Messages = {
   "pdf.intro": "Vor einiger Zeit hat {owner} Angaben aufgeschrieben, die die Familie eines Tages brauchen könnte, und legaCrypt gebeten, sie an Sie weiterzugeben. Sie finden sie in der PDF-Datei im Anhang dieser E-Mail.",
   "pdf.intro.part": "Vor einiger Zeit hat {owner} Angaben aufgeschrieben, die die Familie eines Tages brauchen könnte, und legaCrypt gebeten, sie an Sie weiterzugeben. Sie finden sie in der PDF-Datei im Anhang dieser E-Mail. Dies ist Teil {part} von {parts}.",
   "pdf.locked": "Die PDF-Datei ist gesperrt. <b>Der Code zum Öffnen steht nicht in dieser E-Mail.</b> Wir schicken ihn Ihnen getrennt, direkt nach dieser E-Mail.",
-  "pdf.private": "Wir selbst können diese Notizen nicht lesen. Nur Sie können das, mit dem Code.",
+  "pdf.private": "Wir haben diese Notizen nicht geöffnet. Sie lassen sich nur mit dem Code öffnen, und sobald alles verschickt ist, behalten wir keine Kopie dieses Codes.",
   "pdf.filename": "{owner} - Notizen für Sie",
   "pdf.filename.part": "{owner} - Notizen für Sie {part} von {parts}",
 
@@ -93,6 +93,18 @@ export const de: Messages = {
   "handover.here": "Hier ist der Code, der die PDF-Datei mit den Notizen von {owner} öffnet. Wir haben sie Ihnen in der E-Mail direkt vor dieser geschickt:",
   "handover.how": "Wenn Ihr Telefon oder Computer nach einem Passwort fragt, geben Sie diese {count} Buchstaben und Ziffern in Großbuchstaben und ohne Leerzeichen ein.",
   "handover.keep": "Bitte bewahren Sie diese E-Mail sicher auf und leiten Sie sie nicht zusammen mit der PDF-Datei weiter. Wer beides hat, kann die Notizen lesen.",
+
+  "pdf.older": "Diese Kopie wurde am {date} erstellt. {owner} hat danach noch etwas an den Notizen geändert, und die Änderung ist nicht bei uns angekommen. Falls sie noch eintrifft, schicken wir Ihnen die neuere Kopie.",
+  "nonotes.subject": "Zu den Notizen von {owner}",
+  "nonotes.told": "Die Wartezeit ist vorbei. {owner} hat in legaCrypt keine Notizen hinterlassen, die an Sie gerichtet sind.",
+  "nonotes.nothing": "Sie müssen nichts weiter tun. Unser herzliches Beileid.",
+  "nocopy.subject": "Die Notizen von {owner} für Sie sind noch nicht da",
+  "nocopy.told": "Die Wartezeit ist vorbei, und {owner} hat Notizen für Sie hinterlassen. Wir können sie noch nicht schicken, weil die gesperrte Kopie, die das Telefon von {owner} für Sie erstellt, nicht bei uns angekommen ist.",
+  "nocopy.wait": "Wir sehen immer wieder nach und schicken sie Ihnen, sobald sie da ist. Sie müssen nichts tun. Wenn Sie eine Frage haben, antworten Sie bitte auf diese E-Mail.",
+  "again.subject": "Bitte bestätigen Sie noch einmal wegen {owner}",
+  "again.told": "Uns wurde mitgeteilt, dass {owner} verstorben ist. Durch einen Fehler auf unserer Seite können wir diese Bestätigung nicht mehr verwenden und müssen noch einmal darum bitten. Es tut uns sehr leid.",
+  "stopped.sent": "{owner} hat sich bei uns gemeldet, und es ist alles in Ordnung. Die Notizen, die wir Ihnen geschickt haben, hätten noch nicht verschickt werden sollen. Es tut uns sehr leid.",
+  "stopped.delete": "Bitte löschen Sie unsere beiden E-Mails, die mit der PDF-Datei und die mit dem Code. {owner} erstellt einen neuen Code.",
 
   // Phone alerts. On a lock screen: never a name, never what is kept here.
   "push.release.title": "legaCrypt braucht Sie",

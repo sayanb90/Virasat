@@ -43,7 +43,7 @@ export const ACTIVITY = {
   releaseStoppedByNewCode: { about: HANDOVER, title: "Handover stopped", details: "You made a new handover code. What had been confirmed was deleted." },
   releaseExpired: { about: HANDOVER, title: "A confirmation ran out", details: "Nobody from the other side confirmed within {days} days, so it was deleted." },
   notesDelivered: { about: HANDOVER, title: "Notes sent to your family", details: "Every Beneficiary was sent their PDF and its code. legaCrypt deleted the pieces of the code it held." },
-  deliverySkipped: { about: HANDOVER, title: "Notes not sent", details: "{name} had no copy of your notes made with the newest handover code." },
+  deliveryWaiting: { about: HANDOVER, title: "Notes not sent yet", details: "We have no copy of your notes to send to {name}. We keep trying." },
 } as const satisfies Record<string, { about: string; title: string; details: string }>;
 
 export type ActivityEvent = keyof typeof ACTIVITY;

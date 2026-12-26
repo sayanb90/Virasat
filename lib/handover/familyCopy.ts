@@ -15,8 +15,8 @@ import { languageFor, type LanguageCode } from "../i18n/languages";
 import { appCountry } from "../locale/appCountry";
 import { describeSubcategory } from "../taxonomy";
 import type { CountryCode } from "../taxonomy/types";
-import type { BeneficiaryRecord } from "../state/mockDatabase";
 import { decryptNoteBody, fetchBeneficiaries, fetchNotes, type Note } from "../vault/notes";
+import { isUpToDate, newest, notesFor } from "./copyState";
 import { makeHandover, openHandover, type HandoverSecrets } from "./setup";
 import { buildFamilyPdfs, type PdfFonts, type PdfNote } from "./pdf";
 
@@ -73,7 +73,7 @@ export async function ensureHandover(vaultKey: CryptoKey, status?: HandoverStatu
     if (current.handover && !current.handover.rotateNeeded) {
       return openHandover(current.handover.sealed, current.handover.version, vaultKey);
     }
-    making.current = makeAndSave(vaultKey);
+    making.current = makeAndSave(vaultKey, current.handover);
     try {
       return await making.current;
     } finally {
@@ -84,8 +84,16 @@ export async function ensureHandover(vaultKey: CryptoKey, status?: HandoverStatu
 
 const making: { current: Promise<HandoverSecrets> | null } = { current: null };
 
-async function makeAndSave(vaultKey: CryptoKey): Promise<HandoverSecrets> {
-  const { upload, secrets } = await makeHandover(vaultKey);
+async function makeAndSave(vaultKey: CryptoKey, before: HandoverStatus["handover"]): Promise<HandoverSecrets> {
+  // The code being replaced still locks the copies on the server. One that
+  // no longer opens cannot be passed on, and must not stop the new one.
+  const replaces = before
+    ? await openHandover(before.sealed, before.version, vaultKey).catch((err: unknown) => {
+        console.warn("The handover code being replaced could not be opened:", err instanceof Error ? err.message : err);
+        return undefined;
+      })
+    : undefined;
+  const { upload, secrets } = await makeHandover(vaultKey, replaces);
   const res = await apiFetch("/api/handover", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -94,24 +102,6 @@ async function makeAndSave(vaultKey: CryptoKey): Promise<HandoverSecrets> {
   const data = await res.json();
   if (!data.success) throw new Error(data.error ?? "Could not save the handover code.");
   return { ...secrets, version: data.version as number };
-}
-
-/** The notes a Beneficiary receives: those addressed to them, and those addressed to nobody. */
-export function notesFor(beneficiary: BeneficiaryRecord, notes: Note[]): Note[] {
-  return notes.filter(
-    (n) => n.assignedBeneficiaryIds.length === 0 || n.assignedBeneficiaryIds.includes(beneficiary.id)
-  );
-}
-
-function newest(notes: Note[]): string | null {
-  return notes.reduce<string | null>((max, n) => (!max || n.updatedAt > max ? n.updatedAt : max), null);
-}
-
-/** True when the stored copy already holds exactly these notes, as they are now, under this code. */
-export function isUpToDate(copy: FamilyCopySummary | undefined, notes: Note[], version: number): boolean {
-  if (!copy || copy.handoverVersion !== version) return false;
-  const ids = new Set(notes.map((n) => n.id));
-  return copy.noteIds.length === ids.size && copy.noteIds.every((id) => ids.has(id)) && copy.notesUpdatedAt === newest(notes);
 }
 
 const fontCache: { fonts?: Promise<PdfFonts> } = {};

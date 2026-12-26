@@ -20,6 +20,10 @@ export async function startNodeServer(): Promise<void> {
   const { productionMailProblem } = await import("./lib/email");
   const mailProblem = productionMailProblem();
   if (mailProblem) throw new Error(mailProblem);
+  // Push may be off: said here, and never counted as a warning (lib/push).
+  const { pushNotice } = await import("./lib/push");
+  const notice = pushNotice();
+  if (notice) console.warn(notice);
   await startStores();
   // The check-in ladder's job (lib/jobs/daily.ts). Off in the test harness,
   // where the tests move time themselves, and with CHECK_IN_JOB=off.

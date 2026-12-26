@@ -57,11 +57,14 @@ function everyEmail(lang: LanguageCode, owner = "Meera", person = "Anil"): Array
     ["warning dated", templates.releaseWarning(ctx, { to, ownerName: owner, confirmers: [person, owner], deliverOn: at, stopToken: "t", step: "s", ...ids })],
     ["warning first", templates.releaseWarning(ctx, { to, ownerName: owner, confirmers: [person], stopToken: "t", step: "s", ...ids })],
     ["stopped", templates.releaseStopped(ctx, { to, name: person, ownerName: owner, ...ids })],
+    ["stopped, had notes", templates.releaseStopped(ctx, { to, name: person, ownerName: owner, received: true, ...ids })],
+    ["no copy yet", templates.copyNotHere(ctx, { to, name: person, ownerName: owner, ...ids })],
+    ["no notes", templates.noNotesForYou(ctx, { to, name: person, ownerName: owner, ...ids })],
     ...[1, 2].map((parts): [string, EmailMessage] => [
       `pdf ${parts}`,
-      templates.familyPdf(ctx, { to, name: person, ownerName: owner, part: 1, parts, pdfBase64: "", ...ids }),
+      templates.familyPdf(ctx, { to, name: person, ownerName: owner, part: 1, parts, pdfBase64: "", copy: "v1", olderFrom: at, ...ids }),
     ]),
-    ["handover", templates.handoverCode(ctx, { to, name: person, ownerName: owner, code: "7KQ2M9XRT4VBH8NC", ...ids })],
+    ["handover", templates.handoverCode(ctx, { to, name: person, ownerName: owner, code: "7KQ2M9XRT4VBH8NC", copy: "v1", ...ids })],
   ];
 }
 

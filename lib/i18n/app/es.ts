@@ -974,10 +974,10 @@ export const es: Record<string, string> = {
     "Notas enviadas a su familia",
   "Every Beneficiary was sent their PDF and its code. legaCrypt deleted the pieces of the code it held.":
     "Cada beneficiario recibió su PDF y el código. legaCrypt borró las partes del código que tenía.",
-  "Notes not sent":
-    "Notas no enviadas",
-  "{name} had no copy of your notes made with the newest handover code.":
-    "{name} no tenía una copia de sus notas hecha con el código de entrega más reciente.",
+  "Notes not sent yet":
+    "Notas aún sin enviar",
+  "We have no copy of your notes to send to {name}. We keep trying.":
+    "No tenemos ninguna copia de sus notas para enviar a {name}. Seguimos intentándolo.",
   "Please enter their name.":
     "Escriba el nombre de la persona.",
   "That name or address is too long.":

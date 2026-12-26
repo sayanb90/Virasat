@@ -1417,7 +1417,8 @@ export function registerPushToken(session: SessionRecord, token: unknown): Outco
 
 /**
  * Tells every phone of this Owner. Never fails the caller: email carries the
- * same news and is the channel that must arrive.
+ * same news and is the channel that must arrive. Returns how many phones the
+ * alert really went to: one that was only printed is none.
  */
 export async function notifyOwnerPhones(
   userId: string,
@@ -1428,8 +1429,8 @@ export async function notifyOwnerPhones(
     const target = store.pushTokens.get(device.id);
     if (!target || device.revokedAt) continue;
     const result = await sendPush({ ...message, token: target.token, platform: target.platform });
-    if (result.ok) delivered++;
-    else if (result.gone) store.pushTokens.delete(device.id);
+    if (result.delivered) delivered++;
+    else if (!result.ok && result.gone) store.pushTokens.delete(device.id);
   }
   return delivered;
 }

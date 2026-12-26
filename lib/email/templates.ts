@@ -369,13 +369,15 @@ export function releaseWarning(
 /** To the people who confirmed, when the Owner stops a release. */
 export function releaseStopped(
   ctx: TemplateContext,
-  args: { to: string; name: string; ownerName: string; releaseId: string; holderId: string }
+  args: { to: string; name: string; ownerName: string; releaseId: string; holderId: string; /** Notes and code had already reached them. */ received?: boolean }
 ): EmailMessage {
   const owner = args.ownerName;
   return message(ctx, {
     to: { email: args.to, name: args.name },
     subject: ["stopped.subject", { owner }],
-    paragraphs: [p("hello", { name: args.name }), p("stopped.told", { owner }), p("stopped.thanks")],
+    paragraphs: args.received
+      ? [p("hello", { name: args.name }), p("stopped.sent", { owner }), p("stopped.delete", { owner })]
+      : [p("hello", { name: args.name }), p("stopped.told", { owner }), p("stopped.thanks")],
     idempotencyKey: `release-stopped:${args.releaseId}:${args.holderId}`,
   });
 }
@@ -395,6 +397,10 @@ export function familyPdf(
     part: number;
     parts: number;
     pdfBase64: string;
+    /** Which copy this is (copyStamp): a newer one is a new email. */
+    copy: string;
+    /** Set when the notes changed after this copy was made: the day it was made. */
+    olderFrom?: Date;
   }
 ): EmailMessage {
   const params = { owner: args.ownerName, part: args.part, parts: args.parts };
@@ -407,10 +413,11 @@ export function familyPdf(
     paragraphs: [
       p("hello", { name: args.name }),
       p(several ? "pdf.intro.part" : "pdf.intro", params),
+      ...(args.olderFrom ? [p("pdf.older", { owner: args.ownerName, date: longDate(langOf(ctx), args.olderFrom) })] : []),
       p("pdf.locked"),
       p("pdf.private"),
     ],
-    idempotencyKey: `handover-pdf:${args.releaseId}:${args.beneficiaryId}:${args.part}`,
+    idempotencyKey: `handover-pdf:${args.releaseId}:${args.beneficiaryId}:${args.copy}:${args.part}`,
     attachments: [
       {
         filename: `${text(langOf(ctx), several ? "pdf.filename.part" : "pdf.filename", { ...params, owner: safeName })}.pdf`,
@@ -421,10 +428,38 @@ export function familyPdf(
   });
 }
 
+/** At release, to a Beneficiary whose notes the Owner's phone never put in a copy. */
+export function copyNotHere(
+  ctx: TemplateContext,
+  args: { to: string; name: string; ownerName: string; releaseId: string; beneficiaryId: string }
+): EmailMessage {
+  const owner = args.ownerName;
+  return message(ctx, {
+    to: { email: args.to, name: args.name },
+    subject: ["nocopy.subject", { owner }],
+    paragraphs: [p("hello", { name: args.name }), p("nocopy.told", { owner }), p("nocopy.wait")],
+    idempotencyKey: `no-copy-yet:${args.releaseId}:${args.beneficiaryId}`,
+  });
+}
+
+/** At release, to a Beneficiary the Owner left no notes for: otherwise they would wait for ever. */
+export function noNotesForYou(
+  ctx: TemplateContext,
+  args: { to: string; name: string; ownerName: string; releaseId: string; beneficiaryId: string }
+): EmailMessage {
+  const owner = args.ownerName;
+  return message(ctx, {
+    to: { email: args.to, name: args.name },
+    subject: ["nonotes.subject", { owner }],
+    paragraphs: [p("hello", { name: args.name }), p("nonotes.told", { owner }), p("nonotes.nothing")],
+    idempotencyKey: `no-notes:${args.releaseId}:${args.beneficiaryId}`,
+  });
+}
+
 /** The code that opens the PDF: the one email that carries key material (see THE RULE). */
 export function handoverCode(
   ctx: TemplateContext,
-  args: { to: string; name: string; ownerName: string; code: string; releaseId: string; beneficiaryId: string }
+  args: { to: string; name: string; ownerName: string; code: string; releaseId: string; beneficiaryId: string; /** Which copy it opens. */ copy: string }
 ): EmailMessage {
   const owner = args.ownerName;
   return message(ctx, {
@@ -437,6 +472,6 @@ export function handoverCode(
       p("handover.how", { count: args.code.length }),
       p("handover.keep"),
     ],
-    idempotencyKey: `handover-code:${args.releaseId}:${args.beneficiaryId}`,
+    idempotencyKey: `handover-code:${args.releaseId}:${args.beneficiaryId}:${args.copy}`,
   });
 }

@@ -1,3 +1,5 @@
+// The tests read the outbox, so in them email that is printed has arrived (lib/email/drivers/console.ts).
+process.env.NODE_ENV ??= "test";
 process.env.TS_NODE_COMPILER_OPTIONS = JSON.stringify({
   module: "commonjs",
   target: "es2020",
