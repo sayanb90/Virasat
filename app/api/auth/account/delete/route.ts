@@ -1,5 +1,5 @@
 import { deleteAccount } from "@/lib/account/delete";
-import { isResponse, readJson, requireSession, respond } from "@/lib/auth/http";
+import { isResponse, readJson, requireSession, respond, whenSaved } from "@/lib/auth/http";
 import { limitByAddress } from "@/lib/auth/rateLimit";
 import { resolveDriver } from "@/lib/billing";
 
@@ -7,7 +7,11 @@ import { resolveDriver } from "@/lib/billing";
 export async function POST(req: Request) {
   const limited = limitByAddress(req, "login");
   if (limited) return limited;
-  const caller = requireSession(req, "full");
+  return whenSaved(req, remove);
+}
+
+async function remove(req: Request) {
+  const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const body = await readJson(req);
   return respond(await deleteAccount(caller.session, body.currentAuthKeyHex, resolveDriver()));

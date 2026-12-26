@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isResponse, readJson, requireSession } from "@/lib/auth/http";
+import { isResponse, readJson, requireSession, whenSaved } from "@/lib/auth/http";
 import { requestPersist } from "@/lib/persistence/signal";
 
 /** One email's worth: most providers refuse more than about 20 MB once encoded. */
@@ -26,6 +26,10 @@ function isLockedPdf(bytes: Buffer): boolean {
  * with the handover code. The server stores it as it came and cannot open it.
  */
 export async function PUT(req: Request) {
+  return whenSaved(req, store);
+}
+
+async function store(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const db = caller.vault;
@@ -63,6 +67,10 @@ export async function PUT(req: Request) {
 
 /** DELETE ?beneficiaryId= : they have no notes any more, so nothing to send them. */
 export async function DELETE(req: Request) {
+  return whenSaved(req, remove);
+}
+
+async function remove(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const id = new URL(req.url).searchParams.get("beneficiaryId") ?? new URL(req.url).searchParams.get("id");

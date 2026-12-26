@@ -22,7 +22,9 @@ import { ensureBillingAccount, resetBillingAccounts } from "@/lib/billing/accoun
 import { databaseReachable, startPostgresPersistence, type PostgresPersistence } from "@/lib/persistence/postgres";
 import { MIGRATIONS, migrate } from "@/lib/persistence/migrations";
 import { requestPersist } from "@/lib/persistence/signal";
-import { quietConsole } from "./harness";
+import { GET as health } from "@/app/api/health/route";
+import { databaseLink } from "./fixtures/database-link";
+import { quietConsole, serveApiInProcess } from "./harness";
 
 const URL = process.env.TEST_DATABASE_URL;
 const PASSWORD = "Mango-River-Lamp-42";
@@ -247,5 +249,332 @@ describe("postgres persistence", { skip: !URL && "TEST_DATABASE_URL is not set" 
   test("health: reachable, and not reachable", async () => {
     assert.equal(await databaseReachable(URL!), true);
     assert.equal(await databaseReachable("postgres://nobody:wrong@127.0.0.1:1/none", 500), false);
+  });
+});
+
+describe("records Postgres does not take as they are", { skip: !URL && "TEST_DATABASE_URL not set" }, () => {
+  const admin = new Pool({ connectionString: URL });
+  let running: PostgresPersistence | undefined;
+  let restore: () => void;
+  let lines: string[];
+  let now = 0;
+  const start = async () =>
+    (running = await startPostgresPersistence(URL!, { ...quiet, log: (l) => lines.push(l), clock: () => now }));
+  const restart = async () => {
+    await running!.stop();
+    resetMemory();
+    await start();
+  };
+  const has = async (store: string, key: string) =>
+    (await admin.query("SELECT 1 FROM records WHERE store = $1 AND key = $2", [store, key])).rows.length === 1;
+  /** A record Postgres really refuses: nested deeper than it reads. */
+  const unwritable = () => {
+    let deep: unknown = "HDFC-SECRET";
+    for (let i = 0; i < 6000; i++) deep = [deep];
+    return deep;
+  };
+  const note = (id: string, extra: object = {}) =>
+    ({ id, subcategoryId: "banks.accounts", mimeType: "text/plain", ciphertextHex: "ab", ivHex: "cd", createdAt: "t", updatedAt: "t", assignedBeneficiaryIds: [], ...extra }) as never;
+
+  beforeEach(async () => {
+    restore = quietConsole();
+    resetMemory();
+    lines = [];
+    now = 1_000;
+    await admin.query("DROP TABLE IF EXISTS records, schema_migrations");
+  });
+  afterEach(async () => {
+    resetMemory();
+    await running?.stop().catch(() => {});
+    running = undefined;
+    restore();
+  });
+  after(() => admin.end());
+
+  test("a name or key with any character at all is saved and comes back exactly, and holds nobody up", async () => {
+    await start();
+    // Every 16-bit unit there is, halves of characters included.
+    const all = Array.from({ length: 0x10000 }, (_, u) => String.fromCharCode(u)).join(" ");
+    const odd = ["\u0000", "\ud83d", "\udc00", "\uFFFF", "\uFFFF0000", "\u0000\uFFFF\ud83d\ud83d", 'a"\\u0000'];
+    const userId = await signUp("meera@example.com");
+    authStore.users.get(userId)!.name = all;
+    for (const k of odd) {
+      recordEmail({ idempotencyKey: `k${k}`, to: k, subject: k, driver: "console", status: "sent", at: "t" });
+      authStore.loginFailures.set(k, { count: 1, windowStart: 2 });
+    }
+    const other = await signUp("arjun@example.com");
+    assert.ok((await running!.flush()) > 0);
+    assert.ok(await has("auth.users", JSON.stringify(other)));
+
+    await restart();
+    assert.equal(authStore.users.get(userId)!.name, all);
+    for (const k of odd) {
+      assert.ok(alreadySent(`k${k}`), JSON.stringify(k));
+      assert.equal(authStore.loginFailures.get(k)?.count, 1, JSON.stringify(k));
+    }
+    assert.equal(await running!.flush(), 0, "nothing is written again after a restart");
+    // SQL over the whole table still works (deploy/*.sql), odd rows and all.
+    await admin.query("SELECT value->>'name', key::jsonb FROM records WHERE store LIKE 'auth.%'");
+  });
+
+  test("rows saved by an earlier version load unchanged, whatever they hold", async () => {
+    const client = await admin.connect();
+    await client.query("CREATE TABLE schema_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
+    await client.query(MIGRATIONS[0].sql);
+    await client.query("INSERT INTO schema_migrations (id) VALUES ($1)", [MIGRATIONS[0].id]);
+    const put = (store: string, key: string, value: unknown) =>
+      client.query("INSERT INTO records (store, key, value) VALUES ($1, $2, $3::jsonb)", [store, key, JSON.stringify(value)]);
+    await put("auth.users", '"u1"', { id: "u1", name: "Meera \uFFFF0041 👩‍👩‍👧", email: "m@example.com" });
+    await put("auth.usersByEmail", '"m@example.com"', "u1");
+    await put("outbox.seen", "k\uFFFFd83d", true);
+    // How the earlier version spelled a key it could store: as a JSON escape.
+    await put("auth.recoveryFailures", JSON.stringify("x\u0000y"), 3);
+    client.release();
+
+    await start();
+    assert.equal(authStore.userByEmail("m@example.com")!.name, "Meera \uFFFF0041 👩‍👩‍👧");
+    assert.ok(alreadySent("k\uFFFFd83d"));
+    assert.equal(authStore.recoveryFailures.get("x\u0000y"), 3);
+    authStore.recoveryFailures.delete("x\u0000y");
+    await running!.flush();
+    await restart();
+    assert.equal(authStore.recoveryFailures.size, 0, "deleted under its old spelling");
+    assert.equal(authStore.userByEmail("m@example.com")!.name, "Meera \uFFFF0041 👩‍👩‍👧");
+  });
+
+  test("one record that cannot be saved holds up nothing else, and is saved once it can be", async () => {
+    await start();
+    const userId = await signUp("meera@example.com");
+    vaultFor(userId).addVaultItem(note("n1"));
+    await running!.flush();
+
+    vaultFor(userId).addVaultItem(note("private-id", { assignedBeneficiaryIds: unwritable() }));
+    const arjun = await signUp("arjun@example.com");
+    vaultFor(arjun).addVaultItem(note("n2"));
+    assert.ok((await running!.flush()) > 0);
+    assert.ok(await has("vault", arjun));
+    const saved = (await admin.query("SELECT value->'vaultItems' AS items FROM records WHERE store = 'vault' AND key = $1", [userId])).rows[0].items;
+    assert.deepEqual(saved.map((x: { id: string }) => x.id), ["n1"], "the last good copy stays");
+
+    // The log names the store and a hash, never the key or the content.
+    const line = lines.find((l) => l.includes("could not save"))!;
+    assert.match(line, /could not save vault #[0-9a-f]{12} \(\w+\)/);
+    for (const secret of [userId, "SECRET", "private-id", "meera"]) assert.ok(!lines.join().includes(secret), secret);
+
+    // Later changes are still one ordinary write, and the odd one is not tried each time.
+    authStore.recoveryFailures.set("u", 1);
+    assert.equal(await running!.flush(), 1);
+    assert.equal(lines.filter((l) => l.includes("could not save")).length, 1);
+    now += 61_000;
+    assert.equal(await running!.flush(), 0);
+    assert.equal(lines.filter((l) => l.includes("could not save")).length, 2, "tried again after a minute");
+
+    vaultFor(userId).deleteVaultItem("private-id");
+    now += 61_000;
+    assert.equal(await running!.flush(), 1);
+    await restart();
+    assert.deepEqual(vaultFor(userId).getVaultItems().map((x) => x.id), ["n1"]);
+  });
+
+  test("a record that cannot become JSON, and a key too long for the index, are set aside the same way", async () => {
+    await start();
+    const loop: Record<string, unknown> = {};
+    loop.self = loop;
+    vaultFor("u-loop").addVaultItem(note("x", { assignedBeneficiaryIds: loop }));
+    authStore.loginFailures.set(Array.from({ length: 9_000 }, (_, i) => String.fromCodePoint(0x4e00 + ((i * 7919) % 20_000))).join(""), { count: 1, windowStart: 1 });
+    vaultFor("u-good").addVaultItem(note("y"));
+    await running!.flush();
+    assert.ok(await has("vault", "u-good"));
+    assert.equal(lines.filter((l) => l.includes("could not save")).length, 2);
+  });
+
+  test("a sign-in is saved whole or not at all, and the Owner's notes do not wait for it", async () => {
+    await start();
+    const userId = await signUp("meera@example.com");
+    const token = (hash: string, usedAt: number | null, extra: object = {}) =>
+      authStore.refreshTokens.set(hash, { hash, family: "f", userId, deviceId: "d", expiresAt: 9, usedAt, ...extra });
+    token("old", null);
+    await running!.flush();
+
+    // The old token is exchanged for a new one that cannot be saved.
+    token("old", 5, { replacedBy: "new" });
+    token("new", null, { bad: unwritable() });
+    vaultFor(userId).addVaultItem(note("n1"));
+    await running!.flush();
+    assert.ok(await has("vault", userId));
+    const old = () => admin.query("SELECT value->>'usedAt' AS used FROM records WHERE key = '\"old\"'").then((r) => r.rows[0].used);
+    assert.equal(await old(), null, "not marked used without its successor");
+
+    token("new", null);
+    now += 61_000;
+    await running!.flush();
+    assert.equal(await old(), "5");
+    assert.ok(await has("auth.refreshTokens", '"new"'));
+  });
+
+  test("a gap in a numbered list is closed after a restart, and no entry is lost", async () => {
+    await start();
+    const email = (n: number) => ({ idempotencyKey: `k${n}`, to: "x", subject: `s${n}`, driver: "console", status: "sent" as const, at: "t" });
+    for (const n of [0, 1, 2, 3, 4, 5]) recordEmail(email(n));
+    await running!.flush();
+    await admin.query("DELETE FROM records WHERE store = 'outbox.entry' AND key IN ('0000000001', '0000000003')");
+    await running!.stop();
+    resetMemory();
+    await start();
+    recordEmail(email(6));
+    await running!.flush();
+    const { rows } = await admin.query("SELECT key, value->>'subject' AS s FROM records WHERE store = 'outbox.entry' ORDER BY key");
+    assert.deepEqual(rows.map((r) => r.s), ["s0", "s2", "s4", "s5", "s6"]);
+    assert.deepEqual(rows.map((r) => Number(r.key)), [0, 1, 2, 3, 4]);
+  });
+});
+
+describe("when the database goes away", { skip: !URL && "TEST_DATABASE_URL not set" }, () => {
+  const admin = new Pool({ connectionString: URL });
+  const realFetch = globalThis.fetch;
+  const realUrl = process.env.DATABASE_URL;
+  let link: Awaited<ReturnType<typeof databaseLink>>;
+  let running: PostgresPersistence | undefined;
+  let restore: () => void;
+  let lines: string[];
+  let now = 0;
+  let token = "";
+  let userId = "";
+
+  beforeEach(async () => {
+    restore = quietConsole();
+    resetMemory();
+    lines = [];
+    now = 1_000;
+    await admin.query("DROP TABLE IF EXISTS records, schema_migrations");
+    link = await databaseLink(URL!);
+    process.env.DATABASE_URL = link.url;
+    running = await startPostgresPersistence(link.url, { ...quiet, log: (l) => lines.push(l), clock: () => now });
+    serveApiInProcess();
+    userId = await signUp("meera@example.com");
+    const kdf = flows.prelogin("meera@example.com");
+    assert.ok(kdf.ok);
+    const login = await flows.login({ email: "meera@example.com", authKeyHex: (await loginProof(PASSWORD, kdf.data)).authKeyHex });
+    assert.ok(login.ok);
+    const full = flows.verifySessionCode(flows.sessionForToken(login.data.accessToken)!, authStore.lastCodesForTesting.get("meera@example.com"));
+    assert.ok(full.ok);
+    token = full.data.accessToken;
+    await running.flush();
+  });
+  afterEach(async () => {
+    globalThis.fetch = realFetch;
+    if (realUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = realUrl;
+    link.mend();
+    resetMemory();
+    await running?.stop().catch(() => {});
+    running = undefined;
+    link.close();
+    restore();
+  });
+  after(() => admin.end());
+
+  const call = async (method: string, path: string, body?: unknown) => {
+    const res = await fetch(path, { method, headers: { Authorization: `Bearer ${token}` }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { status: res.status, ...(await res.json()) } as { status: number; error?: string; code?: string };
+  };
+  const note = (id: string, extra: object = {}) => ({ id, subcategoryId: "banks.accounts", ciphertextHex: "ab", ivHex: "cd", titleCiphertextHex: "ab", titleIvHex: "cd", ...extra });
+  const notesInDb = async () =>
+    ((await admin.query("SELECT value->'vaultItems' AS v FROM records WHERE store = 'vault' AND key = $1", [userId])).rows[0]?.v ?? []).map((x: { id: string }) => x.id);
+  const report = async () => {
+    const res = await health();
+    return { status: res.status, ...(await res.json()) };
+  };
+
+  test("a saved answer means the note is in the database, before the answer is given", async () => {
+    assert.equal((await call("POST", "/api/vault", note("n1"))).status, 200);
+    assert.deepEqual(await notesInDb(), ["n1"]);
+    assert.deepEqual(await report(), { status: 200, success: true, database: "up" });
+  });
+
+  test("while it is away nobody is told saved, nothing is lost, and it all lands when it is back", async () => {
+    link.cut();
+    // Told so from the very first try, and nothing changed: the server and the app agree.
+    const refused = await call("POST", "/api/vault", note("n1"));
+    assert.equal(refused.status, 503);
+    assert.equal(refused.code, "not_saved");
+    assert.equal(refused.error, "We could not save this just now. Please try again in a few minutes.");
+    assert.equal(vaultFor(userId).getVaultItems().length, 0);
+    for (const [method, path] of [["POST", "/api/witnesses"], ["PATCH", "/api/settings"], ["PUT", "/api/handover"], ["PUT", "/api/auth/recovery-kit"]]) {
+      assert.equal((await call(method, path, { name: "P", email: "p@example.com" })).code, "not_saved", path);
+    }
+    // Reading still works, and "I am here" counts at once, though it is not called saved.
+    assert.equal((await call("GET", "/api/vault")).status, 200);
+    vaultFor(userId).simulatedElapsedDays = 100;
+    assert.equal((await call("POST", "/api/heartbeat")).code, "not_saved");
+    assert.equal(vaultFor(userId).elapsedDays(), 0);
+    const checkedIn = vaultFor(userId).cycleId;
+
+    // An hour of trying: the process is alive, the log is not flooded.
+    for (let i = 0; i < 60; i++) {
+      now += 60_000;
+      await assert.rejects(running!.flush());
+      await assert.rejects(running!.flush());
+    }
+    assert.ok(lines.filter((l) => l.includes("write to postgres failed")).length <= 62);
+
+    link.mend();
+    assert.ok((await running!.flush()) > 0);
+    assert.ok(lines.some((l) => l.includes("writing to postgres again")));
+    const { rows } = await admin.query("SELECT value->>'cycleId' AS c FROM records WHERE store = 'vault' AND key = $1", [userId]);
+    assert.equal(rows[0].c, checkedIn);
+    assert.equal((await call("POST", "/api/vault", note("n1"))).status, 200);
+    assert.deepEqual(await notesInDb(), ["n1"]);
+  });
+
+  test("health: down at once, and behind after three minutes, for the whole database or for one record", async () => {
+    vaultFor(userId).checkIn();
+    link.cut();
+    await assert.rejects(running!.flush());
+    assert.deepEqual(await report(), { status: 503, success: false, database: "down" });
+    now += 3 * 60_000 + 1;
+    assert.deepEqual(await report(), { status: 503, success: false, database: "down", saving: "behind" });
+    link.mend();
+    await running!.flush();
+    assert.deepEqual(await report(), { status: 200, success: true, database: "up" });
+
+    let deep: unknown = 1;
+    for (let i = 0; i < 6000; i++) deep = [deep];
+    vaultFor("someone").addVaultItem(note("x", { assignedBeneficiaryIds: deep }) as never);
+    await running!.flush();
+    assert.equal((await report()).status, 200, "not at once");
+    now += 3 * 60_000 + 1;
+    await running!.flush();
+    assert.deepEqual(await report(), { status: 503, success: false, database: "up", saving: "behind" });
+    assert.equal((await call("POST", "/api/vault", note("n1"))).status, 200, "the other Owners go on");
+  });
+
+  test("an Owner whose own notes cannot be saved is told so each time, and can put it right", async () => {
+    const loop: Record<string, unknown> = {};
+    loop.self = loop;
+    vaultFor(userId).addVaultItem(note("odd", { assignedBeneficiaryIds: loop }) as never);
+    await running!.flush();
+    assert.equal((await call("POST", "/api/vault", note("n1"))).code, "not_saved");
+    assert.equal((await call("DELETE", "/api/vault?id=odd")).status, 200, "tried again at once, not in a minute");
+    assert.deepEqual(await notesInDb(), ["n1"]);
+  });
+
+  test("another server that used the database meanwhile is never overwritten", async () => {
+    vaultFor(userId).checkIn();
+    link.cut();
+    await assert.rejects(running!.flush());
+    // What a server leaves when it starts (here, in this process, a second
+    // one would share the stores). It has stopped again: the lock is free.
+    await admin.query(`UPDATE records SET value = '"another run"' WHERE store = 'server'`);
+    link.mend();
+    vaultFor(userId).addVaultItem(note("late") as never);
+    await assert.rejects(running!.flush(), /Restart this one/);
+    assert.deepEqual(await notesInDb(), []);
+    assert.equal((await call("POST", "/api/vault", note("n1"))).code, "not_saved");
+  });
+
+  test("a server with a database it is not writing to is reported", async () => {
+    await running!.stop();
+    assert.deepEqual(await report(), { status: 503, success: false, database: "up", saving: "behind" });
   });
 });

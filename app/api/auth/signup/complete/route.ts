@@ -1,5 +1,5 @@
 import { completeSignup } from "@/lib/auth/flows";
-import { readJson, respond } from "@/lib/auth/http";
+import { readJson, respond, whenSaved } from "@/lib/auth/http";
 import { limitByAddress } from "@/lib/auth/rateLimit";
 
 /**
@@ -9,6 +9,10 @@ import { limitByAddress } from "@/lib/auth/rateLimit";
  * Never the password, never K_vault.
  */
 export async function POST(req: Request) {
+  return whenSaved(req, create);
+}
+
+async function create(req: Request) {
   const limited = limitByAddress(req, "signup");
   if (limited) return limited;
   const body = await readJson(req);

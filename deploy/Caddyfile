@@ -12,8 +12,8 @@
 
 	# Caddy sets X-Forwarded-For to the caller's address: one proxy hop,
 	# which is what TRUSTED_PROXY_HOPS=1 tells the API's rate limits.
-	reverse_proxy api:3000 {
-		health_uri /api/health
-		health_interval 30s
-	}
+	# No health check here: there is one API, so taking it out of service
+	# would only hide it. It answers /api/health, and says itself what it
+	# cannot do; reading notes and "I am here" go on working meanwhile.
+	reverse_proxy api:3000
 }

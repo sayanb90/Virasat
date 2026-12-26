@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isResponse, requireSession } from "@/lib/auth/http";
+import { isResponse, requireSession, whenSaved } from "@/lib/auth/http";
 import { isLanguageOn, languageFor, languageOptions } from "@/lib/i18n/languages";
 import { isCountryCode } from "@/lib/taxonomy";
 import { CYCLE_OPTIONS, MAX_VACATION_DAYS, VACATION_PRESETS } from "@/lib/state/heartbeatMachine";
@@ -21,6 +21,10 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  return whenSaved(req, change);
+}
+
+async function change(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const db = caller.vault;

@@ -43,6 +43,7 @@ import {
 } from "../state/mockDatabase";
 import { languageFor } from "../i18n/languages";
 import { text } from "../i18n/translate";
+import { characters } from "../text";
 import { requestPersist } from "../persistence/signal";
 import type { StopReason } from "../state/activity";
 import { applyLiveEvent } from "../billing/apply";
@@ -93,7 +94,7 @@ const NOT_FOUND = "This link is no longer in use. Please ask the family for the 
 /** "m•••@example.com": enough to recognise your own address, not to learn someone's. */
 export function maskEmail(email: string): string {
   const [local, domain] = email.split("@");
-  return `${local.slice(0, 1)}•••@${domain ?? ""}`;
+  return `${characters(local)[0] ?? ""}•••@${domain ?? ""}`;
 }
 
 export type ReleaseState = "none" | "waiting" | "cooling_off" | "delivered";

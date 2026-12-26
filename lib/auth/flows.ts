@@ -17,6 +17,7 @@
 import { isCountryCode, type CountryCode } from "../taxonomy";
 import { isLanguageOn, languageFor, type LanguageCode } from "../i18n/languages";
 import { text } from "../i18n/translate";
+import { emailAddress, personText } from "../text";
 import { verify as verifySignature } from "node:crypto";
 import { authStore as store } from "./store";
 import { now, nowMs } from "./clock";
@@ -165,11 +166,8 @@ export interface SessionGrant {
 /* Validation helpers                                                     */
 /* ---------------------------------------------------------------------- */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export function normaliseEmail(raw: unknown): string | null {
-  const email = String(raw ?? "").trim().toLowerCase();
-  return EMAIL_RE.test(email) ? email : null;
+  return emailAddress(raw)?.toLowerCase() ?? null;
 }
 
 const HEX_RE = /^[0-9a-f]+$/i;
@@ -544,7 +542,7 @@ export async function completeSignup(input: SignupInput): Promise<Outcome<Sessio
   if (!ticket || !ticket.emailVerified || !ticket.email) {
     return fail(400, "This sign-up has expired. Please start again.");
   }
-  const name = String(input.name ?? "").trim().slice(0, 80);
+  const name = personText(input.name, 80);
   if (!name) return fail(400, "Please tell us your name.");
   if (!isKdf(input.kdf)) return fail(400, "The key settings are not acceptable.");
   if (!isHex(input.authKeyHex, 32)) return fail(400, "The sign-in proof is missing.");
@@ -794,7 +792,7 @@ export async function enrolDevice(
   const device: DeviceRecord = {
     id: `dev-${randomHex(8)}`,
     userId: user.id,
-    name: String(args.name ?? "").trim().slice(0, 60) || "Phone",
+    name: personText(args.name, 60) || "Phone",
     platform,
     signingPublicKey: args.signingPublicKey,
     biometricPublicKey: (args.biometricPublicKey as PublicKeyJwk | undefined) ?? null,
@@ -1052,8 +1050,11 @@ export async function socialSignIn(args: {
   const verified = await driver.verify(provider, String(args.token ?? ""), nonce);
   if (!verified.ok) return fail(401, verified.error);
   const identity = verified.identity;
+  // The provider's word, held to the same rules as a typed address.
+  identity.email = normaliseEmail(identity.email);
+  identity.emailVerified &&= identity.email !== null;
   if (provider === "apple" && !identity.name && typeof args.name === "string") {
-    identity.name = args.name.trim().replace(/\s+/g, " ").slice(0, 80) || null;
+    identity.name = personText(args.name, 80) || null;
   }
 
   const known = store.identity(provider, identity.subject);

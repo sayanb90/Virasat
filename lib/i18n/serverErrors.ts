@@ -140,6 +140,14 @@ export const SERVER_ERRORS: Record<string, Translations> = {
     pt: "Foram escritos demasiados códigos errados. Por segurança, espere algumas horas e depois peça um código novo.",
     it: "Sono stati inseriti troppi codici errati. Per sicurezza, aspetti qualche ora, poi chieda un nuovo codice.",
   },
+  "We could not save this just now. Please try again in a few minutes.": {
+    de: "Wir konnten das gerade nicht speichern. Bitte versuchen Sie es in ein paar Minuten noch einmal.",
+    es: "No hemos podido guardar esto ahora. Inténtelo de nuevo dentro de unos minutos.",
+    fr: "Nous n'avons pas pu enregistrer cela pour le moment. Réessayez dans quelques minutes.",
+    hi: "हम इसे अभी सहेज नहीं पाए। कृपया कुछ मिनट बाद फिर कोशिश करें।",
+    pt: "Não conseguimos guardar isto agora. Tente novamente dentro de alguns minutos.",
+    it: "Non siamo riusciti a salvare in questo momento. Riprovi tra qualche minuto.",
+  },
 };
 
 export function serverError(lang: LanguageCode, sentence: string): string {

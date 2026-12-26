@@ -8,7 +8,7 @@
  */
 
 import { NextResponse, after } from "next/server";
-import { requestPersist } from "../persistence/signal";
+import { requestPersist, saving } from "../persistence/signal";
 import { enoughCodesSent, enoughWrongCodes, sessionForToken, stageOf, userFor, type CodeFor, type Outcome, type Stage } from "./flows";
 import { clientAddress, hit } from "./rateLimit";
 import type { SessionRecord, UserRecord } from "./types";
@@ -121,6 +121,44 @@ export function requireSession(req: Request): Caller | NextResponse {
 
 export function isResponse(value: unknown): value is NextResponse {
   return value instanceof NextResponse;
+}
+
+/** The answer when a change is not in the database. */
+function notSaved(): NextResponse {
+  return NextResponse.json(
+    { success: false, error: "We could not save this just now. Please try again in a few minutes.", code: "not_saved" },
+    { status: 503, headers: { "Retry-After": "60" } }
+  );
+}
+
+/**
+ * Runs a route whose "yes" a person relies on (a note kept, a Witness named,
+ * a check-in), and lets the "yes" out only once the change is in the
+ * database. Memory alone does not count: it is gone if the server stops.
+ *
+ * - Nothing can be saved now: refused before anything changes, so the app
+ *   and the server never disagree about, say, which password is the new one.
+ * - It could not be saved after all: the change stays in memory and is still
+ *   tried, but the person is told it is not saved, never that it is.
+ *
+ * `always`: for "I am here", in each of its forms. It takes effect at once
+ * whatever the database does, because the reminders and a release are run
+ * from memory. The person is still told if it could not be saved.
+ *
+ * Without a database (development, the tests) this only runs the route.
+ */
+export async function whenSaved(
+  req: Request,
+  route: (req: Request) => Promise<Response> | Response,
+  { always = false }: { always?: boolean } = {}
+): Promise<Response> {
+  const db = saving();
+  if (!db) return route(req);
+  // Read before the route runs: it may give the session a new token.
+  const userId = sessionForToken(bearer(req))?.userId;
+  if (!always && !(await db.working())) return notSaved();
+  const res = await route(req);
+  return res.ok && !(await db.saved(userId)) ? notSaved() : res;
 }
 
 /** Turns a flow outcome into the route's JSON answer. */

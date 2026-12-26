@@ -48,6 +48,8 @@ export const EXPLAINED: Record<string, () => string[]> = {
     ...[...read("components/Safety.tsx").matchAll(/setError\("([^"]+)"/g)].map((m) => m[1]),
     "Please finish unlocking legaCrypt first.",
     "Please ask for a new code to go on.",
+    // Any change, while the database does not answer (lib/auth/http.ts).
+    "We could not save this just now. Please try again in a few minutes.",
     // Naming a person (lib/handover/holders.ts).
     "Please enter their name.",
     "That name or address is too long.",

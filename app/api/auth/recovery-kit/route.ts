@@ -1,8 +1,12 @@
 import { setRecoveryKit } from "@/lib/auth/flows";
-import { isResponse, readJson, requireSession, respond } from "@/lib/auth/http";
+import { isResponse, readJson, requireSession, respond, whenSaved } from "@/lib/auth/http";
 
 /** PUT /api/auth/recovery-kit — saves a new Recovery Kit, replacing any old one. */
 export async function PUT(req: Request) {
+  return whenSaved(req, replace);
+}
+
+async function replace(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const body = await readJson(req);

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isResponse, readJson, requireSession } from "@/lib/auth/http";
+import { isResponse, readJson, requireSession, whenSaved } from "@/lib/auth/http";
 import { isPiece } from "@/lib/handover/code";
 import { readiness, replaceHandover, stateOf } from "@/lib/handover/release";
 import { requestPersist } from "@/lib/persistence/signal";
@@ -49,6 +49,10 @@ const HEX = /^[0-9a-f]+$/;
 
 /** A new code from the phone: the first one, or a rotation after someone was removed. */
 export async function PUT(req: Request) {
+  return whenSaved(req, replace);
+}
+
+async function replace(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const body = await readJson(req);

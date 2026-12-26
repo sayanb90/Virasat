@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isResponse, requireSession } from "@/lib/auth/http";
+import { isResponse, requireSession, whenSaved } from "@/lib/auth/http";
 import { getPhaseFromElapsedDays, generateNotificationsForElapsedDays } from "@/lib/state/heartbeatMachine";
 import { dispatchDueEmails } from "@/lib/email/dispatch";
 import { stopForOwner } from "@/lib/handover/release";
@@ -45,6 +45,10 @@ export async function GET(req: Request) {
 
 // POST /api/heartbeat - Record a check-in ("I am safe and well")
 export async function POST(req: Request) {
+  return whenSaved(req, checkIn, { always: true });
+}
+
+async function checkIn(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   const db = caller.vault;
