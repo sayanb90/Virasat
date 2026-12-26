@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sessionForToken, stageOf, userFor } from "@/lib/auth/flows";
-import { bearer, readJson, respond } from "@/lib/auth/http";
+import { bearer, readJson, respond, whenSaved } from "@/lib/auth/http";
 import { limitByAddress } from "@/lib/auth/rateLimit";
 import { stopByToken, stopForOwner } from "@/lib/handover/release";
 import { vaultFor } from "@/lib/state/mockDatabase";
@@ -13,6 +13,10 @@ import { vaultFor } from "@/lib/state/mockDatabase";
  * expose anything, so the link is enough on its own and needs no Face ID.
  */
 export async function POST(req: Request) {
+  return whenSaved(req, stop, { always: true });
+}
+
+async function stop(req: Request) {
   const session = sessionForToken(bearer(req));
   const user = session && stageOf(session) === "full" ? userFor(session) : null;
   if (user) {

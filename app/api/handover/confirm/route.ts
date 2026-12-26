@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { limitByAddress } from "@/lib/auth/rateLimit";
-import { readJson, respond } from "@/lib/auth/http";
+import { readJson, respond, whenSaved } from "@/lib/auth/http";
 import { confirmDeath } from "@/lib/handover/release";
 
 /**
@@ -9,6 +9,10 @@ import { confirmDeath } from "@/lib/handover/release";
  * email, which the page reads from after the `#` of the link.
  */
 export async function POST(req: Request) {
+  return whenSaved(req, confirm);
+}
+
+async function confirm(req: Request) {
   const limited = limitByAddress(req, "code");
   if (limited) return limited as NextResponse;
   const body = await readJson(req);

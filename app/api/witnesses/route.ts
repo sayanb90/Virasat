@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isResponse, requireSession } from "@/lib/auth/http";
+import { isResponse, requireSession, whenSaved } from "@/lib/auth/http";
 import { addHolder, markSent, removeHolder } from "@/lib/handover/holders";
 import { MAX_WITNESSES } from "@/lib/state/mockDatabase";
 
@@ -15,18 +15,30 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  return whenSaved(req, add);
+}
+
+async function add(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   return addHolder(req, caller, "witness");
 }
 
 export async function PATCH(req: Request) {
+  return whenSaved(req, sent);
+}
+
+async function sent(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   return markSent(req, caller);
 }
 
 export async function DELETE(req: Request) {
+  return whenSaved(req, remove);
+}
+
+async function remove(req: Request) {
   const caller = requireSession(req);
   if (isResponse(caller)) return caller;
   return removeHolder(req, caller, "witness");

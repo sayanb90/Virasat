@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { persistAfterResponse } from "@/lib/auth/http";
+import { persistAfterResponse, whenSaved } from "@/lib/auth/http";
 import { handleWebhook } from "@/lib/billing";
 
 /**
@@ -15,10 +15,15 @@ import { handleWebhook } from "@/lib/billing";
  *   signature would never verify.
  * - A failure we could not process returns 5xx, not 200, so the provider
  *   retries. Only a bad signature is 401, because retrying that is pointless.
+ *   A payment that is not in the database yet counts as not processed.
  */
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  return whenSaved(req, apply);
+}
+
+async function apply(req: Request) {
   persistAfterResponse(req);
   const rawBody = await req.text();
   const outcome = handleWebhook(rawBody, req.headers);

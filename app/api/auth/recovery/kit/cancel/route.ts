@@ -1,5 +1,5 @@
 import { cancelRecovery, cancelRecoveryForUser, sessionForToken } from "@/lib/auth/flows";
-import { bearer, readJson, respond } from "@/lib/auth/http";
+import { bearer, readJson, respond, whenSaved } from "@/lib/auth/http";
 
 /**
  * POST /api/auth/recovery/kit/cancel — the Owner's veto.
@@ -9,6 +9,10 @@ import { bearer, readJson, respond } from "@/lib/auth/http";
  * enough on its own.
  */
 export async function POST(req: Request) {
+  return whenSaved(req, cancel, { always: true });
+}
+
+async function cancel(req: Request) {
   const session = sessionForToken(bearer(req));
   if (session) return respond(cancelRecoveryForUser(session));
   const body = await readJson(req);
