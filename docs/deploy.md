@@ -109,7 +109,7 @@ one proxy in front of it, which is what `TRUSTED_PROXY_HOPS=1` means.
 
 ```bash
 cd ~/legacrypt
-sudo mkdir -p /var/www/legacrypt && sudo cp -r site/. /var/www/legacrypt/
+sudo deploy/publish-site.sh /var/www/legacrypt
 sudo cp deploy/nginx/legacrypt.conf /etc/nginx/sites-available/legacrypt.tensortlabs.com
 sudo ln -s /etc/nginx/sites-available/legacrypt.tensortlabs.com /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
@@ -124,8 +124,19 @@ The same host also serves the public website, the static pages in `site/`
 (plain HTML and CSS, no scripts), from `/var/www/legacrypt`. The file sends
 `/api`, `/handover`, `/welcome`, `/plans`, `/_next` and `/fonts` to the API and gives
 anything else to the website first, then to the API. To change the website,
-`git pull` and copy `site/.` over `/var/www/legacrypt` again; nginx needs no
-reload for that.
+`git pull` and run `deploy/publish-site.sh /var/www/legacrypt` again; nginx
+needs no reload for that.
+
+**Never copy `site/` by hand.** The pages say `[[COMPANY_NAME]]` and so on
+where a fact about the company belongs. `publish-site.sh` fills them in from
+`deploy/site-details.txt`, where each is written once, and refuses to publish
+while one is blank. Fill that file in, commit it, and test it with
+`deploy/publish-site.sh --check`. It holds nothing secret.
+
+The privacy policy, terms, refund policy and account-deletion page are drafts
+until a lawyer has read them (SCRUM-43, `docs/legal-brief.md`). They describe
+what the code does, so a change to what is stored, sent or deleted needs a
+change there too, and a new date at the top of the page.
 
 `deploy/nginx/legacrypt.conf` raises nginx's request limit to 64 MB, because a
 Beneficiary's family copy is uploaded in one request and nginx refuses
@@ -139,7 +150,7 @@ Then, from §3: `docker compose up -d --build` and the health check.
 ```bash
 cd ~/legacrypt && git pull
 cd deploy
-docker compose exec backup sh -c 'pg_dump -Fc > /backups/pre-upgrade-$(date -u +%Y%m%dT%H%M%SZ).dump'
+docker compose exec backup sh -c 'pg_dump -Fc > /backups/legacrypt-pre-upgrade-$(date -u +%Y%m%dT%H%M%SZ).dump'
 docker compose up -d --build api
 curl -s https://api.yourdomain.com/api/health
 ```
@@ -183,7 +194,14 @@ server. For example, nightly from another machine:
 
 ```bash
 rsync -a legacrypt@<server>:legacrypt/deploy/backups/ ~/legacrypt-backups/
+find ~/legacrypt-backups -name '*.dump' -mtime +14 -delete
 ```
+
+The second line matters: the privacy policy says every backup is deleted
+after about 14 days, so a copy may not outlive that. If you change
+`BACKUP_KEEP_DAYS`, change this line and the policy too. A dump you make by
+hand on the server is cleared away with the rest only if its name starts with
+`legacrypt-`, as in §4.
 
 The dumps hold what the database holds: password hashes, wrapped keys and
 vault ciphertext, never a password or a vault key. They are still sensitive
@@ -199,7 +217,8 @@ curl -s https://api.yourdomain.com/api/health
 
 `restore.sh` stops the API first, because the API would otherwise write its
 in-memory state back over the restore. It restores, then starts the API,
-which loads the restored records.
+which loads the restored records. An account deleted since that backup was
+made is back: delete it again (§9).
 
 **Test a restore** once before launch and after any change to this kit, on
 a scratch server or locally with the same compose file, never on the
@@ -236,3 +255,25 @@ Last run: 11 December 2026 on the renamed kit, all three steps passed.
 2. On the new server: steps 1 and 3, with the same `.env`.
 3. `./restore.sh` the final dump.
 4. Point the DNS record at the new address.
+
+## 9. Deleting an account someone has asked us to delete
+
+The app cannot do this yet, so the website (`/delete-account/`) asks people to
+email, and promises it within 30 days.
+
+1. The email must come from the account's own address. Reply to it and wait
+   for the answer, so that a forged email deletes nothing.
+2. If they pay for a plan, stop it first. The script refuses otherwise.
+3. On the server:
+
+   ```bash
+   cd ~/legacrypt && deploy/delete-account.sh someone@example.com
+   ```
+
+   It stops the API for a few seconds, removes the account, its notes, people,
+   phones and billing link in one transaction, and blanks the names and
+   addresses in the record of emails sent. If anything is wrong it changes
+   nothing and says why.
+4. Tell them it is done. Keep their request for a year, then delete it.
+
+Backups lose the account as they expire, after 14 days.
