@@ -122,6 +122,46 @@ test.describe("Handover", () => {
     await expect(page.getByRole("button", { name: /I am here — stop it/ })).toBeHidden();
   });
 
+  test("a copy that does not reach us is said on every screen, until it has", async ({ page }) => {
+    // The phone builds the PDF and the upload is refused, as on a poor connection.
+    await page.route("**/api/handover/family-copy", (r) => (r.request().method() === "PUT" ? r.abort() : r.continue()));
+    await createNote(page, NOMINEE_NOTE);
+    await gotoUnlocked(page, "/beneficiaries");
+    await page.getByRole("button", { name: /Choose a Beneficiary/i }).click();
+    await page.getByLabel("Their name").fill("Anita");
+    await page.getByLabel("Their email address").fill("anita@example.com");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const trouble = page.getByRole("alert").filter({ hasText: "Your family would not receive everything" });
+    await expect(trouble).toContainText("The newest copy of your notes for Anita is not with us yet", { timeout: 30_000 });
+    await expect(page.getByText("Their copy of your notes is not ready")).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("beneficiaries.png"), fullPage: true });
+
+    await gotoUnlocked(page, "/heartbeat");
+    await expect(page.getByText("The newest copy of your notes is not ready yet for: Anita.")).toBeVisible();
+    // Opening the app tries again by itself, fails again, and says so here too.
+    await expect(trouble).toBeVisible({ timeout: 30_000 });
+    await page.screenshot({ path: test.info().outputPath("check-in.png"), fullPage: true });
+
+    await page.unroute("**/api/handover/family-copy");
+    await trouble.getByRole("button", { name: "Try again" }).click();
+    await expect(trouble).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText(/not ready yet for/)).toBeHidden();
+    await gotoUnlocked(page, "/beneficiaries");
+    await expect(page.getByText(/Their copy of your notes is ready \(1 note\)/)).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("a file too large to reach the family by email is refused in the note, in plain words", async ({ page }) => {
+    await gotoUnlocked(page, `/notes/new?sub=${NOMINEE_NOTE.subcategoryId}`);
+    const tooLarge = { name: "deeds.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(13 * 1024 * 1024) };
+    await page.locator('input[type="file"]:not([capture])').setInputFiles(tooLarge);
+    await expect(page.getByText("This file is 13.0 MB. Your family receives your notes by email, and the largest file that can go is 12.0 MB. Please choose a smaller one.")).toBeVisible();
+    await expect(page.getByText("deeds.pdf")).toBeHidden();
+    await page.screenshot({ path: test.info().outputPath("too-large.png"), fullPage: true });
+    await page.locator('input[type="file"]:not([capture])').setInputFiles({ ...tooLarge, buffer: Buffer.alloc(1024) });
+    await expect(page.getByText("deeds.pdf")).toBeVisible();
+    await expect(page.getByText(/This file is/)).toBeHidden();
+  });
+
   test("the Owner stops a release from the link in the warning email", async ({ page, browser, request }) => {
     await gotoUnlocked(page, "/witnesses");
     await page.getByRole("button", { name: /Name a Witness/i }).click();

@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { getBillingAccount } from "@/lib/billing/accounts";
+import { LIMITS } from "@/lib/auth/rateLimit";
 import { authStore } from "@/lib/auth/store";
 import * as flows from "@/lib/auth/flows";
 import { buildNewAccount, buildRecoveryKit } from "@/lib/crypto/account";
@@ -252,6 +253,23 @@ describe("the 21 days", () => {
     assert.equal(s.vault.getRelease(), null);
     assert.equal((await stopByToken(token)).ok, false);
     assert.equal((await stopByToken("short")).ok, false);
+  });
+
+  test("the link always works, however busy the Owner's network was; only wrong links are held back", async () => {
+    const s = await setUp();
+    await confirm(s.witnesses[0], s.secrets.witnessPiece, T0);
+    const { POST } = await import("@/app/api/handover/stop/route");
+    const stop = async (token: string) =>
+      (await POST(new Request("http://legacrypt.test/api/handover/stop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "203.0.113.9" },
+        body: JSON.stringify({ token }),
+      }))).status;
+    const wrong: number[] = [];
+    for (let i = 0; i < LIMITS.code.max + 2; i++) wrong.push(await stop("w".repeat(43)));
+    assert.deepEqual([wrong[0], wrong.at(-1)], [404, 429]);
+    assert.equal(await stop(s.vault.getRelease()!.stopToken), 200, "the Owner, on that same network");
+    assert.equal(s.vault.getRelease(), null);
   });
 
   test("a new code stops it too: the pieces it was built on are no longer the code", async () => {

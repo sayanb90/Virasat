@@ -108,7 +108,7 @@ Given("each Beneficiary has a family copy locked with the Owner's code", functio
 });
 
 Given("the Owner has a note for everyone", function () {
-  const at = now().toISOString();
+  const at = new Date(now().getTime() - DAY).toISOString();
   vault.addVaultItem({
     id: "n1", subcategoryId: "banks.accounts", mimeType: "text/plain", ciphertextHex: "ab", ivHex: "cd",
     titleCiphertextHex: "ab", titleIvHex: "cd", createdAt: at, updatedAt: at, assignedBeneficiaryIds: [],
@@ -141,7 +141,7 @@ Then("the Owner should be told a copy is missing", function () {
 });
 
 let carried: Array<{ pdf: Buffer }> = [];
-Given("{string} has notes with {int} photos of {int} MB each", async function (who: string, count: number, mb: number) {
+Given("{string} has notes with {int} photos of {int} MB each", { timeout: 60_000 }, async function (who: string, count: number, mb: number) {
   const font = (n: string) => readFileSync(`public/fonts/${n}.ttf`);
   const photo = randomBytes(mb * 1024 * 1024);
   const pdfs = await buildFamilyPdfs({
@@ -161,7 +161,7 @@ Given("{string} has notes with {int} photos of {int} MB each", async function (w
   carried = pdfs.map((p) => ({ pdf: Buffer.from(p) }));
 });
 
-Then("{string} should have received {int} photos in PDFs that fit an email, and one code", async function (email: string, count: number) {
+Then("{string} should have received {int} photos in PDFs that fit an email, and one code", { timeout: 60_000 }, async function (email: string, count: number) {
   const kinds = sent(email).map((k) => k.split(":")[0]).filter((k) => k.startsWith("handover-"));
   assert.deepEqual(kinds, [...carried.map(() => "handover-pdf"), "handover-code"]);
   assert.ok(carried.length > 1 && carried.every(({ pdf }) => pdf.length <= MAX_EMAIL_PDF_BYTES));

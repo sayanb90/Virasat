@@ -362,7 +362,7 @@ async function stop(
 
 /** "I am here", from the link in the Owner's warning email. No sign-in. */
 export async function stopByToken(token: unknown): Promise<Outcome<{ stopped: true; hadNotes?: string[] }>> {
-  if (typeof token !== "string" || token.length < 32) return fail(404, "That link is not valid.");
+  if (typeof token !== "string" || token.length < 32 || token.length > 256) return fail(404, "That link is not valid.");
   for (const { userId, vault } of allVaults()) {
     const release = vault.getRelease();
     if (!release || !vault.isStopToken(token)) continue;
