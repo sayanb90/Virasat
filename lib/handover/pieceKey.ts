@@ -20,8 +20,10 @@
  * Settings:
  *   HANDOVER_PIECE_KEY       64 hex characters: openssl rand -hex 32
  *   HANDOVER_PIECE_KEY_OLD   optional: earlier keys, separated by commas.
- *                            To change the key, move the old one here for two
- *                            months, longer than any release lasts by itself
+ *                            To change the key, move the old one here for six
+ *                            months. A release usually ends well before that;
+ *                            for one that is still open, the holders are asked
+ *                            to confirm again
  */
 
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";

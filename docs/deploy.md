@@ -84,7 +84,7 @@ Fill in `.env`:
   - Never store it with the backups: together they open what each keeps shut.
   - To change it, put the old key in `HANDOVER_PIECE_KEY_OLD`, a new one in
     `HANDOVER_PIECE_KEY`, and `docker compose up -d api`. Remove the old one
-    after two months.
+    after six months.
   - If it is lost, make a new one and start. Any release under way goes on:
     its Witness and Beneficiary get an email asking them to confirm again, and
     the notes go once they have. Putting the old key back also works.
