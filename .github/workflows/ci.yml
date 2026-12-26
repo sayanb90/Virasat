@@ -58,6 +58,11 @@ jobs:
       - name: Build the static app and the API
         run: npm run build:e2e-split
 
+      # Locks the database backups (deploy/backup.sh); the unit tests make and
+      # restore a real one with it and the runner's own pg_dump.
+      - name: Install age
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends age
+
       # Unit tests (tests/unit) and Cucumber, under coverage. Fails if any
       # file written in phases 2 and 3 drops below its gate (.c8-new-code.json).
       - name: Execute Unit Tests and Cucumber BDD Suite, with coverage
